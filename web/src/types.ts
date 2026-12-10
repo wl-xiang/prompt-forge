@@ -115,6 +115,7 @@ export interface AppState {
   defaultExportDir: string
   trashCount: number
   modes: ModeInfo[]
+  passwordAuth?: boolean
 }
 
 export interface SyncInfo {

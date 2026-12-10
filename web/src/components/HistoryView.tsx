@@ -55,14 +55,14 @@ export function HistoryView({ thread, selected, onToggleSelect }: {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-between border-b border-border px-3 py-1.5">
-        <label className="flex cursor-pointer items-center gap-1.5 text-2xs text-muted-foreground">
+      <div className="flex min-h-11 items-center justify-between border-b border-border/65 px-4">
+        <label className="flex cursor-pointer items-center gap-2 text-[11.5px] text-muted-foreground">
           <Checkbox checked={onlyUnfinished} onClick={() => setOnlyUnfinished(!onlyUnfinished)} />
           只看未完成
         </label>
         <span className="text-2xs text-muted-foreground">{batches.length} 个批次</span>
       </div>
-      <div className="pf-scroll min-h-0 flex-1 space-y-2 px-2 py-2">
+      <div className="pf-scroll min-h-0 flex-1 space-y-3 px-3 py-3">
         {batches.map(({ batch, items, done, total }) => (
           <SentBatchCard
             key={batch.id}
@@ -135,20 +135,20 @@ function SentBatchCard({
 
   return (
     <div className="pf-section">
-      <div className="flex items-center gap-2 px-2 py-1.5">
-        <button className="flex min-w-0 flex-1 items-center gap-1.5" onClick={() => setOpen(!open)}>
+      <div className="flex min-h-12 items-center gap-2 px-3">
+        <button className="flex min-w-0 flex-1 items-center gap-2" onClick={() => setOpen(!open)}>
           {open ? (
             <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
           ) : (
             <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
           )}
-          <span className="truncate text-xs font-medium">{batch.title}</span>
+          <span className="truncate text-[13px] font-semibold">{batch.title}</span>
           <span className="pf-count shrink-0">{total}</span>
         </button>
         <Tooltip content={`${done}/${total} 已完成`}>
           <span className="flex items-center gap-1 text-2xs text-muted-foreground">
-            <span className="h-1 w-12 overflow-hidden rounded-full bg-muted">
-              <span className="block h-full bg-success" style={{ width: `${percent}%` }} />
+            <span className="h-1.5 w-14 overflow-hidden rounded-full bg-muted shadow-inner">
+              <span className="block h-full rounded-full bg-success transition-all" style={{ width: `${percent}%` }} />
             </span>
             {percent}%
           </span>
@@ -186,7 +186,7 @@ function SentBatchCard({
       </div>
 
       {open && (
-        <div className="space-y-1 border-t border-border/70 px-2 py-2">
+        <div className="space-y-2 border-t border-border/65 bg-background/25 px-3 py-3">
           {items.length === 0 ? (
             <p className="py-2 text-center text-2xs text-muted-foreground">该批次没有条目</p>
           ) : (

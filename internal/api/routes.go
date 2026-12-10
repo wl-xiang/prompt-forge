@@ -8,6 +8,8 @@ import (
 )
 
 func (s *Server) buildRoutes() []route {
+	s.add("POST", "/api/auth/login", s.handleLogin)
+	s.add("POST", "/api/auth/logout", s.handleLogout)
 	s.add("GET", "/api/state", s.handleState)
 	s.add("GET", "/api/settings", s.handleGetSettings)
 	s.add("PUT", "/api/settings", s.handlePutSettings)
@@ -62,6 +64,7 @@ type stateResponse struct {
 	DefaultExportDir string                   `json:"defaultExportDir"`
 	TrashCount       int                      `json:"trashCount"`
 	Modes            []modeInfo               `json:"modes"`
+	PasswordAuth     bool                     `json:"passwordAuth"`
 }
 
 type modeInfo struct {
@@ -95,6 +98,7 @@ func (s *Server) stateData() (*stateResponse, error) {
 		DefaultExportDir: s.defaultDir,
 		TrashCount:       len(trash),
 		Modes:            modes,
+		PasswordAuth:     s.password != "",
 	}, nil
 }
 

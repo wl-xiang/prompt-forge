@@ -4,59 +4,80 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 9%;
+    --background: 220 24% 97%;
+    --foreground: 222 30% 14%;
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 9%;
+    --card-foreground: 222 30% 14%;
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 9%;
-    --primary: 240 6% 10%;
-    --primary-hover: 240 6% 20%;
+    --popover-foreground: 222 30% 14%;
+    --primary: 221 83% 53%;
+    --primary-hover: 221 83% 47%;
     --primary-foreground: 0 0% 100%;
-    --primary-muted: 240 5% 94%;
-    --secondary: 240 5% 96%;
-    --secondary-foreground: 240 6% 12%;
-    --muted: 240 5% 96%;
-    --muted-foreground: 240 4% 46%;
-    --accent: 240 5% 95%;
-    --accent-foreground: 240 6% 12%;
-    --destructive: 0 68% 48%;
+    --primary-muted: 220 90% 96%;
+    --primary-soft: 221 83% 42%;
+    --secondary: 220 16% 94%;
+    --secondary-foreground: 222 22% 20%;
+    --muted: 220 16% 95%;
+    --muted-foreground: 220 10% 43%;
+    --accent: 220 17% 93%;
+    --accent-foreground: 222 25% 18%;
+    --destructive: 0 68% 49%;
     --destructive-foreground: 0 0% 100%;
-    --success: 152 56% 36%;
-    --warning: 38 85% 45%;
-    --border: 240 6% 90%;
-    --input: 240 6% 86%;
-    --ring: 240 5% 64%;
-    --radius-lg: 8px;
-    --radius-md: 6px;
-    --radius-sm: 4px;
-    --radius-xl: 12px;
+    --success: 152 58% 34%;
+    --success-foreground: 0 0% 100%;
+    --warning: 35 88% 43%;
+    --border: 220 17% 89%;
+    --input: 220 15% 83%;
+    --ring: 221 83% 53%;
+    --radius-lg: 10px;
+    --radius-md: 8px;
+    --radius-sm: 6px;
+    --radius-xl: 14px;
+    --radius-2xl: 18px;
+    --shadow-color: 222 28% 24%;
+    --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.04);
+    --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.04), 0 5px 14px -6px hsl(var(--shadow-color) / 0.10);
+    --shadow-md: 0 2px 5px hsl(var(--shadow-color) / 0.05), 0 14px 32px -14px hsl(var(--shadow-color) / 0.18);
+    --shadow-lg: 0 32px 72px -24px hsl(var(--shadow-color) / 0.28), 0 10px 24px -14px hsl(var(--shadow-color) / 0.14);
+    --highlight: inset 0 1px 0 hsl(0 0% 100% / 0.72);
+    --primary-highlight: inset 0 1px 0 hsl(0 0% 100% / 0.18);
+    --scrim: 222 32% 8%;
   }
 
   .dark {
-    --background: 240 6% 8%;
-    --foreground: 0 0% 94%;
-    --card: 240 5% 11%;
-    --card-foreground: 0 0% 94%;
-    --popover: 240 5% 13%;
-    --popover-foreground: 0 0% 94%;
-    --primary: 0 0% 96%;
-    --primary-hover: 0 0% 85%;
-    --primary-foreground: 240 6% 8%;
-    --primary-muted: 240 4% 22%;
-    --secondary: 240 4% 16%;
-    --secondary-foreground: 0 0% 94%;
-    --muted: 240 4% 17%;
-    --muted-foreground: 240 5% 66%;
-    --accent: 240 4% 21%;
-    --accent-foreground: 0 0% 95%;
-    --destructive: 0 62% 52%;
+    --background: 222 28% 8%;
+    --foreground: 214 22% 93%;
+    --card: 222 24% 11%;
+    --card-foreground: 214 22% 93%;
+    --popover: 222 23% 13%;
+    --popover-foreground: 214 22% 93%;
+    --primary: 217 91% 60%;
+    --primary-hover: 217 91% 66%;
+    --primary-foreground: 222 32% 10%;
+    --primary-muted: 221 45% 18%;
+    --primary-soft: 217 92% 76%;
+    --secondary: 220 17% 16%;
+    --secondary-foreground: 214 20% 92%;
+    --muted: 220 17% 15%;
+    --muted-foreground: 218 12% 65%;
+    --accent: 220 16% 19%;
+    --accent-foreground: 214 20% 94%;
+    --destructive: 0 62% 55%;
     --destructive-foreground: 0 0% 100%;
-    --success: 152 44% 48%;
-    --warning: 38 80% 55%;
-    --border: 240 4% 24%;
-    --input: 240 4% 29%;
-    --ring: 240 4% 47%;
+    --success: 152 45% 49%;
+    --success-foreground: 222 30% 10%;
+    --warning: 38 84% 58%;
+    --border: 220 16% 20%;
+    --input: 220 14% 28%;
+    --ring: 217 91% 60%;
+    --shadow-color: 220 60% 2%;
+    --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.18);
+    --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.20), 0 6px 16px -8px hsl(var(--shadow-color) / 0.36);
+    --shadow-md: 0 2px 6px hsl(var(--shadow-color) / 0.24), 0 16px 36px -16px hsl(var(--shadow-color) / 0.52);
+    --shadow-lg: 0 32px 80px -24px hsl(var(--shadow-color) / 0.72), 0 10px 28px -16px hsl(var(--shadow-color) / 0.5);
+    --highlight: inset 0 1px 0 hsl(0 0% 100% / 0.055);
+    --primary-highlight: inset 0 1px 0 hsl(0 0% 100% / 0.12);
+    --scrim: 222 40% 3%;
   }
 
   * {
@@ -72,24 +93,38 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
     font-size: 14px;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    user-select: none;
   }
 
   ::selection {
-    background: hsl(var(--primary) / 0.18);
+    background: hsl(var(--primary) / 0.20);
+    color: hsl(var(--foreground));
   }
 
   ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 12px;
+    height: 12px;
   }
   ::-webkit-scrollbar-thumb {
-    background: hsl(var(--muted-foreground) / 0.28);
+    background: hsl(var(--muted-foreground) / 0.24);
     border-radius: 999px;
-    border: 3px solid transparent;
+    border: 4px solid transparent;
     background-clip: content-box;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--muted-foreground) / 0.45);
+    background: hsl(var(--muted-foreground) / 0.40);
     background-clip: content-box;
   }
   ::-webkit-scrollbar-track {
@@ -99,69 +134,218 @@
 
 @layer components {
   .pf-card {
-    @apply rounded-lg border border-border bg-card;
+    @apply rounded-xl border border-border bg-card;
+    box-shadow: var(--shadow-sm);
   }
 
   .pf-dropzone {
-    @apply rounded-lg border border-dashed border-transparent transition-colors;
+    @apply rounded-xl border border-dashed border-transparent transition-all duration-150;
   }
 
   .pf-dropzone-active {
-    @apply border-ring bg-accent/60;
+    @apply border-primary/50 bg-primary-muted/50;
+    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.08);
   }
 
   .pf-item {
-    @apply rounded-md border border-border bg-card px-3 py-2 text-[13px] leading-6 transition-colors;
+    @apply rounded-lg border border-border/80 bg-card px-3 py-2.5 text-[13.5px] leading-6 transition-all duration-150;
+    box-shadow: var(--shadow-xs);
   }
 
   .pf-item:hover {
     @apply border-input;
+    box-shadow: var(--shadow-sm);
   }
 
   .pf-icon-btn {
-    @apply inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-all duration-150 hover:bg-accent hover:text-foreground active:scale-95 disabled:pointer-events-none disabled:opacity-40;
+  }
+
+  .pf-icon-btn svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 1.8;
   }
 
   .pf-input {
-    @apply w-full rounded-md border border-input bg-background px-2.5 text-[13px] text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/40;
+    @apply w-full rounded-lg border border-input bg-card px-3 py-2 text-[13.5px] leading-6 text-foreground outline-none transition-all duration-150 placeholder:text-muted-foreground/80 hover:border-muted-foreground/35 focus:border-primary/60 focus:bg-card focus:ring-[3px] focus:ring-primary/12;
+    box-shadow: var(--shadow-xs);
   }
 
   .pf-select {
-    @apply h-8 w-full rounded-md border border-input bg-background px-2 text-xs text-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/40;
+    @apply h-9 w-full rounded-lg border border-input bg-card px-2.5 text-[13px] text-foreground outline-none transition-all focus:border-primary/60 focus:ring-[3px] focus:ring-primary/12;
   }
 
   .pf-tab {
-    @apply inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground;
+    @apply inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-all duration-150 hover:bg-accent/80 hover:text-foreground;
   }
 
   .pf-tab-active {
-    @apply bg-primary-muted font-medium text-foreground;
+    @apply bg-card text-foreground;
+    box-shadow: var(--shadow-sm), var(--highlight);
   }
 
   .pf-count {
-    @apply rounded-full bg-muted px-1.5 text-2xs tabular-nums text-muted-foreground;
+    @apply inline-flex min-w-[20px] items-center justify-center rounded-full bg-muted px-1.5 py-0.5 text-[10.5px] font-medium leading-none tabular-nums text-muted-foreground;
+  }
+
+  .pf-tab-active .pf-count {
+    @apply bg-primary-muted text-primary-soft;
   }
 
   .pf-pane-header {
-    @apply flex h-9 shrink-0 items-center justify-between border-b border-border px-3;
+    @apply flex h-12 shrink-0 items-center justify-between border-b border-border/80 px-4;
   }
 
   .pf-section {
-    @apply rounded-lg border border-border bg-card;
+    @apply overflow-hidden rounded-xl border border-border/80 bg-card;
+    box-shadow: var(--shadow-xs);
   }
 
   .pf-scroll {
     @apply overflow-y-auto overscroll-contain;
+    scrollbar-gutter: stable;
   }
 
   .pf-resize-handle {
-    @apply w-px shrink-0 bg-border transition-colors hover:bg-primary/40 data-[resize-handle-active]:bg-primary/60;
+    @apply w-px shrink-0 bg-border/80 transition-colors hover:bg-primary/45 data-[resize-handle-active]:bg-primary/70;
+  }
+
+  .pf-surface-inset {
+    @apply rounded-xl border border-border/70 bg-background/65;
+  }
+
+  .pf-focus-ring {
+    @apply outline-none focus-visible:ring-[3px] focus-visible:ring-primary/15;
+  }
+
+  .transition-within:focus-within {
+    border-color: hsl(var(--primary) / 0.55);
+    background-color: hsl(var(--card));
+    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.09), var(--shadow-sm);
+  }
+
+  .pf-range {
+    @apply h-5 w-full cursor-pointer appearance-none bg-transparent;
+  }
+
+  .pf-range::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: hsl(var(--muted));
+    box-shadow: inset 0 1px 2px hsl(var(--shadow-color) / 0.08);
+  }
+
+  .pf-range::-webkit-slider-thumb {
+    width: 18px;
+    height: 18px;
+    margin-top: -6px;
+    appearance: none;
+    border: 2px solid hsl(var(--card));
+    border-radius: 999px;
+    background: hsl(var(--primary));
+    box-shadow: 0 1px 3px hsl(var(--shadow-color) / 0.22), 0 0 0 1px hsl(var(--primary) / 0.18);
+    transition: transform 140ms ease, box-shadow 140ms ease;
+  }
+
+  .pf-range:hover::-webkit-slider-thumb,
+  .pf-range:focus-visible::-webkit-slider-thumb {
+    transform: scale(1.08);
+    box-shadow: 0 2px 6px hsl(var(--shadow-color) / 0.24), 0 0 0 4px hsl(var(--primary) / 0.12);
+  }
+
+  .pf-range:focus-visible {
+    outline: none;
+  }
+
+  .pf-range::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: hsl(var(--muted));
+  }
+
+  .pf-range::-moz-range-thumb {
+    width: 15px;
+    height: 15px;
+    border: 2px solid hsl(var(--card));
+    border-radius: 999px;
+    background: hsl(var(--primary));
+    box-shadow: 0 1px 3px hsl(var(--shadow-color) / 0.22);
   }
 }
 
+@layer utilities {
+  .shadow-xs {
+    box-shadow: var(--shadow-xs);
+  }
+
+  .shadow-soft {
+    box-shadow: var(--shadow-sm);
+  }
+
+  .shadow-float {
+    box-shadow: var(--shadow-md);
+  }
+
+  .shadow-overlay {
+    box-shadow: var(--shadow-lg);
+  }
+
+  .ring-primary\/12 {
+    --tw-ring-color: hsl(var(--primary) / 0.12);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 8px)) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 160ms ease-out;
+}
+
+.animate-dialog-in {
+  animation: dialog-in 190ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-toast-in {
+  animation: toast-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

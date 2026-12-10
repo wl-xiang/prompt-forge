@@ -15,15 +15,29 @@ function bootstrapToken(): string {
   return localStorage.getItem(TOKEN_KEY) ?? ''
 }
 
-export const token = bootstrapToken()
+export let token = bootstrapToken()
+
+export type AuthMode = 'password' | 'token'
 
 export class ApiError extends Error {
   line?: number
   status: number
-  constructor(message: string, status: number, line?: number) {
+  authMode?: AuthMode
+  constructor(message: string, status: number, line?: number, authMode?: AuthMode) {
     super(message)
     this.status = status
     this.line = line
+    this.authMode = authMode
+  }
+}
+
+type UnauthorizedHandler = (message: string, mode: AuthMode) => void
+let unauthorizedHandler: UnauthorizedHandler | null = null
+
+export function onUnauthorized(handler: UnauthorizedHandler): () => void {
+  unauthorizedHandler = handler
+  return () => {
+    if (unauthorizedHandler === handler) unauthorizedHandler = null
   }
 }
 
@@ -31,7 +45,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers)
   headers.set('Content-Type', 'application/json')
   if (token) headers.set('X-PF-Token', token)
-  const res = await fetch(path, { ...init, headers })
+  const res = await fetch(path, { ...init, headers, credentials: 'same-origin' })
   const text = await res.text()
   let body: unknown = null
   if (text) {
@@ -43,7 +57,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (!res.ok) {
     const obj = (body ?? {}) as { error?: string; line?: number }
-    throw new ApiError(obj.error || `请求失败（${res.status}）`, res.status, obj.line)
+    const message = obj.error || `请求失败（${res.status}）`
+    const authMode = res.headers.get('X-PF-Auth-Mode') === 'token' ? 'token' : 'password'
+    if (res.status === 401 && path !== '/api/auth/login' && unauthorizedHandler) {
+      if (token) {
+        token = ''
+        localStorage.removeItem(TOKEN_KEY)
+      }
+      unauthorizedHandler(message, authMode)
+    }
+    throw new ApiError(message, res.status, obj.line, res.status === 401 ? authMode : undefined)
   }
   return body as T
 }
@@ -62,6 +85,8 @@ export interface ThreadResponse {
 }
 
 export const api = {
+  login: (password: string) => post<{ ok: boolean }>('/api/auth/login', { password }),
+  logout: () => post<{ ok: boolean }>('/api/auth/logout'),
   state: () => get<AppState>('/api/state'),
   settings: (s: AppState['settings']) => put<AppState>('/api/settings', s),
 

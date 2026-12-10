@@ -257,8 +257,8 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
 
         {selected.length > 0 && (
           <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center">
-            <div className="pointer-events-auto flex items-center gap-0.5 rounded-xl border border-border bg-surface px-2 py-1.5 shadow-lg">
-              <span className="px-1.5 text-2xs text-muted-foreground">已选 {selected.length}</span>
+            <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-border/90 bg-popover/95 px-2.5 py-2 shadow-overlay">
+              <span className="px-2 text-xs font-medium text-muted-foreground">已选 {selected.length}</span>
               <Button variant="ghost" size="sm" onClick={bulkToDraft} disabled={busy}>
                 <ListPlus />
                 加入草稿
@@ -294,10 +294,12 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
 
         {isEmpty && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="pointer-events-none max-w-sm rounded-xl border border-dashed border-border bg-surface/95 p-6 text-center shadow-sm">
-              <Layers className="mx-auto mb-2 size-6 text-muted-foreground/50" />
-              <p className="text-sm font-medium">先写下第一条提示词</p>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            <div className="pointer-events-none max-w-sm rounded-2xl border border-border/85 bg-card/95 p-7 text-center shadow-float">
+              <span className="mx-auto mb-4 flex size-11 items-center justify-center rounded-xl bg-primary-muted text-primary-soft">
+                <Layers className="size-5" />
+              </span>
+              <p className="text-[15px] font-semibold">先写下第一条提示词</p>
+              <p className="mt-2 text-xs leading-6 text-muted-foreground">
                 在右下角输入框回车即可新增条目，再拖到左侧批次里编排；同一个 Thread 可以按阶段拆成多个批次。
               </p>
               <p className="mt-2 flex items-center justify-center gap-1 text-2xs text-muted-foreground">

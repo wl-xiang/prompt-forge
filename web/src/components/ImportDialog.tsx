@@ -243,7 +243,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
           {preview?.ok && (
             <div className="space-y-1.5 rounded-lg border border-border p-3">
               <div className="flex items-center gap-2 text-xs">
-                <FileText className="size-3.5 text-primary" />
+                <FileText className="size-3.5 text-primary-soft" />
                 <span className="font-medium">
                   {preview.type === 'thread' ? 'Thread 文档' : 'Batch 文档'} · 协议 v{preview.version}
                 </span>

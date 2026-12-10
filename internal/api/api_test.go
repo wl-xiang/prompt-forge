@@ -21,6 +21,11 @@ type testEnv struct {
 
 func newTestEnv(t *testing.T, token string) *testEnv {
 	t.Helper()
+	return newTestEnvWithPassword(t, token, "")
+}
+
+func newTestEnvWithPassword(t *testing.T, token, password string) *testEnv {
+	t.Helper()
 	dir := t.TempDir()
 	st, err := store.Open(filepath.Join(dir, "test.db"))
 	if err != nil {
@@ -33,6 +38,7 @@ func newTestEnv(t *testing.T, token string) *testEnv {
 	srv := New(Options{
 		Store:      st,
 		Token:      token,
+		Password:   password,
 		Version:    "test",
 		DataDir:    dir,
 		IndexHTML:  []byte("<html></html>"),
@@ -475,6 +481,87 @@ func TestSearchAndSettingsPersist(t *testing.T) {
 		t.Fatalf("settings not saved: %v", again)
 	}
 
+}
+
+func TestRemotePasswordLoginAndSession(t *testing.T) {
+	e := newTestEnvWithPassword(t, "bootstrap-token", "correct horse")
+
+	rec := e.raw("GET", "/api/state", nil)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("unauthorized state -> %d", rec.Code)
+	}
+
+	rec = e.raw("POST", "/api/auth/login", map[string]interface{}{"password": "wrong"})
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("wrong password -> %d", rec.Code)
+	}
+
+	rec = e.raw("POST", "/api/auth/login", map[string]interface{}{"password": "correct horse"})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("correct password -> %d: %s", rec.Code, rec.Body.String())
+	}
+	cookies := rec.Result().Cookies()
+	var session *http.Cookie
+	for _, c := range cookies {
+		if c.Name == "pf_session" {
+			session = c
+		}
+	}
+	if session == nil || session.Value == "" {
+		t.Fatal("login did not create a session cookie")
+	}
+	if !session.HttpOnly || session.SameSite != http.SameSiteStrictMode {
+		t.Fatalf("session cookie flags: %+v", session)
+	}
+
+	req := httptest.NewRequest("GET", "/api/state", nil)
+	req.AddCookie(session)
+	rec = httptest.NewRecorder()
+	e.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("cookie state -> %d: %s", rec.Code, rec.Body.String())
+	}
+
+	req = httptest.NewRequest("POST", "/api/auth/logout", nil)
+	req.AddCookie(session)
+	rec = httptest.NewRecorder()
+	e.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("logout -> %d", rec.Code)
+	}
+
+	req = httptest.NewRequest("GET", "/api/state", nil)
+	req.AddCookie(session)
+	rec = httptest.NewRecorder()
+	e.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("session after logout -> %d", rec.Code)
+	}
+}
+
+func TestDefaultThemeIsBlue(t *testing.T) {
+	if got := store.DefaultSettings().ThemeColor; got != "#2563eb" {
+		t.Fatalf("default theme color = %q", got)
+	}
+	e := newTestEnv(t, "")
+	settings, err := e.st.GetSettings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if settings.ThemeColor != "#2563eb" {
+		t.Fatalf("stored default theme color = %q", settings.ThemeColor)
+	}
+	settings.ThemeColor = ""
+	if _, err := e.st.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	settings, err = e.st.GetSettings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if settings.ThemeColor != "#2563eb" {
+		t.Fatalf("legacy unset theme color = %q, want blue default", settings.ThemeColor)
+	}
 }
 
 func TestInvalidSettingsRejected(t *testing.T) {

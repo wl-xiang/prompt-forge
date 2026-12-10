@@ -152,33 +152,33 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
   if (!app) return <aside className="w-full border-r border-border bg-muted/20" />
 
   return (
-    <aside className="flex h-full w-full flex-col border-r border-border bg-muted/20">
-      <div className="flex h-9 shrink-0 items-center gap-1 px-3 text-2xs font-medium uppercase tracking-wide text-muted-foreground">
+    <aside className="flex h-full w-full flex-col border-r border-border/85 bg-[hsl(var(--background)/0.72)]">
+      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border/55 px-4 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         <span className="flex-1">Workspaces</span>
         <Tooltip content={allExpanded ? '全部折叠' : '全部展开'}>
-          <button className="pf-icon-btn size-6" onClick={toggleAll} aria-label="展开或折叠全部">
-            {allExpanded ? <ChevronsDownUp className="size-3.5" /> : <ChevronsUpDown className="size-3.5" />}
+          <button className="pf-icon-btn size-7" onClick={toggleAll} aria-label="展开或折叠全部">
+            {allExpanded ? <ChevronsDownUp /> : <ChevronsUpDown />}
           </button>
         </Tooltip>
         <Tooltip content="新建 Workspace">
-          <button className="pf-icon-btn size-6" onClick={addWorkspace} aria-label="新建 Workspace">
-            <FolderPlus className="size-3.5" />
+          <button className="pf-icon-btn size-7" onClick={addWorkspace} aria-label="新建 Workspace">
+            <FolderPlus />
           </button>
         </Tooltip>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-3">
         {app.workspaces.map((ws) => {
           const isCollapsed = collapsed[ws.id]
           return (
             <div key={ws.id} className="mb-1">
-              <div className="group flex h-7 items-center gap-1 rounded-md px-1 hover:bg-accent/70">
+              <div className="group mb-0.5 flex h-9 items-center gap-1 rounded-lg px-1 hover:bg-accent/60">
                 <button
-                  className="pf-icon-btn size-5 shrink-0"
+                  className="pf-icon-btn size-6 shrink-0"
                   onClick={() => setCollapsed((c) => ({ ...c, [ws.id]: !c[ws.id] }))}
                   aria-label={isCollapsed ? '展开' : '折叠'}
                 >
-                  {isCollapsed ? <ChevronRight className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+                  {isCollapsed ? <ChevronRight className="size-4" /> : <ChevronDown className="size-4" />}
                 </button>
                 {editing?.kind === 'workspace' && editing.id === ws.id ? (
                   <input
@@ -194,7 +194,7 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                   />
                 ) : (
                   <span
-                    className="min-w-0 flex-1 truncate text-xs font-medium"
+                    className="min-w-0 flex-1 truncate text-[12.5px] font-semibold tracking-[-0.005em]"
                     onDoubleClick={() => setEditing({ kind: 'workspace', id: ws.id, value: ws.name })}
                     title={ws.name}
                   >
@@ -206,8 +206,8 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                 </span>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button className="pf-icon-btn size-5 opacity-0 group-hover:opacity-100" aria-label="Workspace 菜单">
-                      <MoreHorizontal className="size-3.5" />
+                    <button className="pf-icon-btn size-6 opacity-0 group-hover:opacity-100" aria-label="Workspace 菜单">
+                      <MoreHorizontal className="size-4" />
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
@@ -231,7 +231,7 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
               </div>
 
               {!isCollapsed && (
-                <div className="ml-3 mt-0.5 space-y-0.5 border-l border-border/70 pl-1.5">
+                <div className="ml-[18px] mt-1 space-y-1 border-l border-border/80 pl-2">
                   {ws.threads
                     .filter((t) => showArchived || !t.archived)
                     .map((t) => {
@@ -240,8 +240,10 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                       <div
                         key={t.id}
                         className={cn(
-                          'group flex h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-[12.5px] transition-colors',
-                          active ? 'bg-primary-muted text-foreground' : 'text-muted-foreground hover:bg-accent/70',
+                          'group relative flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-[12.5px] transition-all duration-150',
+                          active
+                            ? 'bg-primary-muted font-medium text-primary-soft shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.08)]'
+                            : 'text-muted-foreground hover:bg-accent/65 hover:text-foreground',
                           t.archived && 'opacity-55',
                         )}
                         onClick={() => void openThread(t.id)}
@@ -279,11 +281,11 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <button
-                              className="pf-icon-btn size-5 opacity-0 group-hover:opacity-100"
+                              className="pf-icon-btn size-6 opacity-0 group-hover:opacity-100"
                               onClick={(e) => e.stopPropagation()}
                               aria-label="Thread 菜单"
                             >
-                              <MoreHorizontal className="size-3.5" />
+                              <MoreHorizontal className="size-4" />
                             </button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
@@ -330,13 +332,13 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                     </div>
                   ) : (
                     <button
-                      className="flex h-6 w-full items-center gap-1 rounded-md px-1.5 text-2xs text-muted-foreground/80 hover:bg-accent/70 hover:text-foreground"
+                      className="mt-1 flex h-8 w-full items-center gap-1.5 rounded-lg px-2 text-[11.5px] font-medium text-muted-foreground/80 transition-colors hover:bg-accent/65 hover:text-foreground"
                       onClick={() => {
                         setAdding(ws.id)
                         setNewTitle('')
                       }}
                     >
-                      <Plus className="size-3" />
+                      <Plus className="size-3.5" />
                       新建 Thread
                     </button>
                   )}
@@ -347,7 +349,7 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
         })}
       </div>
 
-      <div className="shrink-0 border-t border-border px-2 py-2">
+      <div className="shrink-0 border-t border-border/70 px-3 py-3">
         {app.workspaces.some((w) => w.threads.some((t) => t.archived)) && (
           <button
             className="mb-1 flex h-6 w-full items-center rounded-md px-2 text-2xs text-muted-foreground hover:bg-accent/70 hover:text-foreground"
@@ -356,8 +358,8 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
             {showArchived ? '隐藏已归档' : '显示已归档'}
           </button>
         )}
-        <Button variant="ghost" size="sm" className="w-full justify-start text-muted-foreground" onClick={onOpenTrash}>
-          <Trash2 className="size-3.5" />
+        <Button variant="ghost" size="sm" className="h-9 w-full justify-start px-2.5 text-muted-foreground" onClick={onOpenTrash}>
+          <Trash2 className="size-4" />
           回收站
           {app.trashCount > 0 && (
             <span className="ml-auto rounded-full bg-muted px-1.5 text-2xs tabular-nums">{app.trashCount}</span>

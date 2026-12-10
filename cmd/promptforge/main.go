@@ -31,11 +31,12 @@ var (
 
 func main() {
 	var (
-		remote    = flag.Bool("remote", false, "允许局域网内的其他设备访问（需要访问令牌）")
-		noOpen    = flag.Bool("no-open", false, "启动后不自动打开浏览器")
-		dataDir   = flag.String("data", "", "指定数据目录")
-		port      = flag.Int("port", 9901, "监听端口")
-		showVer   = flag.Bool("version", false, "显示版本信息")
+		remote   = flag.Bool("remote", false, "允许局域网内的其他设备访问（需要密码或访问令牌）")
+		password = flag.String("password", os.Getenv("PROMPTFORGE_PASSWORD"), "Remote 模式访问密码（也可用 PROMPTFORGE_PASSWORD；不设置则使用随机访问令牌）")
+		noOpen   = flag.Bool("no-open", false, "启动后不自动打开浏览器")
+		dataDir  = flag.String("data", "", "指定数据目录（默认 ./data）")
+		port     = flag.Int("port", 9901, "监听端口")
+		showVer  = flag.Bool("version", false, "显示版本信息")
 	)
 	flag.Parse()
 
@@ -66,13 +67,19 @@ func main() {
 
 	exeDir := exeDirectory()
 	token := ""
+	remotePassword := ""
 	if *remote {
-		token = newToken()
+		if strings.TrimSpace(*password) != "" {
+			remotePassword = *password
+		} else {
+			token = newToken()
+		}
 	}
 
 	srv := api.New(api.Options{
 		Store:      st,
 		Token:      token,
+		Password:   remotePassword,
 		Version:    version,
 		DataDir:    dir,
 		IndexHTML:  web.IndexHTML,
@@ -90,7 +97,11 @@ func main() {
 
 	url := fmt.Sprintf("http://127.0.0.1:%d", *port)
 	if *remote {
-		url = fmt.Sprintf("http://%s:%d/?token=%s", localIP(), *port, token)
+		if token != "" {
+			url = fmt.Sprintf("http://%s:%d/?token=%s", localIP(), *port, token)
+		} else {
+			url = fmt.Sprintf("http://%s:%d/", localIP(), *port)
+		}
 	}
 
 	httpSrv := &http.Server{
@@ -102,7 +113,11 @@ func main() {
 	fmt.Printf("数据目录: %s\n", dir)
 	fmt.Printf("访问地址: %s\n", url)
 	if *remote {
-		fmt.Println("远程模式已开启：局域网内的设备需要带上访问令牌访问。")
+		if remotePassword != "" {
+			fmt.Println("远程模式已开启：首次访问请输入启动时设置的 Password。")
+		} else {
+			fmt.Println("远程模式已开启：局域网内的设备需要使用完整访问地址中的令牌。")
+		}
 	}
 	if !*noOpen {
 		openBrowser(url)
@@ -122,8 +137,9 @@ func main() {
 	fmt.Println("已停止")
 }
 
-// resolveDataDir follows decision A2: an existing prompt-forge-data folder next
-// to the executable means portable mode, otherwise the user home directory.
+// resolveDataDir uses ./data by default. An explicit --data path wins; an
+// existing prompt-forge-data folder next to the executable remains supported
+// as an opt-in portable layout.
 func resolveDataDir(flagDir string) (string, error) {
 	if strings.TrimSpace(flagDir) != "" {
 		return filepath.Abs(flagDir)
@@ -132,11 +148,7 @@ func resolveDataDir(flagDir string) (string, error) {
 	if fi, err := os.Stat(portable); err == nil && fi.IsDir() {
 		return portable, nil
 	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(home, ".prompt-forge"), nil
+	return filepath.Abs("data")
 }
 
 func exeDirectory() string {

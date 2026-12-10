@@ -2,6 +2,9 @@
 package api
 
 import (
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"promptforge/internal/exporter"
@@ -18,20 +22,28 @@ import (
 
 // Server wires the HTTP handlers to the store.
 type Server struct {
-	st          *store.Store
-	exp         *exporter.Service
-	token       string
-	version     string
-	dataDir     string
-	ui          []byte
-	routes      []route
-	defaultDir  string
+	st         *store.Store
+	exp        *exporter.Service
+	token      string
+	password   string
+	version    string
+	dataDir    string
+	ui         []byte
+	routes     []route
+	defaultDir string
+
+	authMu   sync.RWMutex
+	sessions map[string]time.Time
 }
+
+const sessionCookie = "pf_session"
+const sessionTTL = 12 * time.Hour
 
 // Options configures the server.
 type Options struct {
 	Store      *store.Store
 	Token      string
+	Password   string
 	Version    string
 	DataDir    string
 	IndexHTML  []byte
@@ -44,6 +56,8 @@ func New(o Options) *Server {
 		st:         o.Store,
 		exp:        exporter.New(o.Store),
 		token:      o.Token,
+		password:   o.Password,
+		sessions:   make(map[string]time.Time),
 		version:    o.Version,
 		dataDir:    o.DataDir,
 		ui:         o.IndexHTML,
@@ -95,8 +109,14 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, "拒绝跨站请求", 0)
 		return
 	}
-	if !s.checkToken(r) {
-		writeError(w, http.StatusUnauthorized, "访问令牌无效，请使用终端中显示的完整地址打开页面", 0)
+	if path != "/api/auth/login" && !s.checkAuth(r) {
+		if s.password != "" {
+			w.Header().Set("X-PF-Auth-Mode", "password")
+			writeError(w, http.StatusUnauthorized, "需要登录密码", 0)
+		} else {
+			w.Header().Set("X-PF-Auth-Mode", "token")
+			writeError(w, http.StatusUnauthorized, "访问令牌无效，请使用终端中显示的完整地址打开页面", 0)
+		}
 		return
 	}
 	segments := strings.Split(strings.Trim(path, "/"), "/")
@@ -133,14 +153,109 @@ func (s *Server) serveUI(w http.ResponseWriter, r *http.Request) {
 	w.Write(s.ui)
 }
 
-func (s *Server) checkToken(r *http.Request) bool {
-	if s.token == "" {
+func (s *Server) checkAuth(r *http.Request) bool {
+	if s.token == "" && s.password == "" {
 		return true
 	}
-	if r.Header.Get("X-PF-Token") == s.token {
-		return true
+	if s.token != "" {
+		if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-PF-Token")), []byte(s.token)) == 1 {
+			return true
+		}
+		if subtle.ConstantTimeCompare([]byte(r.URL.Query().Get("token")), []byte(s.token)) == 1 {
+			return true
+		}
 	}
-	return r.URL.Query().Get("token") == s.token
+	if s.password != "" {
+		if c, err := r.Cookie(sessionCookie); err == nil && s.validSession(c.Value) {
+			return true
+		}
+	}
+	return false
+}
+
+type loginRequest struct {
+	Password string `json:"password"`
+}
+
+func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request, _ map[string]string) error {
+	if s.password == "" {
+		writeError(w, http.StatusBadRequest, "当前未启用密码登录", 0)
+		return nil
+	}
+	var in loginRequest
+	if err := decode(r, &in); err != nil {
+		return err
+	}
+	if subtle.ConstantTimeCompare([]byte(in.Password), []byte(s.password)) != 1 {
+		writeError(w, http.StatusUnauthorized, "Password 不正确，请重试", 0)
+		return nil
+	}
+	value := randomSessionID()
+	now := time.Now()
+	s.authMu.Lock()
+	for id, expires := range s.sessions {
+		if expires.Before(now) {
+			delete(s.sessions, id)
+		}
+	}
+	s.sessions[value] = now.Add(sessionTTL)
+	s.authMu.Unlock()
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     sessionCookie,
+		Value:    value,
+		Path:     "/",
+		HttpOnly: true,
+		SameSite: http.SameSiteStrictMode,
+		MaxAge:   int(sessionTTL / time.Second),
+	})
+	writeJSON(w, http.StatusOK, map[string]interface{}{"ok": true})
+	return nil
+}
+
+func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request, _ map[string]string) error {
+	if c, err := r.Cookie(sessionCookie); err == nil {
+		s.authMu.Lock()
+		delete(s.sessions, c.Value)
+		s.authMu.Unlock()
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name:     sessionCookie,
+		Value:    "",
+		Path:     "/",
+		HttpOnly: true,
+		SameSite: http.SameSiteStrictMode,
+		MaxAge:   -1,
+	})
+	writeJSON(w, http.StatusOK, map[string]interface{}{"ok": true})
+	return nil
+}
+
+func (s *Server) validSession(value string) bool {
+	if value == "" {
+		return false
+	}
+	s.authMu.RLock()
+	expires, ok := s.sessions[value]
+	s.authMu.RUnlock()
+	if !ok {
+		return false
+	}
+	if expires.Before(time.Now()) {
+		s.authMu.Lock()
+		delete(s.sessions, value)
+		s.authMu.Unlock()
+		return false
+	}
+	return true
+}
+
+func randomSessionID() string {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return fmt.Sprintf("%d", time.Now().UnixNano())
+	}
+	return hex.EncodeToString(b)
 }
 
 // checkOrigin rejects requests that come from another site. This protects the

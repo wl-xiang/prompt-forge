@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Archive, Database, Download, Loader2, Palette, RefreshCw, RotateCcw, Trash2 } from 'lucide-react'
+import { Archive, Database, Download, Loader2, LogOut, Palette, RefreshCw, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { saveSettings } from '@/lib/prefs'
 import { applyTheme } from '@/lib/theme'
@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/input'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
-const presets = ['#18181b', '#2563eb', '#0f766e', '#b45309', '#be123c', '#6d28d9']
+const presets = ['#2563eb', '#18181b', '#0f766e', '#b45309', '#be123c', '#0891b2']
 
 const themeModes: { value: ThemeMode; label: string }[] = [
   { value: 'system', label: '跟随系统' },
@@ -86,6 +86,15 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
     })
   }
 
+  const logout = async () => {
+    try {
+      await api.logout()
+      window.location.reload()
+    } catch (err) {
+      notify((err as Error).message, 'error')
+    }
+  }
+
   if (!settings || !app) return null
 
   return (
@@ -98,8 +107,8 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
 
         <DialogBody className="space-y-5">
           <section className="space-y-2.5">
-            <h3 className="flex items-center gap-1.5 text-xs font-semibold">
-              <Palette className="size-3.5 text-muted-foreground" />
+            <h3 className="flex items-center gap-2 text-[13px] font-semibold">
+              <Palette className="size-4 text-primary-soft" />
               外观
             </h3>
             <div className="grid grid-cols-2 gap-3">
@@ -111,9 +120,9 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
                       key={mode.value}
                       onClick={() => void saveSettings({ themeMode: mode.value })}
                       className={cn(
-                        'flex-1 rounded-md border px-2 py-1 text-2xs transition-colors',
+                        'flex-1 rounded-lg border px-2 py-2 text-xs transition-all',
                         settings.themeMode === mode.value
-                          ? 'border-primary bg-primary-muted/60 font-medium'
+                          ? 'border-primary/45 bg-primary-muted/65 font-medium text-primary-soft shadow-[0_0_0_2px_hsl(var(--primary)/0.06)]'
                           : 'border-border text-muted-foreground hover:bg-accent',
                       )}
                     >
@@ -130,8 +139,8 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
                       key={color}
                       onClick={() => void saveSettings({ themeColor: color })}
                       className={cn(
-                        'size-5 rounded-full border-2 transition-transform',
-                        settings.themeColor.toLowerCase() === color ? 'scale-110 border-ring' : 'border-transparent',
+                        'size-7 rounded-full border-[3px] border-card shadow-sm transition-transform hover:scale-110',
+                        settings.themeColor.toLowerCase() === color && 'ring-2 ring-primary ring-offset-2 ring-offset-card',
                       )}
                       style={{ background: color }}
                       aria-label={color}
@@ -139,12 +148,12 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
                   ))}
                   <input
                     type="color"
-                    value={settings.themeColor || '#18181b'}
+                    value={settings.themeColor || '#2563eb'}
                     onChange={(e) => {
                       applyTheme({ ...settings, themeColor: e.target.value })
                     }}
                     onBlur={(e) => void saveSettings({ themeColor: e.target.value })}
-                    className="size-5 cursor-pointer rounded border border-border bg-transparent p-0"
+                    className="size-7 cursor-pointer rounded-full border border-border bg-transparent p-0.5 shadow-sm"
                     aria-label="自定义主题色"
                   />
                 </div>
@@ -164,13 +173,13 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
                 onChange={(e) => applyTheme({ ...settings, radius: Number(e.target.value) })}
                 onMouseUp={(e) => void saveSettings({ radius: Number((e.target as HTMLInputElement).value) })}
                 onTouchEnd={(e) => void saveSettings({ radius: Number((e.target as HTMLInputElement).value) })}
-                className="w-full accent-[hsl(var(--primary))]"
+                className="pf-range"
               />
             </div>
           </section>
 
           <section className="space-y-2.5 border-t border-border pt-4">
-            <h3 className="text-xs font-semibold">编排</h3>
+            <h3 className="text-[13px] font-semibold">编排</h3>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
@@ -185,7 +194,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
                   onChange={(e) => setDraftLimit(Number(e.target.value))}
                   onMouseUp={(e) => void saveSettings({ draftLimit: Number((e.target as HTMLInputElement).value) })}
                   onTouchEnd={(e) => void saveSettings({ draftLimit: Number((e.target as HTMLInputElement).value) })}
-                  className="w-full accent-[hsl(var(--primary))]"
+                  className="pf-range"
                 />
                 <p className="text-2xs text-muted-foreground">超过上限后需要先发送或删除草稿批次。</p>
               </div>
@@ -205,7 +214,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
                   }
                   onMouseUp={(e) => void saveSettings({ splitRatio: Number((e.target as HTMLInputElement).value) })}
                   onTouchEnd={(e) => void saveSettings({ splitRatio: Number((e.target as HTMLInputElement).value) })}
-                  className="w-full accent-[hsl(var(--primary))]"
+                  className="pf-range"
                 />
                 <p className="text-2xs text-muted-foreground">也可以直接拖动中间的分隔条。</p>
               </div>
@@ -214,7 +223,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
 
           <section className="space-y-2.5 border-t border-border pt-4">
             <h3 className="flex items-center gap-1.5 text-xs font-semibold">
-              <Database className="size-3.5 text-muted-foreground" />
+              <Database className="size-4 text-primary-soft" />
               数据
             </h3>
             <div className="space-y-1 rounded-lg bg-muted/40 px-3 py-2 text-2xs text-muted-foreground">
@@ -263,6 +272,20 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
               )}
             </div>
           </section>
+
+          {app.passwordAuth && (
+            <section className="flex items-center gap-3 rounded-xl border border-primary/15 bg-primary-muted/45 px-4 py-3">
+              <ShieldCheck className="size-5 shrink-0 text-primary-soft" />
+              <div className="min-w-0 flex-1">
+                <h3 className="text-xs font-semibold text-foreground">远程访问已保护</h3>
+                <p className="mt-0.5 text-2xs leading-5 text-muted-foreground">当前会话通过启动时设置的 Password 登录。</p>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => void logout()}>
+                <LogOut />
+                退出登录
+              </Button>
+            </section>
+          )}
 
           <section className="space-y-1 border-t border-border pt-4 text-2xs text-muted-foreground">
             <h3 className="text-xs font-semibold text-foreground">关于</h3>

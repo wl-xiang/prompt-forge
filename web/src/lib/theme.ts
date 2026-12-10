@@ -76,23 +76,40 @@ export function applyTheme(settings: Pick<Settings, 'themeMode' | 'themeColor' |
   root.style.setProperty('--radius-md', `${Math.max(0, r - 2)}px`)
   root.style.setProperty('--radius-sm', `${Math.max(0, r - 4)}px`)
   root.style.setProperty('--radius-xl', `${r + 4}px`)
+  root.style.setProperty('--radius-2xl', `${r + 8}px`)
 
   const hsl = settings.themeColor ? hexToHsl(settings.themeColor) : null
-  const vars = ['--primary', '--primary-hover', '--primary-foreground', '--primary-muted', '--ring']
+  const vars = ['--primary', '--primary-hover', '--primary-foreground', '--primary-muted', '--primary-soft', '--ring']
   if (!hsl) {
     vars.forEach((v) => root.style.removeProperty(v))
     return
   }
-  const fg = luminance(hsl) > 0.5 ? '240 6% 10%' : '0 0% 100%'
-  const hover = dark ? clamp(hsl.l + 7) : clamp(hsl.l - 8)
+  // Pick the more readable foreground and nudge the background until the
+  // primary button reaches WCAG AA contrast (4.5:1).
+  const ink: Hsl = { h: 222, s: 32, l: 10 }
+  const inkLum = luminance(ink)
+  let background = { ...hsl }
+  const useWhite = 1.05 / (luminance(background) + 0.05) >= (luminance(background) + 0.05) / (inkLum + 0.05)
+  for (let i = 0; i < 40; i += 1) {
+    const lum = luminance(background)
+    const ratio = useWhite ? 1.05 / (lum + 0.05) : (lum + 0.05) / (inkLum + 0.05)
+    if (ratio >= 4.5) break
+    const next = clamp(background.l + (useWhite ? -2 : 2))
+    if (next === background.l) break
+    background = { ...background, l: next }
+  }
+  const fg = useWhite ? '0 0% 100%' : `${ink.h} ${ink.s}% ${ink.l}%`
+  const hover = dark ? clamp(background.l + 7) : clamp(background.l - 8)
   const muted = dark
-    ? `${hsl.h} ${Math.round(hsl.s * 0.3)}% 20%`
-    : `${hsl.h} ${Math.round(hsl.s * 0.35)}% 94%`
-  root.style.setProperty('--primary', `${hsl.h} ${hsl.s}% ${hsl.l}%`)
-  root.style.setProperty('--primary-hover', `${hsl.h} ${hsl.s}% ${hover}%`)
+    ? `${background.h} ${Math.round(background.s * 0.3)}% 20%`
+    : `${background.h} ${Math.round(background.s * 0.35)}% 94%`
+  root.style.setProperty('--primary', `${background.h} ${background.s}% ${background.l}%`)
+  root.style.setProperty('--primary-hover', `${background.h} ${background.s}% ${hover}%`)
   root.style.setProperty('--primary-foreground', fg)
   root.style.setProperty('--primary-muted', muted)
-  root.style.setProperty('--ring', `${hsl.h} ${hsl.s}% ${clamp(hsl.l + 18)}%`)
+  const softL = dark ? clamp(background.l + 24) : clamp(background.l - 12)
+  root.style.setProperty('--primary-soft', `${background.h} ${background.s}% ${softL}%`)
+  root.style.setProperty('--ring', `${background.h} ${background.s}% ${clamp(background.l + 18)}%`)
 }
 
 export function watchSystemTheme(cb: () => void): () => void {
@@ -107,8 +124,8 @@ export function watchSystemTheme(cb: () => void): () => void {
 }
 
 export const themePresets = [
-  { color: '#18181b', name: '石墨' },
   { color: '#2563eb', name: '蓝' },
+  { color: '#18181b', name: '石墨' },
   { color: '#0f766e', name: '青' },
   { color: '#15803d', name: '绿' },
   { color: '#b45309', name: '琥珀' },
