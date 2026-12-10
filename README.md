@@ -1,1 +1,103 @@
-# prompt-forge
+# PromptForge
+
+面向 Vibe Coding 的本地提示词归档与批量编排工具。把零散的提示词收进 Thread，按批次编排成一段可以直接粘贴给模型的 Prompt，再用 Markdown 文件长期保存。
+
+单个可执行文件，页面全部内联在程序里，数据存在本机 SQLite，不联网、不需要账号。
+
+## 功能
+
+- **Thread / Workspace 两级归档**：一个 Thread 对应一个项目或一个阶段，Workspace 用来分组。
+- **待编排区**：随手记录条目，回车即保存，支持一次粘贴多段自动拆成多条。
+- **批次编排**：把条目拖进批次，按 Section 分组并排序，支持批量标记状态、批量删除。
+- **生成 Prompt**：一键把整个批次渲染成 Markdown，复制后标记已发送。
+- **状态追踪**：条目状态为待处理 / 进行中 / 已完成，已发送批次显示完成度。
+- **返工条目**：从已发送批次把条目拖回待编排区，并记录原因（未实现 / Bug 修复 / 关联功能），与原条目保持关联。
+- **提示词优化**：按专业化、精简化、Grill-me、重复需求整合、顺序建议等模式生成优化用 Prompt；把模型返回的内容粘贴回来可对比差异并回填。
+- **Markdown 协议**：导入导出使用同一套文档格式，导出文件可以再次导入而不产生重复条目。
+- **本地数据**：SQLite 单文件，手动备份与恢复，Thread 删除进回收站保留 30 天。
+- **外观**：浅色 / 深色 / 跟随系统，可换主题色与全局圆角。
+
+## 快速开始
+
+从 Release 下载对应平台的压缩包，解压后直接运行：
+
+```
+promptforge              默认启动，只允许本机访问，自动打开浏览器
+promptforge --remote     允许局域网内的其他设备访问（需要访问令牌）
+promptforge --no-open    不自动打开浏览器
+promptforge --data 目录   指定数据目录
+promptforge --port 端口  覆盖默认端口（默认 9901）
+```
+
+默认地址是 <http://127.0.0.1:9901>。端口被占用时程序直接退出并提示，不会自动换端口。
+
+### 数据位置
+
+- 默认：用户目录下的 `~/.prompt-forge`（Windows 为 `C:\Users\<你>\.prompt-forge`）。
+- 便携模式：在程序旁边新建一个名为 `prompt-forge-data` 的文件夹，数据就存在里面，跟着程序一起移动。
+
+数据库文件是 `promptforge.db`，备份在 `backups/` 目录下。
+
+## 从源码构建
+
+需要 Go 1.20 以上、Node 18 以上，以及 `make`。
+
+```
+make deps        # 安装前端依赖
+make web         # 只构建前端单文件产物
+make build       # 构建前端 + 当前平台可执行文件到 dist/
+make build-all   # 四个平台产物（附带 GO_WIN7 时多出一个 Win7 版本）
+make test        # Go 测试 + 前端类型检查
+make lint        # go vet + 前端类型检查
+make ci          # 完整检查，含 web/dist 产物一致性校验
+make dev         # Go 服务 9901 + Vite 5173，改前端热更新
+make clean       # 删除 dist/ 与开发期临时文件
+```
+
+Windows 上用 GnuWin32 的 GNU Make（`D:\tools\make\GnuWin32\bin`）即可，同时把 Git for Windows 的 `bin` 目录加进 PATH——Makefile 会自己找到 `sh.exe`，所有配方都经它执行。构建 Win7 版本需要 Go 1.20.14：
+
+```
+make build-all GO_WIN7=D:/dev/tool/go1.20.14/go/bin/go
+```
+
+前端产物 `web/dist/index.html` 是单文件（脚本、样式、图标全部内联），通过 `go:embed` 打进可执行文件。修改前端后需要重新 `make web` 再编译。
+
+开发时用 `make dev`：Go 服务跑在 9901，Vite 跑在 5173，页面由 Vite 提供并代理接口。
+
+## 平台与浏览器
+
+| 产物 | 系统 | 说明 |
+| --- | --- | --- |
+| `promptforge-windows-amd64-win7.exe` | Windows 7 及以上 | 用 Go 1.20.14 编译 |
+| `promptforge-windows-amd64.exe` | Windows 10 及以上 | 最新稳定版 Go |
+| `promptforge-linux-amd64` | Linux x86_64 | |
+| `promptforge-linux-arm64` | Linux arm64 | |
+
+Win7 上请使用 Chrome 109 / Edge 109 或其他同等内核的浏览器，不支持 IE。前端构建目标固定为 Chrome 109，其他平台没有功能差异。
+
+## Markdown 协议
+
+导入导出格式见 [docs/04-Markdown文件协议.md](docs/04-Markdown文件协议.md)。要点：
+
+- 导出文件始终包含 Thread 下的全部批次与条目状态，可以反复导入。
+- 导入时按批次标题与条目顺序对齐：已有条目更新正文与状态，多出的条目追加，缺少的条目给出提示而不删除。
+- 文档开头可以带协议注释，没有时按 `---` 分隔符与目标类型判断。
+
+## 目录结构
+
+```
+cmd/promptforge      程序入口、参数与数据目录
+internal/mdproto     Markdown 协议解析与生成
+internal/store       SQLite 存储、导入、撤销、备份
+internal/docbuild    领域模型 ↔ 协议模型转换
+internal/exporter    导出落盘与外部修改检测
+internal/optimize    优化 Prompt 生成与结果解析
+internal/api         HTTP 接口
+web/                 前端源码（React + Vite），web/dist 为构建产物
+scripts/             构建辅助脚本（如 ci 的产物一致性校验）
+docs/                需求、技术选型、执行计划、协议文档
+```
+
+## 许可
+
+内部工具，未附带开源许可证。

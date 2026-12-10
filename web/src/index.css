@@ -1,0 +1,167 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 240 10% 9%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 9%;
+    --primary: 240 6% 10%;
+    --primary-hover: 240 6% 20%;
+    --primary-foreground: 0 0% 100%;
+    --primary-muted: 240 5% 94%;
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 240 6% 12%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 4% 46%;
+    --accent: 240 5% 95%;
+    --accent-foreground: 240 6% 12%;
+    --destructive: 0 68% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 152 56% 36%;
+    --warning: 38 85% 45%;
+    --border: 240 6% 90%;
+    --input: 240 6% 86%;
+    --ring: 240 5% 64%;
+    --radius-lg: 8px;
+    --radius-md: 6px;
+    --radius-sm: 4px;
+    --radius-xl: 12px;
+  }
+
+  .dark {
+    --background: 240 6% 8%;
+    --foreground: 0 0% 94%;
+    --card: 240 5% 11%;
+    --card-foreground: 0 0% 94%;
+    --popover: 240 5% 13%;
+    --popover-foreground: 0 0% 94%;
+    --primary: 0 0% 96%;
+    --primary-hover: 0 0% 85%;
+    --primary-foreground: 240 6% 8%;
+    --primary-muted: 240 4% 22%;
+    --secondary: 240 4% 16%;
+    --secondary-foreground: 0 0% 94%;
+    --muted: 240 4% 17%;
+    --muted-foreground: 240 5% 66%;
+    --accent: 240 4% 21%;
+    --accent-foreground: 0 0% 95%;
+    --destructive: 0 62% 52%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 152 44% 48%;
+    --warning: 38 80% 55%;
+    --border: 240 4% 24%;
+    --input: 240 4% 29%;
+    --ring: 240 4% 47%;
+  }
+
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 14px;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.18);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.28);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.45);
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@layer components {
+  .pf-card {
+    @apply rounded-lg border border-border bg-card;
+  }
+
+  .pf-dropzone {
+    @apply rounded-lg border border-dashed border-transparent transition-colors;
+  }
+
+  .pf-dropzone-active {
+    @apply border-ring bg-accent/60;
+  }
+
+  .pf-item {
+    @apply rounded-md border border-border bg-card px-3 py-2 text-[13px] leading-6 transition-colors;
+  }
+
+  .pf-item:hover {
+    @apply border-input;
+  }
+
+  .pf-icon-btn {
+    @apply inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .pf-input {
+    @apply w-full rounded-md border border-input bg-background px-2.5 text-[13px] text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/40;
+  }
+
+  .pf-select {
+    @apply h-8 w-full rounded-md border border-input bg-background px-2 text-xs text-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/40;
+  }
+
+  .pf-tab {
+    @apply inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground;
+  }
+
+  .pf-tab-active {
+    @apply bg-primary-muted font-medium text-foreground;
+  }
+
+  .pf-count {
+    @apply rounded-full bg-muted px-1.5 text-2xs tabular-nums text-muted-foreground;
+  }
+
+  .pf-pane-header {
+    @apply flex h-9 shrink-0 items-center justify-between border-b border-border px-3;
+  }
+
+  .pf-section {
+    @apply rounded-lg border border-border bg-card;
+  }
+
+  .pf-scroll {
+    @apply overflow-y-auto overscroll-contain;
+  }
+
+  .pf-resize-handle {
+    @apply w-px shrink-0 bg-border transition-colors hover:bg-primary/40 data-[resize-handle-active]:bg-primary/60;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

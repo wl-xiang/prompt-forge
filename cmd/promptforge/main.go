@@ -1,0 +1,188 @@
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"flag"
+	"fmt"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"os/signal"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"syscall"
+	"time"
+
+	"promptforge/internal/api"
+	"promptforge/internal/store"
+	"promptforge/web"
+)
+
+var (
+	version = "dev"
+	commit  = "none"
+	builtAt = "unknown"
+)
+
+func main() {
+	var (
+		remote    = flag.Bool("remote", false, "允许局域网内的其他设备访问（需要访问令牌）")
+		noOpen    = flag.Bool("no-open", false, "启动后不自动打开浏览器")
+		dataDir   = flag.String("data", "", "指定数据目录")
+		port      = flag.Int("port", 9901, "监听端口")
+		showVer   = flag.Bool("version", false, "显示版本信息")
+	)
+	flag.Parse()
+
+	if *showVer {
+		fmt.Printf("promptforge %s (%s, %s)\n", version, commit, builtAt)
+		return
+	}
+
+	dir, err := resolveDataDir(*dataDir)
+	if err != nil {
+		log.Fatalf("无法确定数据目录: %v", err)
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		log.Fatalf("无法创建数据目录 %s: %v", dir, err)
+	}
+	dbPath := filepath.Join(dir, "promptforge.db")
+	st, err := store.Open(dbPath)
+	if err != nil {
+		log.Fatalf("无法打开数据库 %s: %v", dbPath, err)
+	}
+	defer st.Close()
+	if err := st.EnsureDefaultWorkspace(); err != nil {
+		log.Fatalf("无法初始化数据: %v", err)
+	}
+	if n, err := st.PurgeExpiredTrash(); err == nil && n > 0 {
+		log.Printf("已清理 %d 个超过保留期的回收站 Thread", n)
+	}
+
+	exeDir := exeDirectory()
+	token := ""
+	if *remote {
+		token = newToken()
+	}
+
+	srv := api.New(api.Options{
+		Store:      st,
+		Token:      token,
+		Version:    version,
+		DataDir:    dir,
+		IndexHTML:  web.IndexHTML,
+		DefaultDir: exeDir,
+	})
+
+	addr := fmt.Sprintf("127.0.0.1:%d", *port)
+	if *remote {
+		addr = fmt.Sprintf("0.0.0.0:%d", *port)
+	}
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		log.Fatalf("端口 %d 无法监听（可能已被占用）：%v", *port, err)
+	}
+
+	url := fmt.Sprintf("http://127.0.0.1:%d", *port)
+	if *remote {
+		url = fmt.Sprintf("http://%s:%d/?token=%s", localIP(), *port, token)
+	}
+
+	httpSrv := &http.Server{
+		Handler:           srv,
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+
+	fmt.Printf("PromptForge %s\n", version)
+	fmt.Printf("数据目录: %s\n", dir)
+	fmt.Printf("访问地址: %s\n", url)
+	if *remote {
+		fmt.Println("远程模式已开启：局域网内的设备需要带上访问令牌访问。")
+	}
+	if !*noOpen {
+		openBrowser(url)
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	go func() {
+		<-ctx.Done()
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		httpSrv.Shutdown(shutdownCtx)
+	}()
+	if err := httpSrv.Serve(ln); err != nil && err != http.ErrServerClosed {
+		log.Fatalf("服务异常退出: %v", err)
+	}
+	fmt.Println("已停止")
+}
+
+// resolveDataDir follows decision A2: an existing prompt-forge-data folder next
+// to the executable means portable mode, otherwise the user home directory.
+func resolveDataDir(flagDir string) (string, error) {
+	if strings.TrimSpace(flagDir) != "" {
+		return filepath.Abs(flagDir)
+	}
+	portable := filepath.Join(exeDirectory(), "prompt-forge-data")
+	if fi, err := os.Stat(portable); err == nil && fi.IsDir() {
+		return portable, nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(home, ".prompt-forge"), nil
+}
+
+func exeDirectory() string {
+	exe, err := os.Executable()
+	if err != nil {
+		wd, _ := os.Getwd()
+		return wd
+	}
+	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = resolved
+	}
+	return filepath.Dir(exe)
+}
+
+func newToken() string {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return fmt.Sprintf("%d", time.Now().UnixNano())
+	}
+	return hex.EncodeToString(b)
+}
+
+func localIP() string {
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return "127.0.0.1"
+	}
+	for _, a := range addrs {
+		if ipnet, ok := a.(*net.IPNet); ok && !ipnet.IP.IsLoopback() && ipnet.IP.To4() != nil {
+			return ipnet.IP.String()
+		}
+	}
+	return "127.0.0.1"
+}
+
+func openBrowser(url string) {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "windows":
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
+	case "darwin":
+		cmd = exec.Command("open", url)
+	default:
+		cmd = exec.Command("xdg-open", url)
+	}
+	if err := cmd.Start(); err == nil {
+		go cmd.Wait()
+	}
+}

@@ -1,0 +1,337 @@
+package store
+
+import (
+	"crypto/rand"
+	"database/sql"
+	"encoding/base32"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	_ "modernc.org/sqlite"
+)
+
+// ErrNotFound is returned when a row does not exist.
+var ErrNotFound = errors.New("not found")
+
+// ErrConflict is returned for duplicate or limit violations.
+var ErrConflict = errors.New("conflict")
+
+// ErrInvalid marks invalid input that the API should report as 400.
+var ErrInvalid = errors.New("invalid input")
+
+// Store owns the SQLite database.
+type Store struct {
+	db   *sql.DB
+	path string
+
+	mu   sync.Mutex
+	undo map[string][]snapshot
+}
+
+const timeLayout = "2006-01-02T15:04:05"
+const sentLayout = "2006-01-02T15:04"
+
+// Now returns the current local time in the storage format.
+func Now() string { return time.Now().Format(timeLayout) }
+
+// NowSent returns the current local time in the sent-at format.
+func NowSent() string { return time.Now().Format(sentLayout) }
+
+// Open prepares the database file, schema and pragmas.
+func Open(path string) (*Store, error) {
+	db, err := openDB(path)
+	if err != nil {
+		return nil, err
+	}
+	s := &Store{db: db, path: path, undo: make(map[string][]snapshot)}
+	if err := s.migrate(); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return s, nil
+}
+
+func openDB(path string) (*sql.DB, error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return nil, err
+	}
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		return nil, err
+	}
+	// This is a single user local tool: one connection keeps the per-connection
+	// pragmas (foreign keys, busy timeout) in effect and removes lock races.
+	db.SetMaxOpenConns(1)
+	db.SetMaxIdleConns(1)
+	db.SetConnMaxLifetime(0)
+	for _, p := range []string{
+		"PRAGMA journal_mode=WAL",
+		"PRAGMA foreign_keys=ON",
+		"PRAGMA busy_timeout=5000",
+		"PRAGMA synchronous=NORMAL",
+	} {
+		if _, err := db.Exec(p); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("%s: %w", p, err)
+		}
+	}
+	return db, nil
+}
+
+// Close releases the database.
+func (s *Store) Close() error { return s.db.Close() }
+
+// Path returns the database file path.
+func (s *Store) Path() string { return s.path }
+
+func (s *Store) migrate() error {
+	var version int
+	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
+		return err
+	}
+	if version >= 1 {
+		return nil
+	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	stmts := []string{
+		`CREATE TABLE IF NOT EXISTS workspaces (
+			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL,
+			sort_order INTEGER NOT NULL DEFAULT 0,
+			is_default INTEGER NOT NULL DEFAULT 0,
+			created_at TEXT NOT NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS threads (
+			id TEXT PRIMARY KEY,
+			workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+			title TEXT NOT NULL DEFAULT '',
+			note TEXT NOT NULL DEFAULT '',
+			archived INTEGER NOT NULL DEFAULT 0,
+			export_dir TEXT NOT NULL DEFAULT '',
+			export_file TEXT NOT NULL DEFAULT '',
+			auto_export INTEGER NOT NULL DEFAULT 0,
+			deleted_at TEXT,
+			sort_order INTEGER NOT NULL DEFAULT 0,
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS batches (
+			id TEXT PRIMARY KEY,
+			thread_id TEXT NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
+			title TEXT NOT NULL DEFAULT '',
+			status TEXT NOT NULL DEFAULT 'draft',
+			sent_at TEXT NOT NULL DEFAULT '',
+			intro TEXT NOT NULL DEFAULT '',
+			sort_order INTEGER NOT NULL DEFAULT 0
+		)`,
+		`CREATE TABLE IF NOT EXISTS sections (
+			id TEXT PRIMARY KEY,
+			batch_id TEXT NOT NULL REFERENCES batches(id) ON DELETE CASCADE,
+			title TEXT NOT NULL DEFAULT '',
+			sort_order INTEGER NOT NULL DEFAULT 0
+		)`,
+		`CREATE TABLE IF NOT EXISTS items (
+			id TEXT PRIMARY KEY,
+			thread_id TEXT NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
+			batch_id TEXT,
+			section_id TEXT,
+			sort_order INTEGER NOT NULL DEFAULT 0,
+			body TEXT NOT NULL DEFAULT '',
+			progress TEXT NOT NULL DEFAULT '',
+			origin_item_id TEXT NOT NULL DEFAULT '',
+			origin_batch_id TEXT NOT NULL DEFAULT '',
+			origin_index INTEGER NOT NULL DEFAULT 0,
+			pull_reason TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS settings (
+			key TEXT PRIMARY KEY,
+			value TEXT NOT NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS exports (
+			thread_id TEXT PRIMARY KEY,
+			path TEXT NOT NULL,
+			hash TEXT NOT NULL
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_threads_workspace ON threads(workspace_id)`,
+		`CREATE INDEX IF NOT EXISTS idx_batches_thread ON batches(thread_id)`,
+		`CREATE INDEX IF NOT EXISTS idx_sections_batch ON sections(batch_id)`,
+		`CREATE INDEX IF NOT EXISTS idx_items_thread ON items(thread_id)`,
+		`CREATE INDEX IF NOT EXISTS idx_items_batch ON items(batch_id)`,
+	}
+	for _, q := range stmts {
+		if _, err := tx.Exec(q); err != nil {
+			return fmt.Errorf("migrate: %w", err)
+		}
+	}
+	if _, err := tx.Exec("PRAGMA user_version = 1"); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+var idEncoding = base32.NewEncoding("abcdefghijklmnopqrstuvwxyz234567").WithPadding(base32.NoPadding)
+
+// NewID returns a short random identifier with the given prefix.
+func NewID(prefix string) string {
+	b := make([]byte, 5)
+	if _, err := rand.Read(b); err != nil {
+		// crypto/rand never fails on supported platforms; fall back to time.
+		return prefix + strconv.FormatInt(time.Now().UnixNano()%1e10, 36)
+	}
+	return prefix + idEncoding.EncodeToString(b)
+}
+
+func boolToInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+// Transaction runs fn inside a database transaction.
+func (s *Store) Transaction(fn func(tx *sql.Tx) error) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	if err := fn(tx); err != nil {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
+// ---------------- settings ----------------
+
+// GetSettings loads settings, filling defaults for missing keys.
+func (s *Store) GetSettings() (Settings, error) {
+	out := DefaultSettings()
+	rows, err := s.db.Query("SELECT key, value FROM settings")
+	if err != nil {
+		return out, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var k, v string
+		if err := rows.Scan(&k, &v); err != nil {
+			return out, err
+		}
+		switch k {
+		case "themeMode":
+			if v == "system" || v == "light" || v == "dark" {
+				out.ThemeMode = v
+			}
+		case "themeColor":
+			out.ThemeColor = v
+		case "radius":
+			if n, err := strconv.Atoi(v); err == nil {
+				out.Radius = clampInt(n, 0, 24)
+			}
+		case "draftLimit":
+			if n, err := strconv.Atoi(v); err == nil {
+				out.DraftLimit = clampInt(n, 1, 10)
+			}
+		case "sidebarWidth":
+			if n, err := strconv.Atoi(v); err == nil {
+				out.SidebarWidth = clampInt(n, 200, 520)
+			}
+		case "splitRatio":
+			if f, err := strconv.ParseFloat(v, 64); err == nil {
+				out.SplitRatio = clampFloat(f, 0.15, 0.85)
+			}
+		case "lastWorkspaceId":
+			out.LastWorkspaceID = v
+		case "lastThreadId":
+			out.LastThreadID = v
+		}
+	}
+	return out, rows.Err()
+}
+
+// SaveSettings validates and persists settings.
+func (s *Store) SaveSettings(in Settings) (Settings, error) {
+	if in.ThemeMode != "system" && in.ThemeMode != "light" && in.ThemeMode != "dark" {
+		return in, fmt.Errorf("%w: themeMode", ErrInvalid)
+	}
+	if in.ThemeColor != "" && !isHexColor(in.ThemeColor) {
+		return in, fmt.Errorf("%w: themeColor", ErrInvalid)
+	}
+	in.Radius = clampInt(in.Radius, 0, 24)
+	in.DraftLimit = clampInt(in.DraftLimit, 1, 10)
+	in.SidebarWidth = clampInt(in.SidebarWidth, 200, 520)
+	in.SplitRatio = clampFloat(in.SplitRatio, 0.15, 0.85)
+	if in.DraftLimit == 0 {
+		in.DraftLimit = 3
+	}
+	pairs := map[string]string{
+		"themeMode":       in.ThemeMode,
+		"themeColor":      in.ThemeColor,
+		"radius":          strconv.Itoa(in.Radius),
+		"draftLimit":      strconv.Itoa(in.DraftLimit),
+		"sidebarWidth":    strconv.Itoa(in.SidebarWidth),
+		"splitRatio":      strconv.FormatFloat(in.SplitRatio, 'f', 3, 64),
+		"lastWorkspaceId": in.LastWorkspaceID,
+		"lastThreadId":    in.LastThreadID,
+	}
+	err := s.Transaction(func(tx *sql.Tx) error {
+		for k, v := range pairs {
+			if _, err := tx.Exec("INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", k, v); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return in, err
+	}
+	return in, nil
+}
+
+func isHexColor(s string) bool {
+	if len(s) != 7 && len(s) != 4 {
+		return false
+	}
+	if !strings.HasPrefix(s, "#") {
+		return false
+	}
+	for _, r := range s[1:] {
+		if !((r >= '0' && r <= '9') || (r >= 'a' && r <= 'f') || (r >= 'A' && r <= 'F')) {
+			return false
+		}
+	}
+	return true
+}
+
+func clampInt(v, lo, hi int) int {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}
+
+func clampFloat(v, lo, hi float64) float64 {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}
+
+func isNoRows(err error) bool { return errors.Is(err, sql.ErrNoRows) }

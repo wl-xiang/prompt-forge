@@ -1,0 +1,422 @@
+import { useState } from 'react'
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+  type Over,
+} from '@dnd-kit/core'
+import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
+import { Check, CheckCheck, FolderPlus, Layers, ListPlus, Trash2, X } from 'lucide-react'
+import { api } from '@/lib/api'
+import { useStore } from '@/store'
+import type { BatchDetail, Item, Progress, ThreadDetail } from '@/types'
+import { Inbox } from '@/components/Inbox'
+import { BatchBoard } from '@/components/BatchBoard'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { layoutFromThread, moveItem, moveSection, toPayload, type BoardLayout, type Target } from '@/components/board'
+
+const reasonOptions = [
+  { value: 'not-implemented', label: '未实现', hint: '模型没有按要求实现' },
+  { value: 'bugfix', label: 'Bug 修复', hint: '实现有问题需要修' },
+  { value: 'related', label: '关联功能', hint: '实现时发现的相关改动' },
+]
+
+export function ThreadView({ thread }: { thread: ThreadDetail }) {
+  const selected = useStore((s) => s.selected)
+  const activeBatchId = useStore((s) => s.activeBatchId)
+  const splitRatio = useStore((s) => s.app?.settings.splitRatio ?? 0.34)
+  const setActiveBatch = useStore((s) => s.setActiveBatch)
+  const applyThread = useStore((s) => s.applyThread)
+  const notify = useStore((s) => s.notify)
+  const select = useStore((s) => s.select)
+  const clearSelection = useStore((s) => s.clearSelection)
+
+  const [dragItem, setDragItem] = useState<Item | null>(null)
+  const [pullTarget, setPullTarget] = useState<{ item: Item; over: Target | null } | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
+
+  const draftBatches = thread.batches.filter((b) => b.status === 'draft')
+  const batch = draftBatches.find((b) => b.id === activeBatchId) ?? draftBatches[0] ?? null
+
+  const isEmpty = thread.inbox.length === 0 && thread.batches.length === 0
+
+  const handleSelect = (id: string, event: React.MouseEvent, all: string[]) => {
+    const mode = event.shiftKey ? 'range' : event.metaKey || event.ctrlKey ? 'toggle' : 'only'
+    select(id, mode, all)
+  }
+
+  const saveLayout = async (base: ThreadDetail, mutate: (layout: BoardLayout) => void) => {
+    const layout = layoutFromThread(base)
+    mutate(layout)
+    setBusy(true)
+    try {
+      const res = await api.layout(base.thread.id, toPayload(layout))
+      applyThread(res.thread)
+    } catch (err) {
+      notify((err as Error).message, 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  /** Returns a draft batch, creating one when needed. */
+  const ensureDraft = async (): Promise<{ base: ThreadDetail; draft: BatchDetail } | null> => {
+    const current = useStore.getState().thread ?? thread
+    const existing =
+      current.batches.find((b) => b.status === 'draft' && b.id === activeBatchId) ??
+      current.batches.find((b) => b.status === 'draft')
+    if (existing) return { base: current, draft: existing }
+    try {
+      const res = await api.createBatch(current.thread.id)
+      applyThread(res.thread)
+      const created = res.thread.batches.filter((b) => b.status === 'draft').find((b) => !current.batches.some((x) => x.id === b.id))
+      if (!created) return null
+      setActiveBatch(created.id)
+      return { base: res.thread, draft: created }
+    } catch (err) {
+      notify((err as Error).message, 'error')
+      return null
+    }
+  }
+
+  const onDragStart = (event: DragStartEvent) => {
+    const data = event.active.data.current as { type?: string; itemId?: string } | undefined
+    if (data?.type !== 'item' || !data.itemId) return
+    const item = findItem(thread, data.itemId)
+    if (item) setDragItem(item)
+  }
+
+  const onDragEnd = async (event: DragEndEvent) => {
+    const active = event.active.data.current as
+      | { type?: string; itemId?: string; sent?: boolean; sectionId?: string; batchId?: string }
+      | undefined
+    const over = event.over
+    setDragItem(null)
+    if (!active || !over) return
+
+    if (active.type === 'section' && active.sectionId && active.batchId) {
+      const data = over.data.current as { type?: string; itemId?: string; sectionId?: string } | undefined
+      const overSection =
+        data?.type === 'section' ? data.sectionId : data?.type === 'item' && data.itemId ? sectionOfItem(thread, data.itemId) : undefined
+      if (!overSection || overSection === active.sectionId) return
+      const draft = thread.batches.find((b) => b.id === active.batchId)
+      const toIndex = draft?.sections.findIndex((s) => s.id === overSection) ?? 0
+      await saveLayout(thread, (layout) => moveSection(layout, active.sectionId!, active.batchId!, toIndex))
+      return
+    }
+
+    if (active.type !== 'item' || !active.itemId) return
+    const itemId = active.itemId
+    const target = targetOf(over, thread)
+    if (!target) return
+
+    if (active.sent) {
+      const item = findItem(thread, itemId)
+      if (item) setPullTarget({ item, over: target })
+      return
+    }
+
+    await saveLayout(thread, (layout) => {
+      const overData = over.data.current as { type?: string; itemId?: string } | undefined
+      const overIndex =
+        overData?.type === 'item' && overData.itemId ? indexIn(layout, overData.itemId) : Number.MAX_SAFE_INTEGER
+      moveItem(layout, itemId, target, overIndex < 0 ? Number.MAX_SAFE_INTEGER : overIndex)
+    })
+  }
+
+  const confirmPull = async (reason: string) => {
+    if (!pullTarget) return
+    try {
+      await api.pullItem(pullTarget.item.id, reason)
+      await useStore.getState().reloadThread()
+      notify('已拖出到待编排区', 'success')
+      setPullTarget(null)
+    } catch (err) {
+      notify((err as Error).message, 'error')
+    }
+  }
+
+  const addItem = async (body: string) => {
+    try {
+      const res = await api.addItems(thread.thread.id, [body])
+      applyThread(res.thread)
+    } catch (err) {
+      notify((err as Error).message, 'error')
+      throw err
+    }
+  }
+
+  const quickAdd = async (itemId: string) => {
+    const draftInfo = await ensureDraft()
+    if (!draftInfo) return
+    await saveLayout(draftInfo.base, (layout) =>
+      moveItem(layout, itemId, { kind: 'ungrouped', draftId: draftInfo.draft.id }, Number.MAX_SAFE_INTEGER),
+    )
+  }
+
+  const bulkStatus = async (progress: Progress) => {
+    if (selected.length === 0) return
+    try {
+      const res = await api.bulkStatus({ ids: selected, progress })
+      applyThread(res.thread)
+      notify(`已把 ${selected.length} 条标记为${progressLabel(progress)}`, 'success')
+    } catch (err) {
+      notify((err as Error).message, 'error')
+    }
+  }
+
+  const bulkDelete = async () => {
+    const ids = [...selected]
+    if (ids.length === 0) return
+    try {
+      for (const id of ids) {
+        const res = await api.deleteItem(id)
+        applyThread(res.thread)
+      }
+      clearSelection()
+      notify(`已删除 ${ids.length} 条`, 'success', {
+        label: '撤销',
+        run: async () => {
+          const res2 = await api.undo(thread.thread.id)
+          applyThread(res2.thread)
+        },
+      })
+    } catch (err) {
+      notify((err as Error).message, 'error')
+    }
+  }
+
+  const bulkToDraft = async () => {
+    const draftInfo = await ensureDraft()
+    if (!draftInfo) return
+    const ids = [...selected]
+    await saveLayout(draftInfo.base, (layout) => {
+      for (const id of ids) moveItem(layout, id, { kind: 'ungrouped', draftId: draftInfo.draft.id }, Number.MAX_SAFE_INTEGER)
+    })
+    clearSelection()
+  }
+
+  const bulkNewSection = async () => {
+    const draftInfo = await ensureDraft()
+    if (!draftInfo) return
+    const before = new Set(draftInfo.draft.sections.map((s) => s.id))
+    try {
+      const res = await api.createSection(draftInfo.draft.id, '新分区')
+      applyThread(res.thread)
+      const section = res.thread.batches.find((b) => b.id === draftInfo.draft.id)?.sections.find((s) => !before.has(s.id))
+      if (!section) throw new Error('创建分区失败')
+      const ids = [...selected]
+      await saveLayout(res.thread, (layout) => {
+        for (const id of ids) moveItem(layout, id, { kind: 'section', sectionId: section.id, draftId: draftInfo.draft.id }, Number.MAX_SAFE_INTEGER)
+      })
+      clearSelection()
+    } catch (err) {
+      notify((err as Error).message, 'error')
+    }
+  }
+
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
+      onDragCancel={() => setDragItem(null)}
+    >
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <PanelGroup direction="horizontal" className="min-h-0 flex-1">
+          <Panel defaultSize={(1 - splitRatio) * 100} minSize={30} className="flex min-h-0 flex-col border-r border-border bg-muted/25">
+            <BatchBoard
+              thread={thread}
+              batch={batch}
+              selected={selected}
+              onToggleSelect={handleSelect}
+              onSelectBatch={setActiveBatch}
+            />
+          </Panel>
+          <PanelResizeHandle className="pf-resize-handle" />
+          <Panel defaultSize={splitRatio * 100} minSize={20} maxSize={45} className="flex min-h-0 flex-col bg-surface">
+            <Inbox thread={thread} selected={selected} onToggleSelect={handleSelect} onQuickAdd={quickAdd} onAdd={addItem} />
+          </Panel>
+        </PanelGroup>
+
+        {selected.length > 0 && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center">
+            <div className="pointer-events-auto flex items-center gap-0.5 rounded-xl border border-border bg-surface px-2 py-1.5 shadow-lg">
+              <span className="px-1.5 text-2xs text-muted-foreground">已选 {selected.length}</span>
+              <Button variant="ghost" size="sm" onClick={bulkToDraft} disabled={busy}>
+                <ListPlus />
+                加入草稿
+              </Button>
+              <Button variant="ghost" size="sm" onClick={bulkNewSection} disabled={busy}>
+                <FolderPlus />
+                新建分区
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm">
+                    <Check />
+                    标记状态
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="center">
+                  <DropdownMenuLabel>批量标记</DropdownMenuLabel>
+                  <DropdownMenuItem onSelect={() => void bulkStatus('pending')}>待处理</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void bulkStatus('in_progress')}>进行中</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void bulkStatus('done')}>已完成</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <Button variant="ghost" size="sm" onClick={bulkDelete}>
+                <Trash2 />
+                删除
+              </Button>
+              <Button variant="ghost" size="icon-sm" onClick={clearSelection} aria-label="取消选择">
+                <X />
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {isEmpty && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div className="pointer-events-none max-w-sm rounded-xl border border-dashed border-border bg-surface/95 p-6 text-center shadow-sm">
+              <Layers className="mx-auto mb-2 size-6 text-muted-foreground/50" />
+              <p className="text-sm font-medium">先写下第一条提示词</p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                在右下角输入框回车即可新增条目，再拖到左侧批次里编排；同一个 Thread 可以按阶段拆成多个批次。
+              </p>
+              <p className="mt-2 flex items-center justify-center gap-1 text-2xs text-muted-foreground">
+                <CheckCheck className="size-3" />
+                也可以从 Markdown 文件导入已有记录
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <DragOverlay dropAnimation={null}>
+        {dragItem ? (
+          <div className="max-w-md rounded-lg border border-primary/50 bg-surface px-3 py-2 text-[13px] shadow-xl">
+            <p className="line-clamp-4 whitespace-pre-wrap break-words">{dragItem.body}</p>
+          </div>
+        ) : null}
+      </DragOverlay>
+
+      <Dialog open={!!pullTarget} onOpenChange={(open) => !open && setPullTarget(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>拖出为返工条目</DialogTitle>
+            <DialogDescription>会复制这条内容到待编排区，并保留与原条目的关联。</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1.5">
+            {reasonOptions.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => void confirmPull(opt.value)}
+                className="flex w-full items-start gap-2 rounded-lg border border-border px-3 py-2 text-left transition-colors hover:border-primary hover:bg-primary-muted/40"
+              >
+                <span className="mt-1 size-3 shrink-0 rounded-full border border-border bg-muted" />
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-medium">{opt.label}</span>
+                  <span className="block text-2xs text-muted-foreground">{opt.hint}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="rounded-lg bg-muted px-3 py-2 text-2xs text-muted-foreground">
+            <p className="line-clamp-3 whitespace-pre-wrap">{pullTarget?.item.body}</p>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setPullTarget(null)}>
+              取消
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </DndContext>
+  )
+}
+
+function findItem(thread: ThreadDetail, id: string): Item | undefined {
+  const direct = thread.inbox.find((i) => i.id === id)
+  if (direct) return direct
+  for (const b of thread.batches) {
+    const item = b.items.find((i) => i.id === id) ?? b.sections.flatMap((s) => s.items).find((i) => i.id === id)
+    if (item) return item
+  }
+  return undefined
+}
+
+function sectionOfItem(thread: ThreadDetail, itemId: string): string | undefined {
+  for (const b of thread.batches) for (const s of b.sections) if (s.items.some((i) => i.id === itemId)) return s.id
+  return undefined
+}
+
+function containerOf(thread: ThreadDetail, itemId: string): string | null {
+  for (const b of thread.batches) {
+    if (b.items.some((i) => i.id === itemId)) return `batch:${b.id}`
+    for (const s of b.sections) if (s.items.some((i) => i.id === itemId)) return `section:${s.id}`
+  }
+  if (thread.inbox.some((i) => i.id === itemId)) return 'inbox'
+  return null
+}
+
+function fromContainerId(id: string, thread: ThreadDetail): Target | null {
+  if (id === 'inbox') return { kind: 'inbox' }
+  if (id.startsWith('batch:')) return { kind: 'ungrouped', draftId: id.slice(6) }
+  if (id.startsWith('section:')) {
+    const sectionId = id.slice(8)
+    const batchId = thread.batches.find((b) => b.sections.some((s) => s.id === sectionId))?.id
+    return { kind: 'section', sectionId, draftId: batchId }
+  }
+  return null
+}
+
+function targetOf(over: Over | null, thread: ThreadDetail): Target | null {
+  const data = over?.data.current as
+    | { type?: string; target?: Target; containerId?: string; itemId?: string; draftId?: string; sectionId?: string }
+    | undefined
+  if (!data) return null
+  if (data.target) return data.target
+  if (data.type === 'section' && data.sectionId) {
+    return { kind: 'section', sectionId: data.sectionId, draftId: data.draftId }
+  }
+  if (data.type === 'item' && data.itemId) {
+    const container = data.containerId ?? containerOf(thread, data.itemId)
+    return container ? fromContainerId(container, thread) : null
+  }
+  return null
+}
+
+function indexIn(layout: BoardLayout, itemId: string): number {
+  const idx = layout.inbox.indexOf(itemId)
+  if (idx >= 0) return idx
+  for (const d of layout.drafts) {
+    const i = d.items.indexOf(itemId)
+    if (i >= 0) return i
+    for (const s of d.sections) {
+      const j = s.items.indexOf(itemId)
+      if (j >= 0) return j
+    }
+  }
+  return -1
+}
+
+function progressLabel(progress: Progress) {
+  return progress === 'done' ? '已完成' : progress === 'in_progress' ? '进行中' : '待处理'
+}

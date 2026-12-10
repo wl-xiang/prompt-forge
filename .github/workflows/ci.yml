@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  frontend:
+    name: 前端构建与产物一致性
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: 安装依赖
+        working-directory: web
+        run: npm ci --no-audit --no-fund
+      - name: 类型检查
+        working-directory: web
+        run: npm run typecheck
+      - name: 构建单文件产物
+        working-directory: web
+        run: npm run build
+      - name: 校验仓库中的产物与源码一致
+        run: |
+          if ! git diff --quiet -- web/dist/index.html; then
+            echo "::error::web/dist/index.html 与源码不一致，请运行 make web 并提交产物"
+            git diff --stat -- web/dist/index.html
+            exit 1
+          fi
+
+  backend:
+    name: 后端测试（Go ${{ matrix.go }}）
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.20.14', 'stable']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+          cache: true
+      - name: vet
+        run: go vet ./...
+      - name: test
+        run: go test ./...
+      - name: 编译（含嵌入的页面）
+        run: go build -trimpath -o /tmp/promptforge ./cmd/promptforge

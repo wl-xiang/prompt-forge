@@ -1,0 +1,24 @@
+# 构建产物
+/dist/
+*.exe
+!web/dist/
+
+# 前端
+web/node_modules/
+web/.vite/
+web/*.tsbuildinfo
+
+# 本地数据与备份
+.prompt-forge/
+prompt-forge-data/
+.tmp-smoke/
+*.db
+*.db-shm
+*.db-wal
+*.bak-*
+
+# 开发临时文件
+.dev-server.log
+.dev.pid
+.DS_Store
+Thumbs.db
