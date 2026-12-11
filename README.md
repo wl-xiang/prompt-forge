@@ -19,7 +19,7 @@
 
 ## 快速开始
 
-从 Release 下载对应平台的压缩包，解压后直接运行：
+到 GitHub Actions 的 Release 工作流运行页下载对应平台的构建产物（Artifacts，含可执行文件与压缩包），解压后直接运行：
 
 ```
 promptforge              默认启动，只允许本机访问，自动打开浏览器
