@@ -234,7 +234,12 @@ func (s *Store) GetSettings() (Settings, error) {
 				out.ThemeMode = v
 			}
 		case "themeColor":
-			out.ThemeColor = v
+			// Empty meant "use the built-in theme" in older versions.
+			if v == "" {
+				out.ThemeColor = DefaultSettings().ThemeColor
+			} else {
+				out.ThemeColor = v
+			}
 		case "radius":
 			if n, err := strconv.Atoi(v); err == nil {
 				out.Radius = clampInt(n, 0, 24)
@@ -262,6 +267,9 @@ func (s *Store) GetSettings() (Settings, error) {
 
 // SaveSettings validates and persists settings.
 func (s *Store) SaveSettings(in Settings) (Settings, error) {
+	if strings.TrimSpace(in.ThemeColor) == "" {
+		in.ThemeColor = DefaultSettings().ThemeColor
+	}
 	if in.ThemeMode != "system" && in.ThemeMode != "light" && in.ThemeMode != "dark" {
 		return in, fmt.Errorf("%w: themeMode", ErrInvalid)
 	}

@@ -11,7 +11,7 @@ export function ToastViewport() {
     <div className="pointer-events-none fixed bottom-5 left-1/2 z-[60] -translate-x-1/2">
       <div
         className={cn(
-          'pointer-events-auto flex max-w-[min(92vw,560px)] items-center gap-3 rounded-lg border border-border bg-popover px-3 py-2 text-[13px] shadow-lg animate-fade-in',
+          'pointer-events-auto flex max-w-[min(92vw,600px)] items-center gap-3 rounded-xl border border-border/90 bg-popover px-4 py-3 text-[13px] shadow-overlay animate-toast-in',
           toast.tone === 'error' && 'border-destructive/50',
         )}
       >

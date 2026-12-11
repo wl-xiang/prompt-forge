@@ -159,20 +159,20 @@ function ItemView({
   return (
     <div
       className={cn(
-        'pf-item group relative flex gap-1.5',
-        selected && 'border-primary/60 bg-primary-muted/60',
-        dragging && 'shadow-md ring-1 ring-ring',
+        'pf-item group relative flex gap-2',
+        selected && 'border-primary/55 bg-primary-muted/55 shadow-[0_0_0_3px_hsl(var(--primary)/0.07)]',
+        dragging && 'rotate-[0.4deg] border-primary/45 shadow-float ring-2 ring-primary/15',
       )}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <div className="flex w-3.5 shrink-0 flex-col items-center pt-[5px]">
+      <div className="flex w-[18px] shrink-0 flex-col items-center pt-[3px]">
         {onToggleSelect ? (
           <span className={cn('transition-opacity', selected || hover ? 'opacity-100' : 'opacity-0')}>
             <Checkbox checked={selected} onClick={(e) => onToggleSelect(e)} aria-label="选择条目" />
           </span>
         ) : (
-          <GripVertical className="size-3.5 text-muted-foreground/35" />
+          <GripVertical className="mt-1 size-4 text-muted-foreground/30 transition-colors group-hover:text-muted-foreground/65" />
         )}
       </div>
 
@@ -180,17 +180,17 @@ function ItemView({
         <Tooltip
           content={item.progress === 'done' ? '已完成' : item.progress === 'in_progress' ? '进行中' : '待处理'}
         >
-          <button className="mt-[3px] shrink-0" onClick={cycleStatus} aria-label="切换状态">
+          <button className="mt-[2px] flex size-5 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent" onClick={cycleStatus} aria-label="切换状态">
             {item.progress === 'done' ? (
-              <span className="flex size-4 items-center justify-center rounded-full bg-success text-white">
-                <Check className="size-3" strokeWidth={3} />
+              <span className="flex size-[18px] items-center justify-center rounded-full bg-success text-success-foreground shadow-[0_2px_6px_-1px_hsl(var(--success)/0.45)]">
+                <Check className="size-3.5" strokeWidth={2.8} />
               </span>
             ) : item.progress === 'in_progress' ? (
-              <span className="flex size-4 items-center justify-center rounded-full border border-warning">
+              <span className="flex size-[18px] items-center justify-center rounded-full border-[1.5px] border-warning/70 bg-warning/10">
                 <span className="size-2 rounded-full bg-warning" />
               </span>
             ) : (
-              <CircleDot className="size-4 text-muted-foreground/70" />
+              <CircleDot className="size-[18px] text-muted-foreground/55" />
             )}
           </button>
         </Tooltip>
@@ -211,7 +211,7 @@ function ItemView({
                   setValue(item.body)
                 }
               }}
-              className="min-h-[52px]"
+              className="min-h-[84px]"
             />
             <div className="flex items-center gap-2">
               <Button size="sm" onClick={save}>
@@ -234,8 +234,8 @@ function ItemView({
           <div
             {...(handleProps ?? {})}
             className={cn(
-              'cursor-grab whitespace-pre-wrap break-words active:cursor-grabbing',
-              sent && item.progress === 'done' && 'text-muted-foreground',
+              'cursor-grab whitespace-pre-wrap break-words text-foreground/90 active:cursor-grabbing',
+              sent && item.progress === 'done' && 'text-muted-foreground/75 line-through decoration-border',
             )}
             title="拖动可调整位置"
           >
@@ -246,7 +246,7 @@ function ItemView({
         {(originLabel || item.pullReason) && (
           <div className="mt-1 flex flex-wrap items-center gap-2 text-2xs text-muted-foreground">
             {item.pullReason && (
-              <span className="rounded bg-muted px-1.5 py-0.5">{reasonLabels[item.pullReason] ?? item.pullReason}</span>
+              <span className="rounded-md bg-primary-muted px-2 py-0.5 font-medium text-primary-soft">{reasonLabels[item.pullReason] ?? item.pullReason}</span>
             )}
             {originLabel && <span className="truncate">来源：{originLabel}</span>}
           </div>
@@ -261,15 +261,15 @@ function ItemView({
       >
         {onQuickAdd && (
           <Tooltip content="加入当前草稿">
-            <button className="pf-icon-btn size-6" onClick={onQuickAdd} aria-label="加入当前草稿">
-              <Plus className="size-3.5" />
+            <button className="pf-icon-btn size-7" onClick={onQuickAdd} aria-label="加入当前草稿">
+              <Plus />
             </button>
           </Tooltip>
         )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="pf-icon-btn size-6" aria-label="条目菜单">
-              <MoreHorizontal className="size-3.5" />
+            <button className="pf-icon-btn size-7" aria-label="条目菜单">
+              <MoreHorizontal />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">

@@ -104,7 +104,7 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
       <DialogContent wide className="h-[min(88vh,780px)]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-1.5">
-            <Sparkles className="size-4 text-primary" />
+            <Sparkles className="size-4 text-primary-soft" />
             优化提示词
           </DialogTitle>
           <DialogDescription>

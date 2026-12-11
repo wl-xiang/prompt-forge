@@ -80,16 +80,16 @@ export function SectionBlock({
     <div
       ref={mergeRefs}
       style={{ transform: CSS.Translate.toString(sortable.transform), transition: sortable.transition }}
-      className={cn('pf-section', isOver && 'border-primary/70 bg-primary-muted/30', sortable.isDragging && 'opacity-70')}
+      className={cn('pf-section', isOver && 'border-primary/60 bg-primary-muted/25 shadow-[0_0_0_3px_hsl(var(--primary)/0.07)]', sortable.isDragging && 'opacity-70 shadow-float')}
     >
-      <div className="flex items-center gap-1 border-b border-border/70 px-2 py-1">
+      <div className="flex min-h-10 items-center gap-1.5 border-b border-border/65 bg-muted/25 px-3">
         <span
           className="cursor-grab text-muted-foreground/50 hover:text-muted-foreground active:cursor-grabbing"
           {...sortable.attributes}
           {...sortable.listeners}
           aria-label="拖动分区"
         >
-          <GripVertical className="size-3.5" />
+          <GripVertical className="size-4" />
         </span>
         {editing ? (
           <input
@@ -108,7 +108,7 @@ export function SectionBlock({
           />
         ) : (
           <button
-            className="min-w-0 flex-1 truncate text-left text-xs font-medium"
+            className="min-w-0 flex-1 truncate text-left text-[12.5px] font-semibold tracking-[-0.005em]"
             onDoubleClick={() => setEditing(true)}
             title="双击重命名分区"
           >
@@ -118,8 +118,8 @@ export function SectionBlock({
         <span className="pf-count">{ids.length}</span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="pf-icon-btn size-5" aria-label="分区菜单">
-              <MoreHorizontal className="size-3.5" />
+            <button className="pf-icon-btn size-7" aria-label="分区菜单">
+              <MoreHorizontal />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -132,12 +132,12 @@ export function SectionBlock({
         </DropdownMenu>
       </div>
 
-      <div className="px-2 py-2">
+      <div className="bg-card/35 px-3 py-3">
         {ids.length === 0 ? (
           <p className="py-2 text-center text-2xs text-muted-foreground">拖条目到这里</p>
         ) : (
           <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-            <div className="space-y-1">
+            <div className="space-y-2">
               {section.items.map((item) => (
                 <ItemRow
                   key={item.id}

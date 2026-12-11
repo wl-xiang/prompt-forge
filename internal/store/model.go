@@ -95,12 +95,12 @@ type BatchDetail struct {
 
 // ThreadDetail is everything needed to render one thread.
 type ThreadDetail struct {
-	Thread    Thread          `json:"thread"`
-	Inbox     []Item          `json:"inbox"`
-	Batches   []BatchDetail   `json:"batches"`
-	DraftCount int            `json:"draftCount"`
-	DraftLimit int            `json:"draftLimit"`
-	UndoDepth  int            `json:"undoDepth"`
+	Thread     Thread        `json:"thread"`
+	Inbox      []Item        `json:"inbox"`
+	Batches    []BatchDetail `json:"batches"`
+	DraftCount int           `json:"draftCount"`
+	DraftLimit int           `json:"draftLimit"`
+	UndoDepth  int           `json:"undoDepth"`
 }
 
 // TrashEntry is a soft deleted thread.
@@ -127,8 +127,8 @@ type Settings struct {
 func DefaultSettings() Settings {
 	return Settings{
 		ThemeMode:    "system",
-		ThemeColor:   "",
-		Radius:       8,
+		ThemeColor:   "#2563eb",
+		Radius:       10,
 		DraftLimit:   3,
 		SidebarWidth: 280,
 		SplitRatio:   0.46,
