@@ -1,89 +1,223 @@
 name: Release
 
+# 推送 v* 标签触发完整发布；手动触发时可选择编译目标 target。
+# 手动触发不再要求仓库里已有 tag：未填写 tag 时按最新 v 标签自动递增补丁号，
+# 由 Release 步骤通过 GitHub API 在当前提交上创建 tag，避免"缺少 gh tag"失败。
+# 注意：matrix 上下文不能用在 job 级 if 中，因此平台过滤在 prepare 里动态生成 matrix JSON。
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      target:
+        description: 编译目标平台
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - windows-amd64-win7
+          - windows-amd64
+          - linux-amd64
+          - linux-arm64
+      tag:
+        description: 'Release 标签（留空自动生成；推 tag 触发时忽略）'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: write
 
 jobs:
-  release:
-    name: 构建并发布
+  prepare:
+    name: 解析版本、标签与编译目标
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      commit: ${{ steps.meta.outputs.commit }}
+      built: ${{ steps.meta.outputs.built }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      matrix: ${{ steps.meta.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 需要读取历史 tag 来计算下一个版本号
+          fetch-depth: 0
+
+      - name: 计算发布标签与编译矩阵
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_TARGET: ${{ inputs.target }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          prerelease=false
+
+          # ---- 编译矩阵：push 或 target=all 时全部平台，否则只编译单个平台 ----
+          W7='{"target":"windows-amd64-win7","go":"1.20.14","goos":"windows","goarch":"amd64","bin":"promptforge.exe","archive":"zip"}'
+          WIN='{"target":"windows-amd64","go":"stable","goos":"windows","goarch":"amd64","bin":"promptforge.exe","archive":"zip"}'
+          LAMD='{"target":"linux-amd64","go":"stable","goos":"linux","goarch":"amd64","bin":"promptforge","archive":"targz"}'
+          LARM='{"target":"linux-arm64","go":"stable","goos":"linux","goarch":"arm64","bin":"promptforge","archive":"targz"}'
+          if [[ "$EVENT_NAME" == "push" || -z "$INPUT_TARGET" || "$INPUT_TARGET" == "all" ]]; then
+            matrix="[$W7,$WIN,$LAMD,$LARM]"
+          else
+            case "$INPUT_TARGET" in
+              windows-amd64-win7) matrix="[$W7]" ;;
+              windows-amd64)      matrix="[$WIN]" ;;
+              linux-amd64)        matrix="[$LAMD]" ;;
+              linux-arm64)        matrix="[$LARM]" ;;
+              *) echo "::error::未知编译目标 ${INPUT_TARGET}" ; exit 1 ;;
+            esac
+          fi
+
+          # ---- 发布标签 ----
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            # 由 tag push 触发：GITHUB_REF_NAME 就是标签本身
+            tag="$REF_NAME"
+          else
+            # 手动触发：使用输入的 tag，或按最新 v 标签自动递增
+            tag="${INPUT_TAG//[[:space:]]/}"
+            if [[ -n "$tag" ]]; then
+              [[ "$tag" == v* ]] || tag="v${tag}"
+            else
+              latest="$(git tag --list 'v*' --sort=-v:refname | head -n1 || true)"
+              if [[ -z "$latest" ]]; then
+                tag="v0.1.0"
+              elif [[ "$latest" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+                major="${BASH_REMATCH[1]}"; minor="${BASH_REMATCH[2]}"; patch="${BASH_REMATCH[3]}"
+                tag="v${major}.${minor}.$((patch + 1))"
+              else
+                tag="v$(date -u +%Y%m%d)-build.${RUN_NUMBER}"
+              fi
+              prerelease=true
+            fi
+          fi
+
+          # 显式指定的 tag 若已存在，必须指向当前提交，避免 Release 与二进制版本错位
+          head_sha="$(git rev-parse HEAD)"
+          if git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
+            tagged_sha="$(git rev-list -n1 "${tag}")"
+            if [[ "$EVENT_NAME" != "push" && "$tagged_sha" != "$head_sha" ]]; then
+              echo "::error::标签 ${tag} 已存在但指向 ${tagged_sha}，与当前提交 ${head_sha} 不一致，请换一个标签。"
+              exit 1
+            fi
+          fi
+
+          commit="$(git rev-parse --short HEAD)"
+          built="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          {
+            echo "tag=${tag}"
+            echo "version=${tag}"
+            echo "commit=${commit}"
+            echo "built=${built}"
+            echo "prerelease=${prerelease}"
+            echo "matrix=${matrix}"
+          } >> "$GITHUB_OUTPUT"
+          echo "发布标签: ${tag}（prerelease=${prerelease}，commit=${commit}）"
+          echo "编译矩阵: ${matrix}"
+
+  web:
+    name: 构建前端单文件
+    needs: prepare
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
           cache-dependency-path: web/package-lock.json
-
-      - name: 安装前端依赖并构建
+      - name: 安装依赖并构建
         working-directory: web
         run: |
           npm ci --no-audit --no-fund
           npm run build
-
-      - name: 准备版本信息
-        id: version
-        run: |
-          VERSION="${GITHUB_REF_NAME:-dev}"
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "commit=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
-          echo "built=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
-
-      - name: 编译 Win7 版本（Go 1.20.14）
-        uses: actions/setup-go@v5
+      - name: 上传前端产物
+        uses: actions/upload-artifact@v4
         with:
-          go-version: '1.20.14'
+          name: web-dist
+          path: web/dist/
+          retention-days: 1
+
+  build:
+    name: 编译 ${{ matrix.target }}
+    needs: [prepare, web]
+    strategy:
+      fail-fast: false
+      # matrix 由 prepare 按触发方式与 target 输入动态生成
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: '0'
+      GOOS: ${{ matrix.goos }}
+      GOARCH: ${{ matrix.goarch }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
           cache: true
-      - name: build windows amd64 win7
-        env:
-          CGO_ENABLED: '0'
-          GOOS: windows
-          GOARCH: amd64
+      - name: 下载前端产物
+        uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: web/dist
+      - name: 交叉编译
         run: |
+          mkdir -p build
           go build -trimpath -ldflags "-s -w \
-            -X main.version=${{ steps.version.outputs.version }} \
-            -X main.commit=${{ steps.version.outputs.commit }} \
-            -X main.builtAt=${{ steps.version.outputs.built }}" \
-            -o build/promptforge.exe ./cmd/promptforge
-          mkdir -p artifacts
-          cd build && zip -q ../artifacts/promptforge-windows-amd64-win7.zip promptforge.exe
-
-      - name: 切换到最新 Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: stable
-          cache: true
-
-      - name: 编译其余三个平台
-        env:
-          CGO_ENABLED: '0'
+            -X main.version=${{ needs.prepare.outputs.version }} \
+            -X main.commit=${{ needs.prepare.outputs.commit }} \
+            -X main.builtAt=${{ needs.prepare.outputs.built }}" \
+            -o build/${{ matrix.bin }} ./cmd/promptforge
+      - name: 打包
         run: |
-          LDFLAGS="-s -w \
-            -X main.version=${{ steps.version.outputs.version }} \
-            -X main.commit=${{ steps.version.outputs.commit }} \
-            -X main.builtAt=${{ steps.version.outputs.built }}"
-          mkdir -p build artifacts
+          mkdir -p artifacts
+          cd build
+          if [[ "${{ matrix.archive }}" == "zip" ]]; then
+            zip -q "../artifacts/promptforge-${{ matrix.target }}.zip" "${{ matrix.bin }}"
+          else
+            tar -czf "../artifacts/promptforge-${{ matrix.target }}.tar.gz" "${{ matrix.bin }}"
+          fi
+      - name: 上传编译产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target }}
+          path: artifacts/*
+          retention-days: 1
 
-          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o build/promptforge.exe ./cmd/promptforge
-          (cd build && zip -q ../artifacts/promptforge-windows-amd64.zip promptforge.exe)
-
-          GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o build/promptforge-linux-amd64 ./cmd/promptforge
-          tar -C build -czf artifacts/promptforge-linux-amd64.tar.gz promptforge-linux-amd64
-
-          GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "$LDFLAGS" -o build/promptforge-linux-arm64 ./cmd/promptforge
-          tar -C build -czf artifacts/promptforge-linux-arm64.tar.gz promptforge-linux-arm64
-
+  release:
+    name: 创建 Release
+    needs: [prepare, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: 汇总编译产物
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: artifacts
+      - name: 校验产物
+        run: |
+          set -euo pipefail
+          count=$(find artifacts -type f | wc -l)
+          if [[ "$count" -eq 0 ]]; then
+            echo "::error::没有任何编译产物，取消发布。"
+            exit 1
+          fi
           ls -lh artifacts
-
-      - name: 创建 Release
+      - name: 创建 Release（tag 不存在时在当前提交上创建）
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: PromptForge ${{ needs.prepare.outputs.version }}
           files: artifacts/*
           generate_release_notes: true
-          name: PromptForge ${{ steps.version.outputs.version }}
+          prerelease: ${{ needs.prepare.outputs.prerelease == 'true' }}
