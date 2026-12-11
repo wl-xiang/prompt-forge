@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Download, Loader2 } from 'lucide-react'
+import { Check, Download, Loader2, X } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useStore } from '@/store'
 import type { ExportFile } from '@/types'
@@ -125,6 +125,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
 
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
+            {files ? <Check /> : <X />}
             {files ? '完成' : '取消'}
           </Button>
           <Button onClick={run} disabled={loading || !dir.trim()}>

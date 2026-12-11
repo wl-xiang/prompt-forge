@@ -70,7 +70,8 @@ type Progress struct {
 // ThreadSummary is what the sidebar needs for one thread.
 type ThreadSummary struct {
 	Thread
-	Progress Progress `json:"progress"`
+	Progress    Progress `json:"progress"`
+	SentBatches int      `json:"sentBatches"`
 }
 
 // WorkspaceSummary groups threads for the sidebar.
@@ -129,7 +130,7 @@ func DefaultSettings() Settings {
 		ThemeMode:    "system",
 		ThemeColor:   "#2563eb",
 		Radius:       10,
-		DraftLimit:   3,
+		DraftLimit:   4,
 		SidebarWidth: 280,
 		SplitRatio:   0.42,
 	}

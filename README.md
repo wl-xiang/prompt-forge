@@ -27,7 +27,7 @@ promptforge --remote     允许局域网内的其他设备访问（使用随机�
 promptforge --remote --password 你的密码
                          远程访问使用 Password 登录，也可设置 PROMPTFORGE_PASSWORD
 promptforge --no-open    不自动打开浏览器
-promptforge --data 目录   指定数据目录（默认 ./data）
+promptforge --data 目录   指定数据目录（默认与可执行文件同级的 ./data）
 promptforge --port 端口  覆盖默认端口（默认 9901）
 ```
 
@@ -35,9 +35,10 @@ promptforge --port 端口  覆盖默认端口（默认 9901）
 
 ### 数据位置
 
-- 默认：当前工作目录下的 `./data`。
+- 默认：可执行文件同级的 `data/`（Windows 上是 `promptforge.exe` 旁边的 `data\`，Linux 上是可执行文件旁边的 `data/`）。把程序拷到别处，数据也跟着走，不依赖启动时的工作目录。
 - 自定义：使用 `--data 目录` 指定其他位置，例如 `--data D:\promptforge-data`。
 - 兼容旧版便携布局：如果程序旁边已有 `prompt-forge-data` 文件夹，会继续使用它；新部署建议直接使用默认 `data/` 或显式传入 `--data`。
+- 源码开发时 `make dev` 固定使用仓库根目录的 `./data`，避免 `go run` 的临时目录把库带走。
 
 数据库文件是 `promptforge.db`，备份在 `backups/` 目录下。
 
@@ -53,14 +54,16 @@ promptforge --port 端口  覆盖默认端口（默认 9901）
 ```
 make deps        # 安装前端依赖
 make web         # 只构建前端单文件产物
-make build       # 构建前端 + 当前平台可执行文件到 dist/
-make build-all   # 四个平台产物（附带 GO_WIN7 时多出一个 Win7 版本）
+make build       # 构建前端 + 本机平台可执行文件（自动探测 GOOS/GOARCH）
+make build-all   # 四个发布平台产物（附带 GO_WIN7 时多出一个 Win7 版本）
 make test        # Go 测试 + 前端类型检查
 make lint        # go vet + 前端类型检查
 make ci          # 完整检查，含 web/dist 产物一致性校验
 make dev         # Go 服务 9901 + Vite 5173，改前端热更新
 make clean       # 删除 dist/ 与开发期临时文件
 ```
+
+`make build` 不预设平台：它用本机 Go 环境探测 `GOOS`/`GOARCH`，产物命名为 `dist/promptforge-<os>-<arch>`（Windows 带 `.exe`）。Windows 7/10/11、Linux amd64、Linux arm64 等多台开发机上都是同一条命令，不需要改 `Makefile`。下面列出的四平台产物只属于 `make build-all` 和 CI 发布。
 
 Windows 上用 GnuWin32 的 GNU Make（`D:\tools\make\GnuWin32\bin`）即可，同时把 Git for Windows 的 `bin` 目录加进 PATH——Makefile 会自己找到 `sh.exe`，所有配方都经它执行。构建 Win7 版本需要 Go 1.20.14：
 
@@ -74,7 +77,9 @@ make build-all GO_WIN7=D:/dev/tool/go1.20.14/go/bin/go
 
 ## 平台与浏览器
 
-| 产物 | 系统 | 说明 |
+`make build` 与下表无关，它只产出本机平台那一个文件；下表是 `make build-all` / Actions 的发布矩阵。
+
+| 发布产物 | 系统 | 说明 |
 | --- | --- | --- |
 | `promptforge-windows-amd64-win7.exe` | Windows 7 及以上 | 用 Go 1.20.14 编译 |
 | `promptforge-windows-amd64.exe` | Windows 10 及以上 | 最新稳定版 Go |

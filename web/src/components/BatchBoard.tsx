@@ -153,7 +153,7 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
       )}
 
       {batch && view === 'draft' && (
-        <footer className="flex items-center justify-between gap-3 border-t border-border/80 bg-card/75 px-4 py-3">
+        <footer className="flex h-14 shrink-0 items-center justify-between gap-3 border-t border-border/80 bg-card/75 px-4">
           <span className="flex items-center gap-2 text-[11px] text-muted-foreground">
             <span className="inline-flex size-2 rounded-full bg-primary/70" />
             {batchItemIds(batch).length} 条 · 草稿上限 {thread.draftLimit}

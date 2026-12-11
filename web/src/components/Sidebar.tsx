@@ -1,11 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Archive,
+  ArchiveRestore,
+  ChevronDown,
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
   Download,
+  Folder,
   FolderPlus,
+  MessageSquare,
   MoreHorizontal,
+  Pencil,
   Plus,
   Trash2,
 } from 'lucide-react'
@@ -183,15 +189,28 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
 
   if (!app) return <aside className="w-full border-r border-border bg-muted/20" />
 
+  const hasArchived = app.workspaces.some((w) => w.threads.some((t) => t.archived))
+
   return (
     <aside className="flex h-full w-full flex-col border-r border-border/85 bg-[hsl(var(--background)/0.72)]">
-      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border/55 px-4 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border/55 px-3 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         <span className="flex-1">Workspaces</span>
         <Tooltip content={allExpanded ? '全部折叠' : '全部展开'}>
           <button className="pf-icon-btn size-7" onClick={toggleAll} aria-label="展开或折叠全部">
             {allExpanded ? <ChevronsDownUp /> : <ChevronsUpDown />}
           </button>
         </Tooltip>
+        {hasArchived && (
+          <Tooltip content={showArchived ? '隐藏已归档 Thread' : '显示已归档 Thread'}>
+            <button
+              className={cn('pf-icon-btn size-7', showArchived && 'text-primary-soft')}
+              onClick={() => setShowArchived(!showArchived)}
+              aria-label={showArchived ? '隐藏已归档 Thread' : '显示已归档 Thread'}
+            >
+              {showArchived ? <ArchiveRestore /> : <Archive />}
+            </button>
+          </Tooltip>
+        )}
         <Tooltip content="新建 Workspace">
           <button className="pf-icon-btn size-7" onClick={addWorkspace} aria-label="新建 Workspace">
             <FolderPlus />
@@ -199,20 +218,21 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
         </Tooltip>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-3">
+      <div className="min-h-0 flex-1 overflow-y-auto px-1.5 py-2.5">
         {app.workspaces.map((ws) => {
           const isCollapsed = collapsed[ws.id]
+          const threadCount = ws.threads.filter((t) => !t.archived).length
           return (
             <div key={ws.id} className="mb-1">
               <div
-                className="group mb-0.5 flex h-9 cursor-pointer select-none items-center gap-1.5 rounded-lg pl-1.5 pr-1 transition-colors hover:bg-accent/60"
+                className="group mb-0.5 flex h-9 cursor-pointer select-none items-center gap-1.5 rounded-lg pl-1 pr-1 transition-colors hover:bg-accent/60"
                 onClick={() => scheduleToggle(ws.id)}
                 title={isCollapsed ? '单击展开，双击名称重命名' : '单击折叠，双击名称重命名'}
               >
-                {/* 只有折叠时才显示箭头，展开时留出等宽位置 */}
-                <span className="flex w-4 shrink-0 items-center justify-center text-muted-foreground/75">
-                  {isCollapsed ? <ChevronRight className="size-3.5" /> : null}
+                <span className="flex size-4 shrink-0 items-center justify-center text-muted-foreground/75">
+                  {isCollapsed ? <ChevronRight className="size-3.5" /> : <ChevronDown className="size-3.5" />}
                 </span>
+                <Folder className="size-3.5 shrink-0 text-muted-foreground/70" strokeWidth={1.8} />
                 {editing?.kind === 'workspace' && editing.id === ws.id ? (
                   <input
                     autoFocus
@@ -243,8 +263,11 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                     {ws.name}
                   </span>
                 )}
-                <span className="shrink-0 text-2xs tabular-nums text-muted-foreground/70">
-                  {ws.threads.filter((t) => !t.archived).length}
+                <span
+                  className="shrink-0 whitespace-nowrap text-[11px] tabular-nums text-muted-foreground/85"
+                  title="该 Workspace 内的 Thread 数量"
+                >
+                  {threadCount} {threadCount === 1 ? 'Thread' : 'Threads'}
                 </span>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -258,6 +281,7 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem onSelect={() => setEditing({ kind: 'workspace', id: ws.id, value: ws.name })}>
+                      <Pencil />
                       重命名
                     </DropdownMenuItem>
                     <DropdownMenuItem
@@ -266,10 +290,12 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                         setNewTitle('')
                       }}
                     >
+                      <Plus />
                       新建 Thread
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem danger onSelect={() => removeWorkspace(ws.id, ws.name, ws.isDefault)}>
+                      <Trash2 />
                       删除 Workspace
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -277,7 +303,7 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
               </div>
 
               {!isCollapsed && (
-                <div className="ml-[18px] mt-1 space-y-1 border-l border-border/80 pl-2">
+                <div className="ml-3 mt-0.5 space-y-0.5 border-l border-border/75 pl-1.5">
                   {ws.threads
                     .filter((t) => showArchived || !t.archived)
                     .map((t) => {
@@ -286,7 +312,7 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                       <div
                         key={t.id}
                         className={cn(
-                          'group relative flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-[12.5px] transition-all duration-150',
+                          'group relative flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 text-[12.5px] transition-all duration-150',
                           active
                             ? 'bg-primary-muted font-medium text-primary-soft shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.08)]'
                             : 'text-muted-foreground hover:bg-accent/65 hover:text-foreground',
@@ -294,6 +320,10 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                         )}
                         onClick={() => void openThread(t.id)}
                       >
+                        <MessageSquare
+                          className={cn('size-3.5 shrink-0', active ? 'text-primary-soft' : 'text-muted-foreground/60')}
+                          strokeWidth={1.8}
+                        />
                         {editing?.kind === 'thread' && editing.id === t.id ? (
                           <input
                             autoFocus
@@ -320,8 +350,19 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                             {t.title}
                           </span>
                         )}
+                        {t.sentBatches > 0 && (
+                          <span
+                            className="shrink-0 whitespace-nowrap text-[10.5px] tabular-nums text-muted-foreground/80"
+                            title={`已发送 ${t.sentBatches} 个历史批次`}
+                          >
+                            {t.sentBatches} 批
+                          </span>
+                        )}
                         {t.progress.total > 0 && (
-                          <span className="shrink-0 text-2xs tabular-nums text-muted-foreground/80">
+                          <span
+                            className="shrink-0 text-[10.5px] tabular-nums text-muted-foreground/80"
+                            title={`已完成 ${t.progress.done} / 共 ${t.progress.total} 条`}
+                          >
                             {t.progress.done}/{t.progress.total}
                           </span>
                         )}
@@ -337,6 +378,7 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
                             <DropdownMenuItem onSelect={() => setEditing({ kind: 'thread', id: t.id, value: t.title })}>
+                              <Pencil />
                               重命名
                             </DropdownMenuItem>
                             <DropdownMenuItem
@@ -345,6 +387,7 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                                 await refreshState()
                               }}
                             >
+                              {t.archived ? <ArchiveRestore /> : <Archive />}
                               {t.archived ? '取消归档' : '归档'}
                             </DropdownMenuItem>
                             <DropdownMenuItem onSelect={() => ui.openExport(t.id)}>
@@ -353,6 +396,7 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem danger onSelect={() => removeThread(t)}>
+                              <Trash2 />
                               删除
                             </DropdownMenuItem>
                           </DropdownMenuContent>
@@ -383,7 +427,7 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                     </div>
                   ) : (
                     <button
-                      className="mt-1 flex h-8 w-full items-center gap-1.5 rounded-lg px-2 text-[11.5px] font-medium text-muted-foreground/80 transition-colors hover:bg-accent/65 hover:text-foreground"
+                      className="mt-0.5 flex h-8 w-full items-center gap-1.5 rounded-lg px-1.5 text-[11.5px] font-medium text-muted-foreground/80 transition-colors hover:bg-accent/65 hover:text-foreground"
                       onClick={() => {
                         setAdding(ws.id)
                         setNewTitle('')
@@ -400,16 +444,8 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
         })}
       </div>
 
-      <div className="shrink-0 border-t border-border/70 px-3 py-3">
-        {app.workspaces.some((w) => w.threads.some((t) => t.archived)) && (
-          <button
-            className="mb-1 flex h-6 w-full items-center rounded-md px-2 text-2xs text-muted-foreground hover:bg-accent/70 hover:text-foreground"
-            onClick={() => setShowArchived(!showArchived)}
-          >
-            {showArchived ? '隐藏已归档' : '显示已归档'}
-          </button>
-        )}
-        <Button variant="ghost" size="sm" className="h-9 w-full justify-start px-2.5 text-muted-foreground" onClick={onOpenTrash}>
+      <div className="flex h-14 shrink-0 items-center border-t border-border/70 px-2">
+        <Button variant="ghost" size="sm" className="h-9 w-full justify-start px-2 text-muted-foreground" onClick={onOpenTrash}>
           <Trash2 className="size-4" />
           回收站
           {app.trashCount > 0 && (

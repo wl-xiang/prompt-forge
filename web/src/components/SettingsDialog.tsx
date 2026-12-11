@@ -1,5 +1,20 @@
 import { useEffect, useState } from 'react'
-import { Archive, Database, Download, Loader2, LogOut, Palette, RefreshCw, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react'
+import {
+  Archive,
+  Check,
+  Database,
+  Download,
+  Loader2,
+  LogOut,
+  Monitor,
+  Moon,
+  Palette,
+  RefreshCw,
+  RotateCcw,
+  ShieldCheck,
+  Sun,
+  Trash2,
+} from 'lucide-react'
 import { api } from '@/lib/api'
 import { saveSettings } from '@/lib/prefs'
 import { applyTheme } from '@/lib/theme'
@@ -13,10 +28,10 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, Dia
 
 const presets = ['#2563eb', '#18181b', '#0f766e', '#b45309', '#be123c', '#0891b2']
 
-const themeModes: { value: ThemeMode; label: string }[] = [
-  { value: 'system', label: '跟随系统' },
-  { value: 'light', label: '浅色' },
-  { value: 'dark', label: '深色' },
+const themeModes: { value: ThemeMode; label: string; icon: typeof Monitor }[] = [
+  { value: 'system', label: '跟随系统', icon: Monitor },
+  { value: 'light', label: '浅色', icon: Sun },
+  { value: 'dark', label: '深色', icon: Moon },
 ]
 
 export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; onOpenTrash: () => void }) {
@@ -27,7 +42,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
   const [backups, setBackups] = useState<Backup[]>([])
   const [backupDir, setBackupDir] = useState('')
   const [loading, setLoading] = useState(false)
-  const [draftLimit, setDraftLimit] = useState(app?.settings.draftLimit ?? 3)
+  const [draftLimit, setDraftLimit] = useState(app?.settings.draftLimit ?? 4)
   const [confirm, setConfirm] = useState<{ title: string; description: string; run: () => Promise<void> } | null>(null)
 
   const settings = app?.settings
@@ -135,12 +150,13 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
                       key={mode.value}
                       onClick={() => void saveSettings({ themeMode: mode.value })}
                       className={cn(
-                        'flex-1 rounded-lg border px-2 py-2 text-xs transition-all',
+                        'flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-1 py-2 text-[11.5px] transition-all',
                         settings.themeMode === mode.value
                           ? 'border-primary/45 bg-primary-muted/65 font-medium text-primary-soft shadow-[0_0_0_2px_hsl(var(--primary)/0.06)]'
                           : 'border-border text-muted-foreground hover:bg-accent',
                       )}
                     >
+                      <mode.icon className="size-3" />
                       {mode.label}
                     </button>
                   ))}
@@ -313,7 +329,10 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
         </DialogBody>
 
         <DialogFooter>
-          <Button onClick={onClose}>完成</Button>
+          <Button onClick={onClose}>
+            <Check />
+            完成
+          </Button>
         </DialogFooter>
 
         <ConfirmDialog

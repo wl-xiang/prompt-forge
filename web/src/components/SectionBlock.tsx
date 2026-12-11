@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { useSortable, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { GripVertical, MoreHorizontal, Trash2 } from 'lucide-react'
+import { GripVertical, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useStore } from '@/store'
@@ -123,7 +123,10 @@ export function SectionBlock({
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => setEditing(true)}>重命名</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setEditing(true)}>
+              <Pencil />
+              重命名
+            </DropdownMenuItem>
             <DropdownMenuItem danger onSelect={remove}>
               <Trash2 />
               删除分区

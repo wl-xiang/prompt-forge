@@ -34,7 +34,7 @@ func main() {
 		remote   = flag.Bool("remote", false, "允许局域网内的其他设备访问（需要密码或访问令牌）")
 		password = flag.String("password", os.Getenv("PROMPTFORGE_PASSWORD"), "Remote 模式访问密码（也可用 PROMPTFORGE_PASSWORD；不设置则使用随机访问令牌）")
 		noOpen   = flag.Bool("no-open", false, "启动后不自动打开浏览器")
-		dataDir  = flag.String("data", "", "指定数据目录（默认 ./data）")
+		dataDir  = flag.String("data", "", "指定数据目录（默认与可执行文件同级的 ./data）")
 		port     = flag.Int("port", 9901, "监听端口")
 		showVer  = flag.Bool("version", false, "显示版本信息")
 	)
@@ -143,18 +143,19 @@ func main() {
 	fmt.Println("已停止")
 }
 
-// resolveDataDir uses ./data by default. An explicit --data path wins; an
-// existing prompt-forge-data folder next to the executable remains supported
-// as an opt-in portable layout.
+// resolveDataDir defaults to ./data next to the executable, so a copied
+// portable build keeps its own database. An explicit --data path wins; the
+// older prompt-forge-data folder keeps working as a portable layout.
 func resolveDataDir(flagDir string) (string, error) {
 	if strings.TrimSpace(flagDir) != "" {
 		return filepath.Abs(flagDir)
 	}
-	portable := filepath.Join(exeDirectory(), "prompt-forge-data")
+	exeDir := exeDirectory()
+	portable := filepath.Join(exeDir, "prompt-forge-data")
 	if fi, err := os.Stat(portable); err == nil && fi.IsDir() {
 		return portable, nil
 	}
-	return filepath.Abs("data")
+	return filepath.Join(exeDir, "data"), nil
 }
 
 func exeDirectory() string {

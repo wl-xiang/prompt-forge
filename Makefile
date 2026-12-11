@@ -20,6 +20,13 @@ BUILT   ?=
 
 export CGO_ENABLED := 0
 LDFLAGS := -s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT)
+
+# 本机构建不预设平台：每次都用本机 Go 环境探测 GOOS/GOARCH，
+# 这样 Windows/Linux、amd64/arm64 多台开发机共用同一份 Makefile，产物命名也和发布产物一致。
+GOOS   ?= $(shell $(GO) env GOOS)
+GOARCH ?= $(shell $(GO) env GOARCH)
+EXE_EXT := $(if $(filter windows,$(GOOS)),.exe,)
+LOCAL_BIN := dist/promptforge-$(GOOS)-$(GOARCH)$(EXE_EXT)
 ifneq ($(strip $(BUILT)),)
 LDFLAGS += -X main.builtAt=$(BUILT)
 endif
@@ -30,8 +37,8 @@ help:
 	@echo "make dev        run Go server on 127.0.0.1:9901 with Vite dev server (5173)"
 	@echo "make deps       install web dependencies"
 	@echo "make web        build single-file web/dist/index.html"
-	@echo "make build      build web + current platform binary into dist/"
-	@echo "make build-all  cross-build all platforms (set GO_WIN7 to add the Win7 build)"
+	@echo "make build      build web + binary for the detected local GOOS/GOARCH (dist/promptforge-<os>-<arch>)"
+	@echo "make build-all  cross-build all release platforms (set GO_WIN7 to add the Win7 build)"
 	@echo "make test       go test + web typecheck"
 	@echo "make lint       go vet + web typecheck"
 	@echo "make ci         full check incl. web/dist artifact consistency"
@@ -39,7 +46,7 @@ help:
 
 dev:
 	@echo "Go: 127.0.0.1:9901   Vite: http://127.0.0.1:5173"
-	@$(GO) run ./cmd/promptforge --no-open --port 9901 >.dev-server.log 2>&1 & echo $$! >.dev.pid; \
+	@$(GO) run ./cmd/promptforge --no-open --data ./data --port 9901 >.dev-server.log 2>&1 & echo $$! >.dev.pid; \
 	cd web && $(NPM) run dev; \
 	kill $$(cat .dev.pid) 2>/dev/null || true; rm -f .dev.pid
 
@@ -51,8 +58,8 @@ web:
 
 build: web
 	mkdir -p dist || exit 1
-	$(GO) build -trimpath -ldflags "$(LDFLAGS)" -o dist/promptforge.exe ./cmd/promptforge
-	@echo "built dist/promptforge.exe"
+	GOOS=$(GOOS) GOARCH=$(GOARCH) $(GO) build -trimpath -ldflags "$(LDFLAGS)" -o $(LOCAL_BIN) ./cmd/promptforge
+	@echo "built $(LOCAL_BIN) ($(GOOS)/$(GOARCH))"
 
 build-all: web
 	mkdir -p dist || exit 1

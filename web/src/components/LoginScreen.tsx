@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Fingerprint, LockKeyhole, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Fingerprint, Loader2, LockKeyhole, ShieldCheck } from 'lucide-react'
 import { ApiError, api } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -75,6 +75,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
             </p>
           )}
           <Button type="submit" size="lg" className="mt-5 w-full" disabled={!password || loading}>
+            {loading ? <Loader2 className="animate-spin" /> : null}
             {loading ? '正在验证…' : '解锁工作区'}
             {!loading && <ArrowRight />}
           </Button>

@@ -4,11 +4,14 @@ import {
   CheckCheck,
   ChevronDown,
   ChevronRight,
+  CircleCheck,
+  CircleDot,
   Clock,
   Copy,
   FileText,
   MoreHorizontal,
   Sparkles,
+  Timer,
   Trash2,
 } from 'lucide-react'
 import { api, copyText } from '@/lib/api'
@@ -199,9 +202,18 @@ function SentBatchCard({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => void markAll('in_progress')}>全部进行中</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void markAll('done')}>全部已完成</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void markAll('pending')}>全部待处理</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void markAll('in_progress')}>
+              <Timer />
+              全部进行中
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void markAll('done')}>
+              <CircleCheck />
+              全部已完成
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void markAll('pending')}>
+              <CircleDot />
+              全部待处理
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
         <Button variant="ghost" size="icon-sm" onClick={onPrompt} aria-label="预览 Prompt">

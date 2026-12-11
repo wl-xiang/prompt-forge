@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { Undo2, X } from 'lucide-react'
 import { useStore } from '@/store'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -26,6 +26,7 @@ export function ToastViewport() {
               await action?.run()
             }}
           >
+            <Undo2 />
             {toast.action.label}
           </Button>
         )}

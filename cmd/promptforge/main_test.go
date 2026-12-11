@@ -6,24 +6,35 @@ import (
 	"testing"
 )
 
-func TestResolveDataDirDefaultsToLocalData(t *testing.T) {
-	oldWD, err := os.Getwd()
+// 默认数据目录跟随可执行文件，而不是当前工作目录，拷贝绿色版时数据不会散落。
+func TestResolveDataDirDefaultsNextToExecutable(t *testing.T) {
+	got, err := resolveDataDir("")
 	if err != nil {
 		t.Fatal(err)
 	}
-	temp := t.TempDir()
-	if err := os.Chdir(temp); err != nil {
+	want := filepath.Join(exeDirectory(), "data")
+	if got != want {
+		t.Fatalf("default data dir = %q, want %q", got, want)
+	}
+}
+
+// 老版本的 prompt-forge-data 便携目录仍然优先，避免升级后读不到旧数据。
+func TestResolveDataDirPrefersPortableFolder(t *testing.T) {
+	portable := filepath.Join(exeDirectory(), "prompt-forge-data")
+	if err := os.MkdirAll(portable, 0o755); err != nil {
+		if os.IsPermission(err) {
+			t.Skipf("executable directory is read-only: %v", err)
+		}
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = os.Chdir(oldWD) })
+	t.Cleanup(func() { _ = os.RemoveAll(portable) })
 
 	got, err := resolveDataDir("")
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := filepath.Join(temp, "data")
-	if got != want {
-		t.Fatalf("default data dir = %q, want %q", got, want)
+	if got != portable {
+		t.Fatalf("portable data dir = %q, want %q", got, portable)
 	}
 }
 

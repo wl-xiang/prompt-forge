@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertCircle, FileText, FolderOpen, Loader2, Upload } from 'lucide-react'
+import { AlertCircle, Check, ClipboardPaste, Eye, FileText, FileUp, FolderOpen, Layers, Loader2, MessageSquare, Upload, X } from 'lucide-react'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useStore } from '@/store'
@@ -104,19 +104,20 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
           <div className="flex gap-1 rounded-lg bg-muted p-0.5 text-xs">
             {(
               [
-                ['paste', '粘贴内容'],
-                ['file', '选择文件'],
-                ['path', '本地路径'],
+                ['paste', '粘贴内容', ClipboardPaste],
+                ['file', '选择文件', FileUp],
+                ['path', '本地路径', FolderOpen],
               ] as const
-            ).map(([value, label]) => (
+            ).map(([value, label, Icon]) => (
               <button
                 key={value}
                 onClick={() => setSource(value)}
                 className={cn(
-                  'flex-1 rounded-md px-3 py-1.5 transition-colors',
+                  'flex flex-1 items-center justify-center gap-1 rounded-md px-3 py-1.5 transition-colors',
                   source === value ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
+                <Icon className="size-3.5" />
                 {label}
               </button>
             ))}
@@ -169,18 +170,19 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
               <div className="flex gap-1">
                 {(
                   [
-                    ['thread', 'Thread'],
-                    ['batch', '批次'],
+                    ['thread', 'Thread', MessageSquare],
+                    ['batch', '批次', Layers],
                   ] as const
-                ).map(([value, label]) => (
+                ).map(([value, label, Icon]) => (
                   <button
                     key={value}
                     onClick={() => setAsType(value)}
                     className={cn(
-                      'flex-1 rounded-md border px-2 py-1 text-xs',
+                      'flex flex-1 items-center justify-center gap-1 rounded-md border px-2 py-1 text-xs',
                       asType === value ? 'border-primary bg-primary-muted/50 font-medium' : 'border-border text-muted-foreground',
                     )}
                   >
+                    <Icon className="size-3.5" />
                     {label}
                   </button>
                 ))}
@@ -292,13 +294,15 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
 
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
+            {result ? <Check /> : <X />}
             {result ? '完成' : '取消'}
           </Button>
           <Button variant="outline" onClick={runPreview} disabled={loading || !canSubmit}>
-            {loading ? <Loader2 className="animate-spin" /> : null}
+            {loading ? <Loader2 className="animate-spin" /> : <Eye />}
             预览
           </Button>
           <Button onClick={runImport} disabled={loading || !canSubmit || (asType === 'batch' && !targetThreadId)}>
+            <Upload />
             导入
           </Button>
         </DialogFooter>

@@ -13,6 +13,7 @@ import {
   Plus,
   Sparkles,
   Trash2,
+  X,
 } from 'lucide-react'
 import { api, copyText } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -236,6 +237,7 @@ function ItemView({
             />
             <div className="flex items-center gap-2">
               <Button size="sm" onClick={save}>
+                <Check />
                 保存
               </Button>
               <Button
@@ -246,6 +248,7 @@ function ItemView({
                   setValue(item.body)
                 }}
               >
+                <X />
                 取消
               </Button>
               <span className="text-2xs text-muted-foreground">Ctrl/⌘ + Enter 保存</span>

@@ -130,6 +130,25 @@ func (s *Store) progressMap() (map[string]Progress, error) {
 	return out, rows.Err()
 }
 
+// sentBatchMap counts sent (history) batches per thread.
+func (s *Store) sentBatchMap() (map[string]int, error) {
+	rows, err := s.db.Query(`SELECT thread_id, COUNT(*) FROM batches WHERE status='sent' GROUP BY thread_id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]int{}
+	for rows.Next() {
+		var id string
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, err
+		}
+		out[id] = n
+	}
+	return out, rows.Err()
+}
+
 // ListState returns the sidebar tree.
 func (s *Store) ListState() ([]WorkspaceSummary, error) {
 	workspaces, err := s.ListWorkspaces()
@@ -159,6 +178,10 @@ func (s *Store) ListState() ([]WorkspaceSummary, error) {
 	if err != nil {
 		return nil, err
 	}
+	sent, err := s.sentBatchMap()
+	if err != nil {
+		return nil, err
+	}
 	out := make([]WorkspaceSummary, 0, len(workspaces))
 	for _, w := range workspaces {
 		threads := byWorkspace[w.ID]
@@ -167,6 +190,7 @@ func (s *Store) ListState() ([]WorkspaceSummary, error) {
 		}
 		for i := range threads {
 			threads[i].Progress = progress[threads[i].ID]
+			threads[i].SentBatches = sent[threads[i].ID]
 		}
 		out = append(out, WorkspaceSummary{Workspace: w, Threads: threads})
 	}

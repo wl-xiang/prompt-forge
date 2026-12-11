@@ -215,9 +215,16 @@ func (s *Store) Transaction(fn func(tx *sql.Tx) error) error {
 
 // ---------------- settings ----------------
 
+// currentSettingsVersion 标记配置结构/默认值的迁移版本。
+const currentSettingsVersion = 2
+
+// legacyDraftLimit 是 v1 时代的草稿批次默认上限，用于识别"没改过"的老配置。
+const legacyDraftLimit = 3
+
 // GetSettings loads settings, filling defaults for missing keys.
 func (s *Store) GetSettings() (Settings, error) {
 	out := DefaultSettings()
+	version := 0
 	rows, err := s.db.Query("SELECT key, value FROM settings")
 	if err != nil {
 		return out, err
@@ -260,9 +267,21 @@ func (s *Store) GetSettings() (Settings, error) {
 			out.LastWorkspaceID = v
 		case "lastThreadId":
 			out.LastThreadID = v
+		case "settingsVersion":
+			if n, err := strconv.Atoi(v); err == nil {
+				version = n
+			}
 		}
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return out, err
+	}
+	// v2：草稿批次默认上限从 3 调到 4。老库里若还是旧默认值，就顺手抬到新默认值；
+	// 用户自己改过的其他值不受影响。settingsVersion 由下一次保存写入。
+	if version < currentSettingsVersion && out.DraftLimit == legacyDraftLimit {
+		out.DraftLimit = DefaultSettings().DraftLimit
+	}
+	return out, nil
 }
 
 // SaveSettings validates and persists settings.
@@ -281,7 +300,7 @@ func (s *Store) SaveSettings(in Settings) (Settings, error) {
 	in.SidebarWidth = clampInt(in.SidebarWidth, 200, 520)
 	in.SplitRatio = clampFloat(in.SplitRatio, 0.15, 0.85)
 	if in.DraftLimit == 0 {
-		in.DraftLimit = 3
+		in.DraftLimit = DefaultSettings().DraftLimit
 	}
 	pairs := map[string]string{
 		"themeMode":       in.ThemeMode,
@@ -292,6 +311,7 @@ func (s *Store) SaveSettings(in Settings) (Settings, error) {
 		"splitRatio":      strconv.FormatFloat(in.SplitRatio, 'f', 3, 64),
 		"lastWorkspaceId": in.LastWorkspaceID,
 		"lastThreadId":    in.LastThreadID,
+		"settingsVersion": strconv.Itoa(currentSettingsVersion),
 	}
 	err := s.Transaction(func(tx *sql.Tx) error {
 		for k, v := range pairs {

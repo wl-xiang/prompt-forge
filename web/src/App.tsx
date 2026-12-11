@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
-import { FileText, Plus } from 'lucide-react'
+import { FileText, Plus, RefreshCw } from 'lucide-react'
 import { api, onUnauthorized } from '@/lib/api'
 import { saveSettings } from '@/lib/prefs'
 import { applyTheme, watchSystemTheme } from '@/lib/theme'
@@ -140,7 +140,10 @@ export default function App() {
         <div className="max-w-md rounded-2xl border border-destructive/25 bg-card p-6 text-center shadow-overlay">
           <p className="text-base font-semibold">无法连接工作区</p>
           <p className="mt-2 break-words text-[13px] leading-6 text-muted-foreground">{fatalError}</p>
-          <Button className="mt-5" onClick={() => void retryAuth()}>重新连接</Button>
+          <Button className="mt-5" onClick={() => void retryAuth()}>
+            <RefreshCw />
+            重新连接
+          </Button>
         </div>
       </div>
     )

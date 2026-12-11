@@ -95,15 +95,16 @@ export function TopBar() {
               }
               if (e.key === 'Escape') setTitle(thread.thread.title)
             }}
-            className="h-9 w-[170px] shrink-0 truncate rounded-lg bg-transparent px-2.5 text-[13.5px] font-medium outline-none transition-colors hover:bg-accent/70 focus:bg-accent/60 focus:ring-[3px] focus:ring-primary/12 lg:w-[200px]"
+            className="h-9 w-[150px] shrink-0 truncate rounded-lg bg-transparent px-2.5 text-[13.5px] font-medium outline-none transition-colors hover:bg-accent/70 focus:bg-accent/60 focus:ring-[3px] focus:ring-primary/12 2xl:w-[200px]"
             aria-label="Thread 标题"
           />
         </>
       )}
 
-      <div className="flex min-w-0 flex-1 justify-center px-2">
-        {thread && (
-          <div className="relative hidden w-full max-w-[520px] md:block">
+      {/* 相对整个窗口居中，不被左侧标题和右侧操作区挤偏 */}
+      {thread && (
+        <div className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-[min(760px,calc(100vw_-_720px))] -translate-x-1/2 items-center lg:flex">
+          <div className="pointer-events-auto relative w-full">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <input
               ref={searchRef}
@@ -133,10 +134,10 @@ export function TopBar() {
               </div>
             )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
-      <div className="relative flex shrink-0 items-center gap-1">
+      <div className="relative ml-auto flex shrink-0 items-center gap-1">
         <Tooltip content="导入 Markdown">
           <Button variant="ghost" size="icon-sm" onClick={ui.openImport} aria-label="导入">
             <Upload />

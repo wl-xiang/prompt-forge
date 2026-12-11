@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle, Copy, Loader2, Send } from 'lucide-react'
+import { AlertTriangle, Copy, Loader2, Send, X } from 'lucide-react'
 import { api, copyText } from '@/lib/api'
 import { useStore } from '@/store'
 import type { PromptInfo } from '@/types'
@@ -82,6 +82,7 @@ export function PromptDialog({ batchId, onClose }: { batchId: string; onClose: (
         </DialogBody>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
+            <X />
             关闭
           </Button>
           <Button variant="outline" onClick={copy} disabled={!info}>

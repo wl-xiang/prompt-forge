@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { Check, ChevronDown, Inbox as InboxIcon, ListPlus, Plus } from 'lucide-react'
+import { Check, ChevronDown, Inbox as InboxIcon, ListChecks, ListPlus, Loader2, Plus, SendHorizontal, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useStore } from '@/store'
 import type { BatchDetail, ThreadDetail } from '@/types'
@@ -107,9 +107,10 @@ export function Inbox({
         <div className="flex shrink-0 items-center gap-1">
           {ids.length > 0 && (
             <button
-              className="rounded-lg px-2 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               onClick={toggleAll}
             >
+              {allSelected ? <X className="size-3.5" /> : <ListChecks className="size-3.5" />}
               {allSelected ? '取消全选' : '全选'}
             </button>
           )}
@@ -192,8 +193,8 @@ export function Inbox({
         )}
       </div>
 
-      <footer className="border-t border-border/80 bg-card/75 p-3.5 shadow-[0_-8px_24px_-20px_hsl(var(--shadow-color)/0.28)]">
-        <div className="flex items-end gap-2.5 rounded-xl border border-border/70 bg-background/55 p-2 shadow-xs transition-within">
+      <footer className="shrink-0 border-t border-border/80 bg-card/75 p-2 shadow-[0_-8px_24px_-20px_hsl(var(--shadow-color)/0.28)]">
+        <div className="rounded-xl border border-border/70 bg-background/55 p-1.5 shadow-xs transition-within">
           <textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -205,11 +206,15 @@ export function Inbox({
             }}
             rows={3}
             placeholder="写下一条需求…  回车保存，Shift + Enter 换行"
-            className="pf-input min-h-[76px] flex-1 resize-none border-transparent bg-card px-3.5 py-3 text-[13.5px] leading-6 shadow-none"
+            className="pf-input block max-h-[46vh] min-h-[64px] w-full resize-y border-transparent bg-card px-2.5 py-2 text-[13.5px] leading-6 shadow-none"
+            title="拖动右下角可调整输入框高度"
           />
-          <Button size="icon-lg" className="mb-0.5 mr-0.5" onClick={submit} disabled={!draft.trim() || saving} aria-label="新增条目">
-            <Plus className="size-5" />
-          </Button>
+          <div className="mt-1 flex justify-end">
+            <Button size="sm" onClick={submit} disabled={!draft.trim() || saving}>
+              {saving ? <Loader2 className="animate-spin" /> : <SendHorizontal />}
+              {saving ? '正在添加…' : '添加条目'}
+            </Button>
+          </div>
         </div>
       </footer>
     </section>

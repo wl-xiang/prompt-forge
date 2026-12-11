@@ -46,6 +46,7 @@
 ## 构建与提交
 
 - 统一用根目录 `Makefile`：`make web`、`make build`、`make test`、`make lint`、`make ci`。
+- `make build` 用 `go env GOOS/GOARCH` 动态探测本机平台，产物是 `dist/promptforge-<os>-<arch>`（Windows 带 `.exe`）；不要在脚本或文档里写死某个平台。本机自检只需当前平台，不要跑 `make build-all` 的发布矩阵。
 - `web/dist/index.html` 是提交进仓库的构建产物，改完前端必须重新 `make web` 并一起提交；CI 会校验它与源码一致。
 - 不要提交 `web/node_modules`、`dist/`、数据目录、备份文件。
 

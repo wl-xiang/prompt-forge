@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Loader2, RotateCcw, Trash2 } from 'lucide-react'
+import { Loader2, RotateCcw, Trash2, X } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useStore } from '@/store'
 import type { TrashEntry } from '@/types'
@@ -94,6 +94,7 @@ export function TrashDialog({ onClose }: { onClose: () => void }) {
 
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
+            <X />
             关闭
           </Button>
         </DialogFooter>

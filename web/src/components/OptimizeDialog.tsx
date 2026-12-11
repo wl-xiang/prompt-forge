@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Copy, Diamond, Loader2, Sparkles } from 'lucide-react'
+import { ArrowLeft, Copy, CornerDownLeft, Diamond, Diff, Loader2, Sparkles, X } from 'lucide-react'
 import { api, copyText } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useStore } from '@/store'
@@ -219,6 +219,7 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
           {step === 'config' ? (
             <>
               <Button variant="ghost" onClick={onClose}>
+                <X />
                 取消
               </Button>
               <Button onClick={generate} disabled={loading || picked.length === 0}>
@@ -229,14 +230,15 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
           ) : (
             <>
               <Button variant="ghost" onClick={onClose}>
+                <X />
                 关闭
               </Button>
               <Button variant="outline" onClick={runDiff} disabled={loading || !pasted.trim() || !target.batchId}>
-                {loading ? <Loader2 className="animate-spin" /> : null}
+                {loading ? <Loader2 className="animate-spin" /> : <Diff />}
                 对比差异
               </Button>
               <Button onClick={applyDiff} disabled={!diff || applying}>
-                {applying ? <Loader2 className="animate-spin" /> : null}
+                {applying ? <Loader2 className="animate-spin" /> : <CornerDownLeft />}
                 回填所选批次
               </Button>
             </>

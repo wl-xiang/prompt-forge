@@ -35,6 +35,7 @@ export interface Thread {
 
 export interface ThreadSummary extends Thread {
   progress: ProgressCount
+  sentBatches: number
 }
 
 export interface Workspace {

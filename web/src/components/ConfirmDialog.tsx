@@ -1,3 +1,4 @@
+import { Check, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 
@@ -25,6 +26,7 @@ export function ConfirmDialog({
         {description && <DialogBody className="pt-0 text-[13px] leading-6 text-muted-foreground">{description}</DialogBody>}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
+            <X />
             取消
           </Button>
           <Button
@@ -34,6 +36,7 @@ export function ConfirmDialog({
               onClose()
             }}
           >
+            {danger ? <Trash2 /> : <Check />}
             {confirmLabel}
           </Button>
         </DialogFooter>
