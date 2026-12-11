@@ -11,13 +11,13 @@ export const Checkbox = React.forwardRef<
   <CheckboxPrimitive.Root
     ref={ref}
     className={cn(
-      'peer size-3.5 shrink-0 rounded-sm border border-input bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground',
+      'peer size-[18px] shrink-0 rounded-[5px] border border-input bg-card shadow-xs transition-all focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/15 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground',
       className,
     )}
     {...props}
   >
     <CheckboxPrimitive.Indicator className="flex items-center justify-center text-current">
-      <Check className="size-3" strokeWidth={3} />
+      <Check className="size-3.5" strokeWidth={2.8} />
     </CheckboxPrimitive.Indicator>
   </CheckboxPrimitive.Root>
 ))
@@ -44,7 +44,7 @@ export function Tooltip({
         <TooltipPrimitive.Content
           side={side}
           sideOffset={6}
-          className="z-50 max-w-[280px] rounded-md border border-border bg-popover px-2 py-1 text-2xs leading-4 text-popover-foreground shadow-md"
+          className="z-50 max-w-[280px] rounded-lg border border-border/90 bg-popover px-2.5 py-1.5 text-2xs leading-4 text-popover-foreground shadow-float"
         >
           {content}
           <TooltipPrimitive.Arrow className="fill-popover" />

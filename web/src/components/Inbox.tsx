@@ -41,14 +41,16 @@ export function Inbox({ thread, selected, onToggleSelect, onQuickAdd, onAdd }: I
   }
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col">
-      <header className="pf-pane-header">
-        <div className="flex items-center gap-2">
-          <InboxIcon className="size-3.5 text-muted-foreground" />
-          <h2 className="text-sm font-medium">待编排</h2>
+    <section className="flex min-h-0 flex-1 flex-col bg-card/55">
+      <header className="pf-pane-header bg-card/45">
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-7 items-center justify-center rounded-lg bg-primary-muted text-primary-soft">
+            <InboxIcon className="size-4" />
+          </span>
+          <h2 className="text-[14px] font-semibold tracking-[-0.01em]">待编排</h2>
           <span className="pf-count">{ids.length}</span>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           {ids.length > 0 && (
             <Checkbox
               checked={allSelected}
@@ -56,15 +58,15 @@ export function Inbox({ thread, selected, onToggleSelect, onQuickAdd, onAdd }: I
               aria-label="全选待编排条目"
             />
           )}
-          <span className="text-2xs text-muted-foreground">拖到左侧编入批次</span>
+          <span className="hidden text-[11px] text-muted-foreground/80 xl:inline">拖到左侧编入批次</span>
         </div>
       </header>
 
       <div
         ref={setNodeRef}
         className={cn(
-          'pf-scroll min-h-0 flex-1 px-2 py-2',
-          isOver && 'bg-primary-muted/40 ring-1 ring-inset ring-ring',
+          'pf-scroll min-h-0 flex-1 px-3 py-3',
+          isOver && 'bg-primary-muted/35 ring-2 ring-inset ring-primary/35',
         )}
       >
         {items.length === 0 ? (
@@ -74,7 +76,7 @@ export function Inbox({ thread, selected, onToggleSelect, onQuickAdd, onAdd }: I
           </div>
         ) : (
           <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-            <div className="space-y-1">
+            <div className="space-y-2">
               {items.map((item) => (
                 <ItemRow
                   key={item.id}
@@ -91,8 +93,8 @@ export function Inbox({ thread, selected, onToggleSelect, onQuickAdd, onAdd }: I
         )}
       </div>
 
-      <footer className="border-t border-border p-2">
-        <div className="flex items-end gap-1.5">
+      <footer className="border-t border-border/80 bg-card/75 p-3.5 shadow-[0_-8px_24px_-20px_hsl(var(--shadow-color)/0.28)]">
+        <div className="flex items-end gap-2.5 rounded-xl border border-border/70 bg-background/55 p-2 shadow-xs transition-within">
           <textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -102,12 +104,12 @@ export function Inbox({ thread, selected, onToggleSelect, onQuickAdd, onAdd }: I
                 void submit()
               }
             }}
-            rows={2}
-            placeholder="新增条目，回车保存（Shift+Enter 换行）"
-            className="pf-input min-h-[46px] flex-1 resize-none py-1.5 text-[13px] leading-5"
+            rows={3}
+            placeholder="写下一条需求…  回车保存，Shift + Enter 换行"
+            className="pf-input min-h-[76px] flex-1 resize-none border-transparent bg-card px-3.5 py-3 text-[13.5px] leading-6 shadow-none"
           />
-          <Button size="icon" onClick={submit} disabled={!draft.trim() || saving} aria-label="新增条目">
-            <Plus />
+          <Button size="icon-lg" className="mb-0.5 mr-0.5" onClick={submit} disabled={!draft.trim() || saving} aria-label="新增条目">
+            <Plus className="size-5" />
           </Button>
         </div>
       </footer>

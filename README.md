@@ -23,9 +23,11 @@
 
 ```
 promptforge              默认启动，只允许本机访问，自动打开浏览器
-promptforge --remote     允许局域网内的其他设备访问（需要访问令牌）
+promptforge --remote     允许局域网内的其他设备访问（使用随机访问令牌）
+promptforge --remote --password 你的密码
+                         远程访问使用 Password 登录，也可设置 PROMPTFORGE_PASSWORD
 promptforge --no-open    不自动打开浏览器
-promptforge --data 目录   指定数据目录
+promptforge --data 目录   指定数据目录（默认 ./data）
 promptforge --port 端口  覆盖默认端口（默认 9901）
 ```
 
@@ -33,8 +35,9 @@ promptforge --port 端口  覆盖默认端口（默认 9901）
 
 ### 数据位置
 
-- 默认：用户目录下的 `~/.prompt-forge`（Windows 为 `C:\Users\<你>\.prompt-forge`）。
-- 便携模式：在程序旁边新建一个名为 `prompt-forge-data` 的文件夹，数据就存在里面，跟着程序一起移动。
+- 默认：当前工作目录下的 `./data`。
+- 自定义：使用 `--data 目录` 指定其他位置，例如 `--data D:\promptforge-data`。
+- 兼容旧版便携布局：如果程序旁边已有 `prompt-forge-data` 文件夹，会继续使用它；新部署建议直接使用默认 `data/` 或显式传入 `--data`。
 
 数据库文件是 `promptforge.db`，备份在 `backups/` 目录下。
 

@@ -78,8 +78,8 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
 
   return (
     <section className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-1 border-b border-border px-2">
-        <div className="pf-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-1.5">
+      <div className="flex items-center gap-1 border-b border-border/80 bg-card/55 px-3">
+        <div className="pf-scroll flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-2.5">
           {drafts.map((d) => {
             const active = d.id === batch?.id && view === 'draft'
             return renaming === d.id ? (
@@ -149,16 +149,17 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
       )}
 
       {batch && view === 'draft' && (
-        <footer className="flex items-center justify-between gap-2 border-t border-border px-3 py-2">
-          <span className="text-2xs text-muted-foreground">
+        <footer className="flex items-center justify-between gap-3 border-t border-border/80 bg-card/75 px-4 py-3">
+          <span className="flex items-center gap-2 text-[11px] text-muted-foreground">
+            <span className="inline-flex size-2 rounded-full bg-primary/70" />
             {batchItemIds(batch).length} 条 · 草稿上限 {thread.draftLimit}
           </span>
-          <div className="flex items-center gap-1.5">
-            <Button variant="outline" size="sm" onClick={() => ui.openOptimize({ batchId: batch.id })}>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => ui.openOptimize({ batchId: batch.id })}>
               <Sparkles />
               优化
             </Button>
-            <Button size="sm" onClick={() => ui.openPrompt(batch.id)}>
+            <Button onClick={() => ui.openPrompt(batch.id)} className="px-4">
               <FileText />
               生成 Prompt
             </Button>
@@ -234,9 +235,9 @@ function BatchContent({
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-1.5">
+      <div className="flex min-h-11 items-center justify-between gap-2 border-b border-border/65 px-4">
         <button
-          className="flex items-center gap-1 text-2xs text-muted-foreground hover:text-foreground"
+          className="flex items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground transition-colors hover:text-foreground"
           onClick={() => setIntroOpen(!introOpen)}
         >
           {introOpen ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
@@ -298,9 +299,9 @@ function BatchContent({
         </div>
       )}
 
-      <div className="pf-scroll min-h-0 flex-1 px-2 py-2">
+      <div className="pf-scroll min-h-0 flex-1 px-3 py-3">
         <SortableContext items={batch.sections.map((s) => `sec:${s.id}`)} strategy={verticalListSortingStrategy}>
-          <div className="space-y-2">
+          <div className="space-y-3">
             {batch.sections.map((section) => (
               <SectionBlock
                 key={section.id}
@@ -315,19 +316,19 @@ function BatchContent({
         <div
           ref={setNodeRef}
           className={cn(
-            'mt-2 rounded-lg border border-dashed border-border p-2 transition-colors',
-            isOver && 'border-primary bg-primary-muted/40',
+            'mt-3 rounded-xl border border-dashed border-border bg-background/35 p-3 transition-all',
+            isOver && 'border-primary/60 bg-primary-muted/40 shadow-[0_0_0_3px_hsl(var(--primary)/0.07)]',
           )}
         >
-          <div className="mb-1 flex items-center justify-between px-1">
-            <span className="text-2xs font-medium text-muted-foreground">未分区</span>
+          <div className="mb-2 flex items-center justify-between px-1">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">未分区</span>
             <span className="text-2xs text-muted-foreground">{ungroupedIds.length}</span>
           </div>
           {ungroupedIds.length === 0 ? (
             <p className="px-1 py-3 text-center text-2xs text-muted-foreground">从左侧拖入条目</p>
           ) : (
             <SortableContext items={ungroupedIds} strategy={verticalListSortingStrategy}>
-              <div className="space-y-1">
+              <div className="space-y-2">
                 {batch.items.map((item) => (
                   <ItemRow
                     key={item.id}

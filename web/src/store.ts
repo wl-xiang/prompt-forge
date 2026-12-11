@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { api } from '@/lib/api'
+import { ApiError, api } from '@/lib/api'
 import type { AppState, ThreadDetail } from '@/types'
 
 export interface ToastAction {
@@ -20,6 +20,7 @@ interface Store {
   app: AppState | null
   thread: ThreadDetail | null
   ready: boolean
+  fatalError: string | null
   busy: number
   toast: Toast | null
   selected: string[]
@@ -54,6 +55,7 @@ export const useStore = create<Store>((set, get) => ({
   app: null,
   thread: null,
   ready: false,
+  fatalError: null,
   busy: 0,
   toast: null,
   selected: [],
@@ -63,6 +65,7 @@ export const useStore = create<Store>((set, get) => ({
   onlyUnfinished: false,
 
   init: async () => {
+    set({ fatalError: null })
     try {
       const app = await api.state()
       set({ app, ready: true })
@@ -72,8 +75,11 @@ export const useStore = create<Store>((set, get) => ({
       const target = exists ? (remembered as string) : first?.id
       if (target) await get().openThread(target)
     } catch (err) {
-      set({ ready: true })
-      get().notify((err as Error).message, 'error')
+      const message = (err as Error).message
+      set({ ready: true, fatalError: message })
+      if (!(err instanceof ApiError && err.status === 401)) {
+        get().notify(message, 'error')
+      }
     }
   },
 
