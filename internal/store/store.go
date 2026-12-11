@@ -242,7 +242,7 @@ func (s *Store) GetSettings() (Settings, error) {
 			}
 		case "radius":
 			if n, err := strconv.Atoi(v); err == nil {
-				out.Radius = clampInt(n, 0, 24)
+				out.Radius = clampInt(n, 4, 24)
 			}
 		case "draftLimit":
 			if n, err := strconv.Atoi(v); err == nil {
@@ -276,7 +276,7 @@ func (s *Store) SaveSettings(in Settings) (Settings, error) {
 	if in.ThemeColor != "" && !isHexColor(in.ThemeColor) {
 		return in, fmt.Errorf("%w: themeColor", ErrInvalid)
 	}
-	in.Radius = clampInt(in.Radius, 0, 24)
+	in.Radius = clampInt(in.Radius, 4, 24)
 	in.DraftLimit = clampInt(in.DraftLimit, 1, 10)
 	in.SidebarWidth = clampInt(in.SidebarWidth, 200, 520)
 	in.SplitRatio = clampFloat(in.SplitRatio, 0.15, 0.85)

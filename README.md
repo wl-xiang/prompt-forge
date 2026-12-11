@@ -19,7 +19,7 @@
 
 ## 快速开始
 
-到 GitHub Actions 的 Release 工作流运行页下载对应平台的构建产物（Artifacts，含可执行文件与压缩包），解压后直接运行：
+到 GitHub Actions 的 Build 工作流运行页下载对应平台的构建产物（Artifacts，每个平台只有可执行文件本身），下载后直接运行（Linux 第一次运行前记得 `chmod +x promptforge`）：
 
 ```
 promptforge              默认启动，只允许本机访问，自动打开浏览器
@@ -40,6 +40,11 @@ promptforge --port 端口  覆盖默认端口（默认 9901）
 - 兼容旧版便携布局：如果程序旁边已有 `prompt-forge-data` 文件夹，会继续使用它；新部署建议直接使用默认 `data/` 或显式传入 `--data`。
 
 数据库文件是 `promptforge.db`，备份在 `backups/` 目录下。
+
+### 导出位置
+
+- 默认：程序目录下的 `./export`，导出的 Markdown 都放在这里，不会散落在程序旁边。
+- 每个 Thread 第一次导出时会记住当时的目录；之后可以在导出对话框里改成别的目录。
 
 ## 从源码构建
 

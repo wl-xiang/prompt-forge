@@ -119,7 +119,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           )}
 
           <p className="text-2xs leading-5 text-muted-foreground">
-            提示：导出目录会被记住，下次打开直接沿用；`设置` 里可以修改默认导出目录。
+            默认写入程序目录下的 export 文件夹，导出目录会被记住；`设置` 里可以查看默认位置。
           </p>
         </DialogBody>
 

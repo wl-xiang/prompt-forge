@@ -38,6 +38,7 @@ interface Store {
   dismissToast: () => void
   setBusy: (delta: number) => void
   select: (id: string, mode: 'toggle' | 'only' | 'range', all?: string[]) => void
+  setSelected: (ids: string[]) => void
   clearSelection: () => void
   setActiveBatch: (id: string | null) => void
   setView: (view: BoardView) => void
@@ -167,6 +168,7 @@ export const useStore = create<Store>((set, get) => ({
   },
 
   clearSelection: () => set({ selected: [] }),
+  setSelected: (ids) => set({ selected: [...ids] }),
   setActiveBatch: (id) => set({ activeBatchId: id }),
   setView: (view) => set({ view }),
   setFilter: (value) => set({ filter: value }),

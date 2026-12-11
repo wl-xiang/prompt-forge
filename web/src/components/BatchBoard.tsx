@@ -50,6 +50,8 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
   const [renaming, setRenaming] = useState<string | null>(null)
   const drafts = thread.batches.filter((b) => b.status === 'draft')
   const sentCount = thread.batches.filter((b) => b.status === 'sent').length
+  // 批次序号按 Thread 内的创建顺序固定，归档到历史后也保持不变。
+  const orderOf = new Map(thread.batches.map((b, index) => [b.id, index + 1]))
 
   const addBatch = async () => {
     try {
@@ -92,7 +94,7 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
                   if (e.key === 'Enter') void renameBatch(d, (e.target as HTMLInputElement).value)
                   if (e.key === 'Escape') setRenaming(null)
                 }}
-                className="pf-input h-6 w-32 shrink-0 px-1.5 text-xs"
+                className="pf-input h-8 w-44 shrink-0 px-2 text-[12.5px] font-medium"
               />
             ) : (
               <button
@@ -103,8 +105,9 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
                 }}
                 onDoubleClick={() => setRenaming(d.id)}
                 className={cn('pf-tab shrink-0', active && 'pf-tab-active')}
-                title={`${d.title}（双击重命名）`}
+                title={`第 ${orderOf.get(d.id)} 个批次 · ${d.title}（双击重命名）`}
               >
+                <span className="pf-seq">{orderOf.get(d.id)}</span>
                 <span className="max-w-[140px] truncate">{d.title}</span>
                 <span className="pf-count">{batchItemIds(d).length}</span>
               </button>
@@ -131,6 +134,7 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
         <BatchContent
           key={batch.id}
           batch={batch}
+          index={orderOf.get(batch.id) ?? 0}
           selected={selected}
           onToggleSelect={onToggleSelect}
           onOpenPrompt={() => ui.openPrompt(batch.id)}
@@ -172,6 +176,7 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
 
 function BatchContent({
   batch,
+  index,
   selected,
   onToggleSelect,
   onOpenPrompt,
@@ -179,6 +184,7 @@ function BatchContent({
   onDeleted,
 }: {
   batch: BatchDetail
+  index: number
   selected: string[]
   onToggleSelect: (id: string, event: React.MouseEvent, all: string[]) => void
   onOpenPrompt: () => void
@@ -236,14 +242,19 @@ function BatchContent({
   return (
     <>
       <div className="flex min-h-11 items-center justify-between gap-2 border-b border-border/65 px-4">
-        <button
-          className="flex items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground transition-colors hover:text-foreground"
-          onClick={() => setIntroOpen(!introOpen)}
-        >
-          {introOpen ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
-          批次说明
-          {batch.intro ? <span className="size-1.5 rounded-full bg-primary" /> : null}
-        </button>
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-[11px] font-medium leading-none tabular-nums text-muted-foreground">
+            批次 {index}
+          </span>
+          <button
+            className="flex items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+            onClick={() => setIntroOpen(!introOpen)}
+          >
+            {introOpen ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
+            批次说明
+            {batch.intro ? <span className="size-1.5 rounded-full bg-primary" /> : null}
+          </button>
+        </div>
         <div className="flex items-center gap-1">
           {allIds.length > 0 && (
             <Checkbox

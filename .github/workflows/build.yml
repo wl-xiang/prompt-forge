@@ -1,6 +1,6 @@
-name: Release
+name: Build
 
-# 只做编译：把目标平台的二进制编译出来，作为构建产物（Artifacts）上传。
+# 只做编译打包：把前端构建进二进制，再按目标平台交叉编译，作为构建产物（Artifacts）上传。
 # 不创建 tag，不创建 GitHub Release，所以权限只要只读。
 #
 # 触发方式：
@@ -9,6 +9,8 @@ name: Release
 #
 # 每个平台一个独立 job（静态矩阵），不用 needs 输出动态生成 matrix，
 # 避免动态 matrix 求值失败时 build job 根本不被创建、只留一个 skipped 的收尾 job。
+# 前端在每个 job 内现场构建，不再单独上传 web-dist，避免 Actions 里多出一份没用的产物。
+# 每个 Artifact 里只有对应平台的可执行文件，不再附带 .tar.gz / .zip 压缩包。
 
 on:
   push:
@@ -34,31 +36,8 @@ env:
   CGO_ENABLED: '0'
 
 jobs:
-  web:
-    name: 构建前端单文件
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - name: 安装依赖并构建
-        working-directory: web
-        run: |
-          npm ci --no-audit --no-fund
-          npm run build
-      - name: 上传前端产物
-        uses: actions/upload-artifact@v4
-        with:
-          name: web-dist
-          path: web/dist/
-          retention-days: 1
-
   windows-amd64-win7:
     name: 编译 windows-amd64-win7
-    needs: web
     if: ${{ github.event_name == 'push' || inputs.target == 'all' || inputs.target == 'windows-amd64-win7' }}
     runs-on: ubuntu-latest
     steps:
@@ -66,6 +45,16 @@ jobs:
         with:
           # git describe 需要历史标签
           fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: 构建前端单文件
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
       - uses: ./.github/actions/build-binary
         with:
           target: windows-amd64-win7
@@ -74,17 +63,25 @@ jobs:
           goos: windows
           goarch: amd64
           bin: promptforge.exe
-          archive: zip
 
   windows-amd64:
     name: 编译 windows-amd64
-    needs: web
     if: ${{ github.event_name == 'push' || inputs.target == 'all' || inputs.target == 'windows-amd64' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: 构建前端单文件
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
       - uses: ./.github/actions/build-binary
         with:
           target: windows-amd64
@@ -92,17 +89,25 @@ jobs:
           goos: windows
           goarch: amd64
           bin: promptforge.exe
-          archive: zip
 
   linux-amd64:
     name: 编译 linux-amd64
-    needs: web
     if: ${{ github.event_name == 'push' || inputs.target == 'all' || inputs.target == 'linux-amd64' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: 构建前端单文件
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
       - uses: ./.github/actions/build-binary
         with:
           target: linux-amd64
@@ -110,17 +115,25 @@ jobs:
           goos: linux
           goarch: amd64
           bin: promptforge
-          archive: targz
 
   linux-arm64:
     name: 编译 linux-arm64
-    needs: web
     if: ${{ github.event_name == 'push' || inputs.target == 'all' || inputs.target == 'linux-arm64' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: 构建前端单文件
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
       - uses: ./.github/actions/build-binary
         with:
           target: linux-arm64
@@ -128,4 +141,3 @@ jobs:
           goos: linux
           goarch: arm64
           bin: promptforge
-          archive: targz

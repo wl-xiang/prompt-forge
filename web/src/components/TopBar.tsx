@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Download, Layers3, Moon, PenLine, Search, Settings, Sun, Upload } from 'lucide-react'
+import { Download, Layers3, Moon, Search, Settings, Sun, Upload } from 'lucide-react'
 import { api } from '@/lib/api'
 import { saveSettings } from '@/lib/prefs'
-import { splitPasted } from '@/lib/utils'
 import { useStore } from '@/store'
 import type { Item } from '@/types'
 import { Button } from '@/components/ui/button'
@@ -20,10 +19,8 @@ export function TopBar() {
   const refreshState = useStore((s) => s.refreshState)
 
   const [title, setTitle] = useState('')
-  const [quick, setQuick] = useState('')
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<Item[] | null>(null)
-  const quickRef = useRef<HTMLTextAreaElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -57,21 +54,6 @@ export function TopBar() {
       await api.patchThread(thread.thread.id, { title: next })
       applyThread({ ...thread, thread: { ...thread.thread, title: next } })
       await refreshState()
-    } catch (err) {
-      notify((err as Error).message, 'error')
-    }
-  }
-
-  const submitQuick = async (text: string) => {
-    if (!thread) return
-    const bodies = splitPasted(text)
-    if (bodies.length === 0) return
-    try {
-      const res = await api.addItems(thread.thread.id, bodies)
-      applyThread(res.thread)
-      await refreshState()
-      setQuick('')
-      quickRef.current?.focus()
     } catch (err) {
       notify((err as Error).message, 'error')
     }
@@ -121,80 +103,47 @@ export function TopBar() {
 
       <div className="flex min-w-0 flex-1 justify-center px-2">
         {thread && (
-          <div className="relative w-full max-w-[600px]">
-            <PenLine className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/75" />
-            <textarea
-              ref={quickRef}
-              value={quick}
-              rows={1}
-              placeholder="快速记录一条需求，回车保存…"
-              onChange={(e) => setQuick(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault()
-                  void submitQuick(quick)
-                }
-              }}
-              onPaste={(e) => {
-                const text = e.clipboardData.getData('text')
-                if (text.includes('\n')) {
-                  e.preventDefault()
-                  const bodies = splitPasted(text)
-                  if (bodies.length === 1) {
-                    setQuick((prev) => (prev ? `${prev}\n${bodies[0]}` : bodies[0]))
-                  } else {
-                    void submitQuick(text)
-                  }
-                }
-              }}
-              className="h-10 max-h-28 min-h-10 w-full resize-none rounded-xl border border-border/70 bg-muted/55 pl-10 pr-16 py-2.5 text-[13px] leading-5 shadow-xs outline-none transition-all placeholder:text-muted-foreground/80 hover:border-input hover:bg-muted/80 focus:border-primary/50 focus:bg-card focus:shadow-[0_0_0_3px_hsl(var(--primary)/0.09)]"
+          <div className="relative hidden w-full max-w-[520px] md:block">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              ref={searchRef}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onBlur={() => window.setTimeout(() => setResults(null), 180)}
+              placeholder="搜索条目"
+              className="h-9 w-full rounded-lg border border-border/70 bg-muted/50 pl-9 pr-3 text-[13px] outline-none transition-all placeholder:text-muted-foreground/80 hover:border-input hover:bg-muted/80 focus:border-primary/45 focus:bg-card focus:ring-[3px] focus:ring-primary/10"
             />
-            <span className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-border/80 bg-card px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground/75 md:block">
-              Enter ↵
-            </span>
+            {results && (
+              <div className="absolute left-0 top-11 z-40 max-h-[60vh] w-full overflow-y-auto rounded-xl border border-border/90 bg-popover p-1.5 shadow-overlay">
+                {results.length === 0 && <div className="px-2 py-3 text-xs text-muted-foreground">没有匹配的条目</div>}
+                {results.map((it) => (
+                  <button
+                    key={it.id}
+                    className="block w-full rounded-md px-2 py-1.5 text-left text-xs leading-5 hover:bg-accent"
+                    onMouseDown={async (e) => {
+                      e.preventDefault()
+                      setQuery('')
+                      setResults(null)
+                      await openThread(it.threadId)
+                    }}
+                  >
+                    <span className="line-clamp-2 text-foreground">{it.body}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
 
       <div className="relative flex shrink-0 items-center gap-1">
-        <div className="relative hidden md:block">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            ref={searchRef}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onBlur={() => window.setTimeout(() => setResults(null), 180)}
-            placeholder="搜索条目"
-            className="h-9 w-[170px] rounded-lg border border-border/70 bg-muted/50 pl-9 pr-3 text-xs outline-none transition-all placeholder:text-muted-foreground/80 hover:bg-muted/80 focus:w-[210px] focus:border-primary/45 focus:bg-card focus:ring-[3px] focus:ring-primary/10"
-          />
-          {results && (
-            <div className="absolute right-0 top-11 z-40 max-h-[60vh] w-[400px] overflow-y-auto rounded-xl border border-border/90 bg-popover p-1.5 shadow-overlay">
-              {results.length === 0 && <div className="px-2 py-3 text-xs text-muted-foreground">没有匹配的条目</div>}
-              {results.map((it) => (
-                <button
-                  key={it.id}
-                  className="block w-full rounded-md px-2 py-1.5 text-left text-xs leading-5 hover:bg-accent"
-                  onMouseDown={async (e) => {
-                    e.preventDefault()
-                    setQuery('')
-                    setResults(null)
-                    await openThread(it.threadId)
-                  }}
-                >
-                  <span className="line-clamp-2 text-foreground">{it.body}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
         <Tooltip content="导入 Markdown">
           <Button variant="ghost" size="icon-sm" onClick={ui.openImport} aria-label="导入">
             <Upload />
           </Button>
         </Tooltip>
         <Tooltip content="导出">
-          <Button variant="ghost" size="icon-sm" onClick={ui.openExport} disabled={!thread} aria-label="导出">
+          <Button variant="ghost" size="icon-sm" onClick={() => ui.openExport()} disabled={!thread} aria-label="导出">
             <Download />
           </Button>
         </Tooltip>

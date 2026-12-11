@@ -1,8 +1,19 @@
 import { useMemo, useState } from 'react'
-import { Archive, ChevronDown, ChevronRight, Copy, FileText, MoreHorizontal, Sparkles, Trash2 } from 'lucide-react'
+import {
+  Archive,
+  CheckCheck,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  Copy,
+  FileText,
+  MoreHorizontal,
+  Sparkles,
+  Trash2,
+} from 'lucide-react'
 import { api, copyText } from '@/lib/api'
 import { useStore } from '@/store'
-import type { BatchDetail, ThreadDetail } from '@/types'
+import type { BatchDetail, Progress, ThreadDetail } from '@/types'
 import { ItemRow } from '@/components/ItemRow'
 import { Button } from '@/components/ui/button'
 import {
@@ -27,12 +38,13 @@ export function HistoryView({ thread, selected, onToggleSelect }: {
 
   const batches = useMemo(() => {
     const keyword = filter.trim().toLowerCase()
+    const indexOf = new Map(thread.batches.map((b, i) => [b.id, i + 1]))
     return thread.batches
       .filter((b) => b.status === 'sent')
       .map((b) => {
         const items = [...b.items, ...b.sections.flatMap((s) => s.items)]
         const done = items.filter((i) => i.progress === 'done').length
-        return { batch: b, items, done, total: items.length }
+        return { batch: b, items, done, total: items.length, index: indexOf.get(b.id) ?? 0 }
       })
       .filter((row) => (onlyUnfinished ? row.done < row.total || row.total === 0 : true))
       .filter((row) => {
@@ -63,10 +75,11 @@ export function HistoryView({ thread, selected, onToggleSelect }: {
         <span className="text-2xs text-muted-foreground">{batches.length} 个批次</span>
       </div>
       <div className="pf-scroll min-h-0 flex-1 space-y-3 px-3 py-3">
-        {batches.map(({ batch, items, done, total }) => (
+        {batches.map(({ batch, items, done, total, index }) => (
           <SentBatchCard
             key={batch.id}
             batch={batch}
+            index={index}
             items={items}
             done={done}
             total={total}
@@ -83,6 +96,7 @@ export function HistoryView({ thread, selected, onToggleSelect }: {
 
 function SentBatchCard({
   batch,
+  index,
   items,
   done,
   total,
@@ -92,6 +106,7 @@ function SentBatchCard({
   onPrompt,
 }: {
   batch: BatchDetail
+  index: number
   items: BatchDetail['items']
   done: number
   total: number
@@ -133,6 +148,21 @@ function SentBatchCard({
     }
   }
 
+  /** 一键把整个批次的条目改成同一个状态。 */
+  const markAll = async (progress: Progress) => {
+    if (total === 0) {
+      notify('该批次没有条目', 'info')
+      return
+    }
+    try {
+      const res = await api.bulkStatus({ batchId: batch.id, all: true, progress })
+      applyThread(res.thread)
+      notify(`已把「${batch.title}」全部标记为${progressLabel(progress)}`, 'success')
+    } catch (err) {
+      notify((err as Error).message, 'error')
+    }
+  }
+
   return (
     <div className="pf-section">
       <div className="flex min-h-12 items-center gap-2 px-3">
@@ -142,18 +172,38 @@ function SentBatchCard({
           ) : (
             <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
           )}
+          <span className="pf-seq shrink-0">{index}</span>
           <span className="truncate text-[13px] font-semibold">{batch.title}</span>
           <span className="pf-count shrink-0">{total}</span>
         </button>
         <Tooltip content={`${done}/${total} 已完成`}>
-          <span className="flex items-center gap-1 text-2xs text-muted-foreground">
+          <span className="flex shrink-0 items-center gap-1 text-2xs text-muted-foreground">
             <span className="h-1.5 w-14 overflow-hidden rounded-full bg-muted shadow-inner">
               <span className="block h-full rounded-full bg-success transition-all" style={{ width: `${percent}%` }} />
             </span>
             {percent}%
           </span>
         </Tooltip>
-        <span className="hidden text-2xs text-muted-foreground sm:inline">{formatTime(batch.sentAt)}</span>
+        <span
+          className="hidden shrink-0 items-center gap-1.5 rounded-md bg-muted/70 px-2 py-1 text-[11px] font-medium tabular-nums text-muted-foreground sm:inline-flex"
+          title={batch.sentAt ? new Date(batch.sentAt).toLocaleString() : ''}
+        >
+          <Clock className="size-3" />
+          {formatTime(batch.sentAt) || '未记录时间'}
+        </span>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="sm" className="shrink-0 px-2 text-[11.5px]">
+              <CheckCheck />
+              全部标记
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => void markAll('in_progress')}>全部进行中</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void markAll('done')}>全部已完成</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void markAll('pending')}>全部待处理</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <Button variant="ghost" size="icon-sm" onClick={onPrompt} aria-label="预览 Prompt">
           <FileText />
         </Button>
@@ -227,5 +277,9 @@ function formatTime(iso?: string | null) {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
   const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getMonth() + 1}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+function progressLabel(progress: Progress) {
+  return progress === 'done' ? '已完成' : progress === 'in_progress' ? '进行中' : '待处理'
 }

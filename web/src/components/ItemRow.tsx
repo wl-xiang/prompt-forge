@@ -51,6 +51,10 @@ export interface ItemRowProps {
   selected?: boolean
   showStatus?: boolean
   originLabel?: string
+  /** 在左侧显示序号（按当前顺序自动变化）。 */
+  index?: number
+  /** 复选框始终可见，适合需要频繁多选的列表。 */
+  alwaysShowCheckbox?: boolean
   onToggleSelect?: (event: React.MouseEvent) => void
   onQuickAdd?: () => void
   onMoved?: () => void
@@ -91,6 +95,8 @@ function ItemView({
   selected = false,
   showStatus = false,
   originLabel,
+  index,
+  alwaysShowCheckbox = false,
   onToggleSelect,
   onQuickAdd,
   onMoved,
@@ -166,9 +172,24 @@ function ItemView({
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <div className="flex w-[18px] shrink-0 flex-col items-center pt-[3px]">
+      <div
+        className={cn(
+          'flex shrink-0 items-start gap-1.5 pt-[3px]',
+          typeof index === 'number' ? 'w-[40px]' : 'w-[18px] flex-col items-center',
+        )}
+      >
+        {typeof index === 'number' && (
+          <span className="flex h-[18px] w-4 shrink-0 items-center justify-end text-[10.5px] font-medium tabular-nums text-muted-foreground/55">
+            {index}
+          </span>
+        )}
         {onToggleSelect ? (
-          <span className={cn('transition-opacity', selected || hover ? 'opacity-100' : 'opacity-0')}>
+          <span
+            className={cn(
+              'shrink-0 transition-opacity',
+              alwaysShowCheckbox || selected || hover ? 'opacity-100' : 'opacity-0',
+            )}
+          >
             <Checkbox checked={selected} onClick={(e) => onToggleSelect(e)} aria-label="选择条目" />
           </span>
         ) : (

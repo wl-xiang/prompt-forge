@@ -71,10 +71,11 @@ export function applyTheme(settings: Pick<Settings, 'themeMode' | 'themeColor' |
   root.classList.toggle('dark', dark)
   root.style.colorScheme = dark ? 'dark' : 'light'
 
-  const r = Math.max(0, settings.radius)
+  // 最小 4px：不支持把界面调成直角
+  const r = Math.max(4, settings.radius)
   root.style.setProperty('--radius-lg', `${r}px`)
-  root.style.setProperty('--radius-md', `${Math.max(0, r - 2)}px`)
-  root.style.setProperty('--radius-sm', `${Math.max(0, r - 4)}px`)
+  root.style.setProperty('--radius-md', `${Math.max(2, r - 2)}px`)
+  root.style.setProperty('--radius-sm', `${Math.max(2, r - 4)}px`)
   root.style.setProperty('--radius-xl', `${r + 4}px`)
   root.style.setProperty('--radius-2xl', `${r + 8}px`)
 
@@ -133,7 +134,6 @@ export const themePresets = [
 ]
 
 export const radiusPresets = [
-  { value: 0, label: '无' },
   { value: 4, label: '小' },
   { value: 8, label: '中' },
   { value: 12, label: '大' },

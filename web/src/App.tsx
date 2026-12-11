@@ -93,7 +93,14 @@ export default function App() {
   const ui = useMemo<UiApi>(
     () => ({
       openImport: () => setImportOpen(true),
-      openExport: () => setExportOpen(true),
+      openExport: (threadId) => {
+        void (async () => {
+          if (threadId && useStore.getState().thread?.thread.id !== threadId) {
+            await useStore.getState().openThread(threadId)
+          }
+          setExportOpen(true)
+        })()
+      },
       openSettings: () => setSettingsOpen(true),
       openPrompt: (batchId) => setPromptBatch(batchId),
       openOptimize: (target) => setOptimizeTarget(target),

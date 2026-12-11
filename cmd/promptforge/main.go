@@ -76,6 +76,12 @@ func main() {
 		}
 	}
 
+	// 导出的 Markdown 默认落在程序目录下的 export 文件夹，避免散落在一堆文件里。
+	exportDir := filepath.Join(exeDir, "export")
+	if err := os.MkdirAll(exportDir, 0o755); err != nil {
+		log.Printf("无法创建默认导出目录 %s: %v", exportDir, err)
+	}
+
 	srv := api.New(api.Options{
 		Store:      st,
 		Token:      token,
@@ -83,7 +89,7 @@ func main() {
 		Version:    version,
 		DataDir:    dir,
 		IndexHTML:  web.IndexHTML,
-		DefaultDir: exeDir,
+		DefaultDir: exportDir,
 	})
 
 	addr := fmt.Sprintf("127.0.0.1:%d", *port)

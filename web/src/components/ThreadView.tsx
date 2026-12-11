@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   DndContext,
   DragOverlay,
@@ -10,9 +10,10 @@ import {
   type DragStartEvent,
   type Over,
 } from '@dnd-kit/core'
-import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
+import { Panel, PanelGroup, PanelResizeHandle, type ImperativePanelHandle } from 'react-resizable-panels'
 import { Check, CheckCheck, FolderPlus, Layers, ListPlus, Trash2, X } from 'lucide-react'
 import { api } from '@/lib/api'
+import { saveSettings } from '@/lib/prefs'
 import { useStore } from '@/store'
 import type { BatchDetail, Item, Progress, ThreadDetail } from '@/types'
 import { Inbox } from '@/components/Inbox'
@@ -47,6 +48,29 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
   const [dragItem, setDragItem] = useState<Item | null>(null)
   const [pullTarget, setPullTarget] = useState<{ item: Item; over: Target | null } | null>(null)
   const [busy, setBusy] = useState(false)
+  const inboxPanel = useRef<ImperativePanelHandle>(null)
+  const splitTimer = useRef<number | undefined>(undefined)
+
+  // 设置页拖动“待编排区宽度”时，让分栏实时跟着变。
+  useEffect(() => {
+    inboxPanel.current?.resize(splitRatio * 100)
+  }, [splitRatio])
+
+  useEffect(() => {
+    return () => {
+      if (splitTimer.current) window.clearTimeout(splitTimer.current)
+    }
+  }, [])
+
+  // 直接拖动中间分隔条时，记住新的比例。
+  const rememberSplit = (sizes: number[]) => {
+    if (sizes.length < 2) return
+    if (splitTimer.current) window.clearTimeout(splitTimer.current)
+    const ratio = sizes[1] / 100
+    splitTimer.current = window.setTimeout(() => {
+      void saveSettings({ splitRatio: Math.min(0.45, Math.max(0.15, ratio)) })
+    }, 400)
+  }
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
 
@@ -55,8 +79,22 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
 
   const isEmpty = thread.inbox.length === 0 && thread.batches.length === 0
 
+  // 批次里的条目用浮动条批量操作；待编排区有自己的多选工具条，避免两个条重叠。
+  const batchItemIds = useMemo(
+    () =>
+      new Set(
+        thread.batches.flatMap((b) => [
+          ...b.items.map((i) => i.id),
+          ...b.sections.flatMap((s) => s.items.map((i) => i.id)),
+        ]),
+      ),
+    [thread],
+  )
+  const hasBatchSelection = selected.some((id) => batchItemIds.has(id))
+
   const handleSelect = (id: string, event: React.MouseEvent, all: string[]) => {
-    const mode = event.shiftKey ? 'range' : event.metaKey || event.ctrlKey ? 'toggle' : 'only'
+    // 复选框本身就是多选入口：普通点击累加/取消，按住 Shift 选一段。
+    const mode = event.shiftKey ? 'range' : 'toggle'
     select(id, mode, all)
   }
 
@@ -167,6 +205,7 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     await saveLayout(draftInfo.base, (layout) =>
       moveItem(layout, itemId, { kind: 'ungrouped', draftId: draftInfo.draft.id }, Number.MAX_SAFE_INTEGER),
     )
+    notify(`已加入草稿「${draftInfo.draft.title}」`, 'success')
   }
 
   const bulkStatus = async (progress: Progress) => {
@@ -209,6 +248,37 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
       for (const id of ids) moveItem(layout, id, { kind: 'ungrouped', draftId: draftInfo.draft.id }, Number.MAX_SAFE_INTEGER)
     })
     clearSelection()
+    notify(`已把 ${ids.length} 条加入草稿「${draftInfo.draft.title}」`, 'success')
+  }
+
+  /** 待编排区多选后，一键加入指定草稿批次。 */
+  const addToBatch = async (batchId: string, ids: string[]) => {
+    if (ids.length === 0) return
+    const current = useStore.getState().thread ?? thread
+    const target = current.batches.find((b) => b.id === batchId && b.status === 'draft')
+    if (!target) {
+      notify('该批次已不存在，请重新选择', 'error')
+      return
+    }
+    await saveLayout(current, (layout) => {
+      for (const id of ids) moveItem(layout, id, { kind: 'ungrouped', draftId: target.id }, Number.MAX_SAFE_INTEGER)
+    })
+    clearSelection()
+    notify(`已把 ${ids.length} 条加入草稿「${target.title}」`, 'success')
+  }
+
+  const addToNewBatch = async (ids: string[]) => {
+    if (ids.length === 0) {
+      notify('请先勾选要加入的条目', 'info')
+      return
+    }
+    const draftInfo = await ensureDraft()
+    if (!draftInfo) return
+    await saveLayout(draftInfo.base, (layout) => {
+      for (const id of ids) moveItem(layout, id, { kind: 'ungrouped', draftId: draftInfo.draft.id }, Number.MAX_SAFE_INTEGER)
+    })
+    clearSelection()
+    notify(`已新建草稿「${draftInfo.draft.title}」并加入 ${ids.length} 条`, 'success')
   }
 
   const bulkNewSection = async () => {
@@ -239,7 +309,7 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
       onDragCancel={() => setDragItem(null)}
     >
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <PanelGroup direction="horizontal" className="min-h-0 flex-1">
+        <PanelGroup direction="horizontal" className="min-h-0 flex-1" onLayout={rememberSplit}>
           <Panel defaultSize={(1 - splitRatio) * 100} minSize={30} className="flex min-h-0 flex-col border-r border-border bg-muted/25">
             <BatchBoard
               thread={thread}
@@ -250,14 +320,29 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
             />
           </Panel>
           <PanelResizeHandle className="pf-resize-handle" />
-          <Panel defaultSize={splitRatio * 100} minSize={20} maxSize={45} className="flex min-h-0 flex-col bg-surface">
-            <Inbox thread={thread} selected={selected} onToggleSelect={handleSelect} onQuickAdd={quickAdd} onAdd={addItem} />
+          <Panel
+            ref={inboxPanel}
+            defaultSize={splitRatio * 100}
+            minSize={20}
+            maxSize={45}
+            className="flex min-h-0 flex-col bg-surface"
+          >
+            <Inbox
+              thread={thread}
+              drafts={draftBatches}
+              selected={selected}
+              onToggleSelect={handleSelect}
+              onQuickAdd={quickAdd}
+              onAdd={addItem}
+              onAddToBatch={addToBatch}
+              onAddToNewBatch={addToNewBatch}
+            />
           </Panel>
         </PanelGroup>
 
-        {selected.length > 0 && (
+        {hasBatchSelection && (
           <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center">
-            <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-border/90 bg-popover/95 px-2.5 py-2 shadow-overlay">
+            <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-border/90 bg-popover px-2.5 py-2 shadow-overlay">
               <span className="px-2 text-xs font-medium text-muted-foreground">已选 {selected.length}</span>
               <Button variant="ghost" size="sm" onClick={bulkToDraft} disabled={busy}>
                 <ListPlus />

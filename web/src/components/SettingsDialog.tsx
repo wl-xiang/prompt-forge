@@ -95,6 +95,21 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
     }
   }
 
+  // 拖动时先只改本地预览，松手再落库，保证滑块和页面实时跟手。
+  const previewRadius = (value: number) => {
+    const current = useStore.getState().app
+    if (!current) return
+    const next = { ...current.settings, radius: Math.max(4, value) }
+    useStore.getState().setApp({ ...current, settings: next })
+    applyTheme(next)
+  }
+
+  const commitRadius = () => {
+    const radius = useStore.getState().app?.settings.radius
+    if (radius === undefined) return
+    void saveSettings({ radius: Math.max(4, radius) })
+  }
+
   if (!settings || !app) return null
 
   return (
@@ -162,19 +177,22 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
             <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <Label>圆角</Label>
-                <span className="text-2xs tabular-nums text-muted-foreground">{settings.radius}px</span>
+                <span className="text-2xs tabular-nums text-muted-foreground">{Math.max(4, settings.radius)}px</span>
               </div>
               <input
                 type="range"
-                min={0}
+                min={4}
                 max={24}
                 step={2}
-                value={settings.radius}
-                onChange={(e) => applyTheme({ ...settings, radius: Number(e.target.value) })}
-                onMouseUp={(e) => void saveSettings({ radius: Number((e.target as HTMLInputElement).value) })}
-                onTouchEnd={(e) => void saveSettings({ radius: Number((e.target as HTMLInputElement).value) })}
+                value={Math.max(4, settings.radius)}
+                onChange={(e) => previewRadius(Number(e.target.value))}
+                onPointerUp={() => commitRadius()}
+                onTouchEnd={() => commitRadius()}
+                onKeyUp={() => commitRadius()}
+                onBlur={() => commitRadius()}
                 className="pf-range"
               />
+              <p className="text-2xs text-muted-foreground">最小 4px，不支持改成直角。</p>
             </div>
           </section>
 

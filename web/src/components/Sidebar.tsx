@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ChevronDown,
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
+  Download,
   FolderPlus,
   MoreHorizontal,
   Plus,
@@ -23,10 +23,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { useUi } from '@/components/ui-context'
 
 const collapsedKey = 'promptforge.collapsed'
 
 export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
+  const ui = useUi()
   const app = useStore((s) => s.app)
   const thread = useStore((s) => s.thread)
   const openThread = useStore((s) => s.openThread)
@@ -46,6 +48,28 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
   const [confirm, setConfirm] = useState<{ title: string; description: string; run: () => Promise<void> } | null>(null)
   const [showArchived, setShowArchived] = useState(false)
   const newTitleRef = useRef<HTMLInputElement>(null)
+  const toggleTimer = useRef<number | undefined>(undefined)
+
+  useEffect(() => {
+    return () => {
+      if (toggleTimer.current) window.clearTimeout(toggleTimer.current)
+    }
+  }, [])
+
+  /**
+   * 整行点击折叠/展开，但要给双击留出时间：单击延迟执行，双击时取消。
+   */
+  const scheduleToggle = (workspaceId: string) => {
+    if (toggleTimer.current) {
+      window.clearTimeout(toggleTimer.current)
+      toggleTimer.current = undefined
+      return
+    }
+    toggleTimer.current = window.setTimeout(() => {
+      toggleTimer.current = undefined
+      setCollapsed((c) => ({ ...c, [workspaceId]: !c[workspaceId] }))
+    }, 200)
+  }
 
   useEffect(() => {
     localStorage.setItem(collapsedKey, JSON.stringify(collapsed))
@@ -172,30 +196,40 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
           const isCollapsed = collapsed[ws.id]
           return (
             <div key={ws.id} className="mb-1">
-              <div className="group mb-0.5 flex h-9 items-center gap-1 rounded-lg px-1 hover:bg-accent/60">
-                <button
-                  className="pf-icon-btn size-6 shrink-0"
-                  onClick={() => setCollapsed((c) => ({ ...c, [ws.id]: !c[ws.id] }))}
-                  aria-label={isCollapsed ? '展开' : '折叠'}
-                >
-                  {isCollapsed ? <ChevronRight className="size-4" /> : <ChevronDown className="size-4" />}
-                </button>
+              <div
+                className="group mb-0.5 flex h-9 cursor-pointer select-none items-center gap-1.5 rounded-lg pl-1.5 pr-1 transition-colors hover:bg-accent/60"
+                onClick={() => scheduleToggle(ws.id)}
+                title={isCollapsed ? '单击展开，双击名称重命名' : '单击折叠，双击名称重命名'}
+              >
+                {/* 只有折叠时才显示箭头，展开时留出等宽位置 */}
+                <span className="flex w-4 shrink-0 items-center justify-center text-muted-foreground/75">
+                  {isCollapsed ? <ChevronRight className="size-3.5" /> : null}
+                </span>
                 {editing?.kind === 'workspace' && editing.id === ws.id ? (
                   <input
                     autoFocus
                     value={editing.value}
                     onChange={(e) => setEditing({ ...editing, value: e.target.value })}
+                    onClick={(e) => e.stopPropagation()}
+                    onDoubleClick={(e) => e.stopPropagation()}
                     onBlur={commitRename}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') void commitRename()
                       if (e.key === 'Escape') setEditing(null)
                     }}
-                    className="h-5 min-w-0 flex-1 rounded border border-input bg-background px-1 text-xs"
+                    className="h-7 min-w-0 flex-1 rounded-md border border-primary/50 bg-card px-2 text-[12.5px] font-semibold shadow-xs outline-none transition-shadow focus:ring-[3px] focus:ring-primary/12"
                   />
                 ) : (
                   <span
                     className="min-w-0 flex-1 truncate text-[12.5px] font-semibold tracking-[-0.005em]"
-                    onDoubleClick={() => setEditing({ kind: 'workspace', id: ws.id, value: ws.name })}
+                    onDoubleClick={(e) => {
+                      e.stopPropagation()
+                      if (toggleTimer.current) {
+                        window.clearTimeout(toggleTimer.current)
+                        toggleTimer.current = undefined
+                      }
+                      setEditing({ kind: 'workspace', id: ws.id, value: ws.name })
+                    }}
                     title={ws.name}
                   >
                     {ws.name}
@@ -206,7 +240,11 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                 </span>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button className="pf-icon-btn size-6 opacity-0 group-hover:opacity-100" aria-label="Workspace 菜单">
+                    <button
+                      className="pf-icon-btn size-6 opacity-0 group-hover:opacity-100"
+                      onClick={(e) => e.stopPropagation()}
+                      aria-label="Workspace 菜单"
+                    >
                       <MoreHorizontal className="size-4" />
                     </button>
                   </DropdownMenuTrigger>
@@ -254,12 +292,13 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                             value={editing.value}
                             onChange={(e) => setEditing({ ...editing, value: e.target.value })}
                             onClick={(e) => e.stopPropagation()}
+                            onDoubleClick={(e) => e.stopPropagation()}
                             onBlur={commitRename}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter') void commitRename()
                               if (e.key === 'Escape') setEditing(null)
                             }}
-                            className="h-5 min-w-0 flex-1 rounded border border-input bg-background px-1 text-xs"
+                            className="h-7 min-w-0 flex-1 rounded-md border border-primary/50 bg-card px-2 text-[12.5px] font-medium shadow-xs outline-none transition-shadow focus:ring-[3px] focus:ring-primary/12"
                           />
                         ) : (
                           <span
@@ -300,6 +339,10 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                             >
                               {t.archived ? '取消归档' : '归档'}
                             </DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => ui.openExport(t.id)}>
+                              <Download />
+                              导出 Markdown
+                            </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem danger onSelect={() => removeThread(t)}>
                               删除
@@ -327,7 +370,7 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                             setNewTitle('')
                           }
                         }}
-                        className="h-6 w-full rounded border border-input bg-background px-1.5 text-xs"
+                        className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs shadow-xs outline-none transition-shadow placeholder:text-muted-foreground/70 focus:border-primary/50 focus:ring-[3px] focus:ring-primary/12"
                       />
                     </div>
                   ) : (

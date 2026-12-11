@@ -104,7 +104,7 @@ export function SectionBlock({
                 setTitle(section.title)
               }
             }}
-            className="pf-input h-6 flex-1 px-1.5 text-xs font-medium"
+            className="pf-input h-8 flex-1 px-2 text-[12.5px] font-medium"
           />
         ) : (
           <button

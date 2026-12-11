@@ -131,7 +131,7 @@ func DefaultSettings() Settings {
 		Radius:       10,
 		DraftLimit:   3,
 		SidebarWidth: 280,
-		SplitRatio:   0.46,
+		SplitRatio:   0.42,
 	}
 }
 

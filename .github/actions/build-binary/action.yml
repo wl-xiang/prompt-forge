@@ -1,5 +1,5 @@
 name: 编译单个平台二进制
-description: 交叉编译 promptforge（嵌入 web/dist），打包并上传为构建产物。不发布 Release。
+description: 交叉编译 promptforge（嵌入 web/dist），只上传对应平台的可执行文件。不发布 Release。
 
 inputs:
   target:
@@ -17,10 +17,6 @@ inputs:
   bin:
     description: 二进制文件名
     required: true
-  archive:
-    description: 压缩格式，zip 或 targz
-    required: false
-    default: targz
 
 runs:
   using: composite
@@ -29,12 +25,6 @@ runs:
       with:
         go-version: ${{ inputs.go }}
         cache: true
-
-    - name: 下载前端产物
-      uses: actions/download-artifact@v4
-      with:
-        name: web-dist
-        path: web/dist
 
     - name: 计算版本信息
       id: meta
@@ -60,23 +50,12 @@ runs:
           -X main.commit=${{ steps.meta.outputs.commit }} \
           -X main.builtAt=${{ steps.meta.outputs.built }}" \
           -o "dist/${{ inputs.bin }}" ./cmd/promptforge
-
-    - name: 打包
-      shell: bash
-      run: |
-        set -euo pipefail
-        cd dist
-        if [[ "${{ inputs.archive }}" == "zip" ]]; then
-          zip -q "promptforge-${{ inputs.target }}.zip" "${{ inputs.bin }}"
-        else
-          tar -czf "promptforge-${{ inputs.target }}.tar.gz" "${{ inputs.bin }}"
-        fi
-        ls -lh
+        ls -lh dist
 
     - name: 上传构建产物
       uses: actions/upload-artifact@v4
       with:
         name: promptforge-${{ inputs.target }}
-        # 裸二进制 + 压缩包一起上传，方便直接下载可执行文件
-        path: dist/*
+        # 只上传可执行文件本身，不再打压缩包
+        path: dist/${{ inputs.bin }}
         retention-days: 30

@@ -10,6 +10,7 @@ web/*.tsbuildinfo
 
 # 本地数据与备份
 /data/
+/export/
 .prompt-forge/
 prompt-forge-data/
 .tmp-smoke/
