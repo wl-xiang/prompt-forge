@@ -48,27 +48,35 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
   const [confirm, setConfirm] = useState<{ title: string; description: string; run: () => Promise<void> } | null>(null)
   const [showArchived, setShowArchived] = useState(false)
   const newTitleRef = useRef<HTMLInputElement>(null)
-  const toggleTimer = useRef<number | undefined>(undefined)
+  const pendingToggle = useRef<{ id: string; timer: number } | null>(null)
 
   useEffect(() => {
     return () => {
-      if (toggleTimer.current) window.clearTimeout(toggleTimer.current)
+      if (pendingToggle.current) window.clearTimeout(pendingToggle.current.timer)
     }
   }, [])
 
   /**
    * 整行点击折叠/展开，但要给双击留出时间：单击延迟执行，双击时取消。
+   * 延迟期间点了别的 Workspace，就先把上一个立刻执行，避免点击被吞掉。
    */
   const scheduleToggle = (workspaceId: string) => {
-    if (toggleTimer.current) {
-      window.clearTimeout(toggleTimer.current)
-      toggleTimer.current = undefined
+    const pending = pendingToggle.current
+    if (pending && pending.id === workspaceId) {
+      window.clearTimeout(pending.timer)
+      pendingToggle.current = null
       return
     }
-    toggleTimer.current = window.setTimeout(() => {
-      toggleTimer.current = undefined
+    if (pending) {
+      window.clearTimeout(pending.timer)
+      pendingToggle.current = null
+      setCollapsed((c) => ({ ...c, [pending.id]: !c[pending.id] }))
+    }
+    const timer = window.setTimeout(() => {
+      pendingToggle.current = null
       setCollapsed((c) => ({ ...c, [workspaceId]: !c[workspaceId] }))
     }, 200)
+    pendingToggle.current = { id: workspaceId, timer }
   }
 
   useEffect(() => {
@@ -224,9 +232,9 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                     className="min-w-0 flex-1 truncate text-[12.5px] font-semibold tracking-[-0.005em]"
                     onDoubleClick={(e) => {
                       e.stopPropagation()
-                      if (toggleTimer.current) {
-                        window.clearTimeout(toggleTimer.current)
-                        toggleTimer.current = undefined
+                      if (pendingToggle.current) {
+                        window.clearTimeout(pendingToggle.current.timer)
+                        pendingToggle.current = null
                       }
                       setEditing({ kind: 'workspace', id: ws.id, value: ws.name })
                     }}

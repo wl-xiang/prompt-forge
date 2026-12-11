@@ -97,6 +97,8 @@ export default function App() {
         void (async () => {
           if (threadId && useStore.getState().thread?.thread.id !== threadId) {
             await useStore.getState().openThread(threadId)
+            // 打开失败时 openThread 已经提示过，别把上一个 Thread 的导出框弹出来。
+            if (useStore.getState().thread?.thread.id !== threadId) return
           }
           setExportOpen(true)
         })()

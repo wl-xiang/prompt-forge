@@ -50,9 +50,15 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
   const [busy, setBusy] = useState(false)
   const inboxPanel = useRef<ImperativePanelHandle>(null)
   const splitTimer = useRef<number | undefined>(undefined)
+  const firstSplit = useRef(true)
 
   // 设置页拖动“待编排区宽度”时，让分栏实时跟着变。
+  // 首次渲染面板本来就按 splitRatio 初始化，跳过一帧，避免无意义的保存。
   useEffect(() => {
+    if (firstSplit.current) {
+      firstSplit.current = false
+      return
+    }
     inboxPanel.current?.resize(splitRatio * 100)
   }, [splitRatio])
 
@@ -65,8 +71,10 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
   // 直接拖动中间分隔条时，记住新的比例。
   const rememberSplit = (sizes: number[]) => {
     if (sizes.length < 2) return
-    if (splitTimer.current) window.clearTimeout(splitTimer.current)
     const ratio = sizes[1] / 100
+    // 和已保存的比例一致就不用再写一遍（挂载和程序设置联动都会触发 onLayout）。
+    if (Math.abs(ratio - (useStore.getState().app?.settings.splitRatio ?? ratio)) < 0.005) return
+    if (splitTimer.current) window.clearTimeout(splitTimer.current)
     splitTimer.current = window.setTimeout(() => {
       void saveSettings({ splitRatio: Math.min(0.45, Math.max(0.15, ratio)) })
     }, 400)
@@ -98,15 +106,17 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     select(id, mode, all)
   }
 
-  const saveLayout = async (base: ThreadDetail, mutate: (layout: BoardLayout) => void) => {
+  const saveLayout = async (base: ThreadDetail, mutate: (layout: BoardLayout) => void): Promise<boolean> => {
     const layout = layoutFromThread(base)
     mutate(layout)
     setBusy(true)
     try {
       const res = await api.layout(base.thread.id, toPayload(layout))
       applyThread(res.thread)
+      return true
     } catch (err) {
       notify((err as Error).message, 'error')
+      return false
     } finally {
       setBusy(false)
     }
@@ -202,18 +212,20 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
   const quickAdd = async (itemId: string) => {
     const draftInfo = await ensureDraft()
     if (!draftInfo) return
-    await saveLayout(draftInfo.base, (layout) =>
+    const ok = await saveLayout(draftInfo.base, (layout) =>
       moveItem(layout, itemId, { kind: 'ungrouped', draftId: draftInfo.draft.id }, Number.MAX_SAFE_INTEGER),
     )
-    notify(`已加入草稿「${draftInfo.draft.title}」`, 'success')
+    if (ok) notify(`已加入草稿「${draftInfo.draft.title}」`, 'success')
   }
 
   const bulkStatus = async (progress: Progress) => {
-    if (selected.length === 0) return
+    // 只有批次里的条目有状态；待编排区的条目即使被一起勾上也不提交。
+    const ids = selected.filter((id) => batchItemIds.has(id))
+    if (ids.length === 0) return
     try {
-      const res = await api.bulkStatus({ ids: selected, progress })
+      const res = await api.bulkStatus({ ids, progress })
       applyThread(res.thread)
-      notify(`已把 ${selected.length} 条标记为${progressLabel(progress)}`, 'success')
+      notify(`已把 ${ids.length} 条标记为${progressLabel(progress)}`, 'success')
     } catch (err) {
       notify((err as Error).message, 'error')
     }
@@ -244,9 +256,10 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     const draftInfo = await ensureDraft()
     if (!draftInfo) return
     const ids = [...selected]
-    await saveLayout(draftInfo.base, (layout) => {
+    const ok = await saveLayout(draftInfo.base, (layout) => {
       for (const id of ids) moveItem(layout, id, { kind: 'ungrouped', draftId: draftInfo.draft.id }, Number.MAX_SAFE_INTEGER)
     })
+    if (!ok) return
     clearSelection()
     notify(`已把 ${ids.length} 条加入草稿「${draftInfo.draft.title}」`, 'success')
   }
@@ -260,9 +273,10 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
       notify('该批次已不存在，请重新选择', 'error')
       return
     }
-    await saveLayout(current, (layout) => {
+    const ok = await saveLayout(current, (layout) => {
       for (const id of ids) moveItem(layout, id, { kind: 'ungrouped', draftId: target.id }, Number.MAX_SAFE_INTEGER)
     })
+    if (!ok) return
     clearSelection()
     notify(`已把 ${ids.length} 条加入草稿「${target.title}」`, 'success')
   }
@@ -274,9 +288,10 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     }
     const draftInfo = await ensureDraft()
     if (!draftInfo) return
-    await saveLayout(draftInfo.base, (layout) => {
+    const ok = await saveLayout(draftInfo.base, (layout) => {
       for (const id of ids) moveItem(layout, id, { kind: 'ungrouped', draftId: draftInfo.draft.id }, Number.MAX_SAFE_INTEGER)
     })
+    if (!ok) return
     clearSelection()
     notify(`已新建草稿「${draftInfo.draft.title}」并加入 ${ids.length} 条`, 'success')
   }
@@ -291,9 +306,10 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
       const section = res.thread.batches.find((b) => b.id === draftInfo.draft.id)?.sections.find((s) => !before.has(s.id))
       if (!section) throw new Error('创建分区失败')
       const ids = [...selected]
-      await saveLayout(res.thread, (layout) => {
+      const ok = await saveLayout(res.thread, (layout) => {
         for (const id of ids) moveItem(layout, id, { kind: 'section', sectionId: section.id, draftId: draftInfo.draft.id }, Number.MAX_SAFE_INTEGER)
       })
+      if (!ok) return
       clearSelection()
     } catch (err) {
       notify((err as Error).message, 'error')

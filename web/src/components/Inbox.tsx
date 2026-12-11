@@ -40,7 +40,6 @@ export function Inbox({
   const filter = useStore((s) => s.filter)
   const notify = useStore((s) => s.notify)
   const setSelected = useStore((s) => s.setSelected)
-  const clearSelection = useStore((s) => s.clearSelection)
   const [draft, setDraft] = useState('')
   const [saving, setSaving] = useState(false)
   const [targetId, setTargetId] = useState<string | null>(null)
@@ -52,6 +51,8 @@ export function Inbox({
   const items = keyword ? thread.inbox.filter((i) => i.body.toLowerCase().includes(keyword)) : thread.inbox
   const visibleIds = items.map((i) => i.id)
   const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.includes(id))
+  // 选中状态是全局的，批次里的条目也会被勾上；这里的工具条只处理待编排区自己的条目。
+  const selectedInbox = selected.filter((id) => numbers.has(id))
   const target = drafts.find((d) => d.id === targetId) ?? null
 
   useEffect(() => {
@@ -71,12 +72,17 @@ export function Inbox({
   }
 
   const toggleAll = () => {
-    if (allSelected) clearSelection()
-    else setSelected(visibleIds)
+    if (allSelected) {
+      // 只取消待编排区的这些条目，别把批次里勾选的条目一起清掉。
+      const hidden = new Set(visibleIds)
+      setSelected(selected.filter((id) => !hidden.has(id)))
+    } else {
+      setSelected([...new Set([...selected, ...visibleIds])])
+    }
   }
 
   const addSelected = async () => {
-    const picked = [...selected]
+    const picked = [...selectedInbox]
     if (picked.length === 0) {
       notify('请先勾选要加入的条目', 'info')
       return
@@ -110,9 +116,9 @@ export function Inbox({
         </div>
       </header>
 
-      {selected.length > 0 && (
+      {selectedInbox.length > 0 && (
         <div className="flex items-center gap-2 border-b border-border/70 bg-primary-muted/40 px-3 py-2">
-          <span className="shrink-0 text-[11.5px] font-medium tabular-nums text-primary-soft">已选 {selected.length}</span>
+          <span className="shrink-0 text-[11.5px] font-medium tabular-nums text-primary-soft">已选 {selectedInbox.length}</span>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-border/80 bg-card px-2 text-left text-[12px] shadow-xs transition-colors hover:border-input">
@@ -140,7 +146,7 @@ export function Inbox({
                 ))
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => void onAddToNewBatch([...selected])}>
+              <DropdownMenuItem onSelect={() => void onAddToNewBatch([...selectedInbox])}>
                 <Plus />
                 新建草稿批次并加入
               </DropdownMenuItem>
