@@ -3,6 +3,8 @@ package store
 import (
 	"database/sql"
 	"fmt"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -10,9 +12,63 @@ import (
 // trashRetentionDays is how long deleted threads stay in the trash.
 const trashRetentionDays = 30
 
-// DefaultBatchTitle builds the title suggested for a new draft batch.
+// DefaultBatchTitle builds the timestamp-style title for a new draft batch.
 func DefaultBatchTitle() string {
 	return "batch_" + time.Now().Format("01-02_15:04")
+}
+
+// queryer covers both *sql.DB and *sql.Tx.
+type queryer interface {
+	Query(query string, args ...any) (*sql.Rows, error)
+}
+
+var batchNumRe = regexp.MustCompile(`^batch_(\d+)$`)
+
+// nameFormatTx 在已打开的事务内读取命名格式。事务里不能用 s.db 另开连接查询
+//（SQLite 单写锁会让新查询永远等待），必须复用 tx。
+func nameFormatTx(tx *sql.Tx) string {
+	rows, err := tx.Query("SELECT value FROM settings WHERE key='nameFormat'")
+	if err != nil {
+		return DefaultSettings().NameFormat
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var v string
+		if err := rows.Scan(&v); err == nil && (v == "increment" || v == "timestamp") {
+			return v
+		}
+	}
+	return DefaultSettings().NameFormat
+}
+
+// batchTitle computes the auto title for a new batch in the given thread,
+// following the configured naming format（nameFormat）：
+// increment 取线程内 batch_N 的最大序号 +1（重名自然自增），timestamp 沿用 batch_12-13_14:30。
+func batchTitle(q queryer, threadID, format string) (string, error) {
+	if format != "increment" {
+		return DefaultBatchTitle(), nil
+	}
+	rows, err := q.Query("SELECT title FROM batches WHERE thread_id=?", threadID)
+	if err != nil {
+		return "", err
+	}
+	defer rows.Close()
+	max := 0
+	for rows.Next() {
+		var title string
+		if err := rows.Scan(&title); err != nil {
+			return "", err
+		}
+		if m := batchNumRe.FindStringSubmatch(title); m != nil {
+			if n, err := strconv.Atoi(m[1]); err == nil && n > max {
+				max = n
+			}
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("batch_%d", max+1), nil
 }
 
 func daysLeft(deletedAt string, retention int) int {
@@ -193,7 +249,13 @@ func (s *Store) CreateBatch(threadID, title string) (Batch, error) {
 		return Batch{}, fmt.Errorf("%w: 草稿批次已达上限（%d），请先发送或删除一个草稿", ErrConflict, s.DraftLimit())
 	}
 	if strings.TrimSpace(title) == "" {
-		title = DefaultBatchTitle()
+		settings, err := s.GetSettings()
+		if err != nil {
+			return Batch{}, err
+		}
+		if title, err = batchTitle(s.db, threadID, settings.NameFormat); err != nil {
+			return Batch{}, err
+		}
 	}
 	var maxOrder sql.NullInt64
 	if err := s.db.QueryRow("SELECT MAX(sort_order) FROM batches WHERE thread_id=?", threadID).Scan(&maxOrder); err != nil {
@@ -293,7 +355,7 @@ func (s *Store) SendBatch(id string) (Batch, *Batch, error) {
 	}
 	var created *Batch
 	if drafts < s.DraftLimit() {
-		nb, err := s.CreateBatch(b.ThreadID, DefaultBatchTitle())
+		nb, err := s.CreateBatch(b.ThreadID, "")
 		if err != nil {
 			return b, nil, err
 		}
@@ -766,12 +828,17 @@ func moveItem(tx *sql.Tx, threadID, itemID, batchID, sectionID string, order int
 	return nil
 }
 
-// SearchItems looks for a keyword inside item bodies.
-func (s *Store) SearchItems(query, threadID, workspaceID string) ([]Item, error) {
+// SearchItems looks for a keyword inside item bodies and returns each hit with
+// its workspace / thread / batch context so the UI can navigate to it.
+func (s *Store) SearchItems(query, threadID, workspaceID string) ([]SearchHit, error) {
 	like := "%" + strings.ReplaceAll(strings.ReplaceAll(query, "%", "\\%"), "_", "\\_") + "%"
 	q := `SELECT i.id, i.thread_id, i.batch_id, i.section_id, i.sort_order, i.body, i.progress,
-		i.origin_item_id, i.origin_batch_id, i.origin_index, i.pull_reason, i.created_at, i.updated_at
-		FROM items i JOIN threads t ON i.thread_id=t.id
+		i.origin_item_id, i.origin_batch_id, i.origin_index, i.pull_reason, i.created_at, i.updated_at,
+		t.title, t.workspace_id, w.name, COALESCE(b.title,''), COALESCE(b.status,'')
+		FROM items i
+		JOIN threads t ON i.thread_id=t.id
+		JOIN workspaces w ON t.workspace_id=w.id
+		LEFT JOIN batches b ON i.batch_id=b.id
 		WHERE i.body LIKE ? ESCAPE '\' AND (t.deleted_at IS NULL OR t.deleted_at='')`
 	args := []interface{}{like}
 	if threadID != "" {
@@ -781,19 +848,25 @@ func (s *Store) SearchItems(query, threadID, workspaceID string) ([]Item, error)
 		q += " AND t.workspace_id=?"
 		args = append(args, workspaceID)
 	}
-	q += " ORDER BY i.thread_id, i.sort_order LIMIT 200"
+	q += " ORDER BY t.updated_at DESC, b.sort_order, i.sort_order LIMIT 100"
 	rows, err := s.db.Query(q, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	out := []Item{}
+	out := []SearchHit{}
 	for rows.Next() {
-		it, err := scanItem(rows)
+		var hit SearchHit
+		var batchID, sectionID sql.NullString
+		err := rows.Scan(&hit.ID, &hit.ThreadID, &batchID, &sectionID, &hit.SortOrder, &hit.Body, &hit.Progress,
+			&hit.OriginItemID, &hit.OriginBatchID, &hit.OriginIndex, &hit.PullReason, &hit.CreatedAt, &hit.UpdatedAt,
+			&hit.ThreadTitle, &hit.WorkspaceID, &hit.WorkspaceName, &hit.BatchTitle, &hit.BatchStatus)
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, it)
+		hit.BatchID = batchID.String
+		hit.SectionID = sectionID.String
+		out = append(out, hit)
 	}
 	return out, rows.Err()
 }

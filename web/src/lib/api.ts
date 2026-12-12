@@ -144,6 +144,7 @@ export const api = {
     post<PromptInfo>(`/api/batches/${batchId}/optimize`, { modes, itemIds }),
   optimizeSelection: (threadId: string, itemIds: string[], modes: string[]) =>
     post<PromptInfo>('/api/optimize', { threadId, itemIds, modes }),
+  optimizeText: (text: string, modes: string[]) => post<PromptInfo>('/api/optimize/text', { text, modes }),
   diffBatch: (batchId: string, text: string) => post<DiffResult>(`/api/batches/${batchId}/optimize/diff`, { text }),
 
   trash: () => get<{ items: TrashEntry[] }>('/api/trash'),
@@ -160,7 +161,7 @@ export const api = {
     const sp = new URLSearchParams({ q })
     if (params?.threadId) sp.set('threadId', params.threadId)
     if (params?.workspaceId) sp.set('workspaceId', params.workspaceId)
-    return get<{ items: import('@/types').Item[] }>(`/api/search?${sp.toString()}`)
+    return get<{ items: import('@/types').SearchHit[] }>(`/api/search?${sp.toString()}`)
   },
 }
 

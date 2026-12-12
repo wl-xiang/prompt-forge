@@ -83,11 +83,285 @@ function resolveDark(mode: ThemeMode): boolean {
   return window.matchMedia('(prefers-color-scheme: dark)').matches
 }
 
-export function applyTheme(settings: Pick<Settings, 'themeMode' | 'themeColor' | 'radius'>): void {
+/**
+ * 配色方案：覆盖 :root 的基础调色板变量（值均为 "H S% L%"）。
+ * 浅色向方案只带 light，深色向方案只带 dark；当前模式缺省时回退内置浅/深色令牌。
+ */
+type SchemeVars = Partial<
+  Record<
+    | 'background' | 'shell' | 'foreground' | 'card' | 'card-foreground'
+    | 'popover' | 'popover-foreground' | 'primary' | 'primary-hover'
+    | 'primary-foreground' | 'primary-muted' | 'primary-soft'
+    | 'secondary' | 'secondary-foreground' | 'muted' | 'muted-foreground'
+    | 'accent' | 'accent-foreground' | 'destructive' | 'destructive-foreground'
+    | 'success' | 'success-foreground' | 'warning'
+    | 'border' | 'input' | 'ring' | 'shadow-color',
+    string
+  >
+>
+
+interface ColorScheme {
+  light?: SchemeVars
+  dark?: SchemeVars
+}
+
+/** Atom One Dark（深色） */
+const oneDarkDark: SchemeVars = {
+  background: '220 13% 18%',
+  shell: '220 16% 14%',
+  foreground: '220 9% 71%',
+  card: '220 13% 15%',
+  'card-foreground': '220 9% 71%',
+  popover: '221 14% 13%',
+  'popover-foreground': '220 9% 71%',
+  primary: '211 79% 66%',
+  'primary-hover': '211 84% 72%',
+  'primary-foreground': '220 13% 15%',
+  'primary-muted': '211 40% 22%',
+  'primary-soft': '211 84% 74%',
+  secondary: '219 13% 23%',
+  'secondary-foreground': '220 9% 71%',
+  muted: '218 14% 20%',
+  'muted-foreground': '219 9% 56%',
+  accent: '220 12% 26%',
+  'accent-foreground': '220 12% 84%',
+  destructive: '355 62% 65%',
+  'destructive-foreground': '220 13% 15%',
+  success: '96 41% 62%',
+  'success-foreground': '220 13% 15%',
+  warning: '40 65% 69%',
+  border: '218 14% 28%',
+  input: '217 12% 30%',
+  ring: '211 79% 66%',
+  'shadow-color': '220 30% 3%',
+}
+
+/** GitHub Dark（深色） */
+const githubDarkDark: SchemeVars = {
+  background: '216 28% 7%',
+  shell: '216 60% 3%',
+  foreground: '212 18% 92%',
+  card: '215 21% 11%',
+  'card-foreground': '212 18% 92%',
+  popover: '213 15% 13%',
+  'popover-foreground': '212 18% 92%',
+  primary: '212 92% 58%',
+  'primary-hover': '212 95% 66%',
+  'primary-foreground': '216 28% 7%',
+  'primary-muted': '212 56% 21%',
+  'primary-soft': '211 100% 74%',
+  secondary: '214 12% 17%',
+  'secondary-foreground': '212 18% 92%',
+  muted: '216 13% 15%',
+  'muted-foreground': '215 10% 58%',
+  accent: '215 11% 19%',
+  'accent-foreground': '212 18% 92%',
+  destructive: '0 90% 63%',
+  'destructive-foreground': '216 28% 7%',
+  success: '134 42% 48%',
+  'success-foreground': '216 28% 7%',
+  warning: '41 70% 48%',
+  border: '214 12% 22%',
+  input: '214 12% 26%',
+  ring: '212 92% 58%',
+  'shadow-color': '216 60% 2%',
+}
+
+/** GitHub Light（浅色；深色模式复用 GitHub Dark） */
+const githubLightLight: SchemeVars = {
+  background: '0 0% 100%',
+  shell: '216 20% 95%',
+  foreground: '215 14% 14%',
+  card: '0 0% 100%',
+  'card-foreground': '215 14% 14%',
+  popover: '0 0% 100%',
+  'popover-foreground': '215 14% 14%',
+  primary: '212 92% 45%',
+  'primary-hover': '212 92% 38%',
+  'primary-foreground': '0 0% 100%',
+  'primary-muted': '204 100% 94%',
+  'primary-soft': '212 96% 35%',
+  secondary: '216 16% 93%',
+  'secondary-foreground': '215 14% 20%',
+  muted: '216 20% 96%',
+  'muted-foreground': '212 10% 38%',
+  accent: '216 20% 95%',
+  'accent-foreground': '215 14% 18%',
+  destructive: '353 86% 47%',
+  'destructive-foreground': '0 0% 100%',
+  success: '145 65% 30%',
+  'success-foreground': '0 0% 100%',
+  warning: '44 100% 30%',
+  border: '210 16% 85%',
+  input: '210 16% 80%',
+  ring: '212 92% 45%',
+  'shadow-color': '215 25% 27%',
+}
+
+/** Nord（深色 + Polar Night） */
+const nordDark: SchemeVars = {
+  background: '220 16% 22%',
+  shell: '220 17% 15%',
+  foreground: '220 26% 94%',
+  card: '220 16% 28%',
+  'card-foreground': '220 26% 94%',
+  popover: '219 16% 32%',
+  'popover-foreground': '220 26% 94%',
+  primary: '193 43% 67%',
+  'primary-hover': '193 43% 74%',
+  'primary-foreground': '220 16% 22%',
+  'primary-muted': '200 24% 30%',
+  'primary-soft': '193 43% 76%',
+  secondary: '219 16% 32%',
+  'secondary-foreground': '220 26% 94%',
+  muted: '220 16% 28%',
+  'muted-foreground': '218 14% 68%',
+  accent: '219 16% 32%',
+  'accent-foreground': '220 26% 94%',
+  destructive: '355 37% 57%',
+  'destructive-foreground': '220 16% 22%',
+  success: '83 29% 65%',
+  'success-foreground': '220 16% 22%',
+  warning: '41 74% 73%',
+  border: '220 16% 36%',
+  input: '219 16% 40%',
+  ring: '193 43% 67%',
+  'shadow-color': '220 30% 5%',
+}
+
+/** Nord Light（Snow Storm） */
+const nordLightLight: SchemeVars = {
+  background: '220 26% 94%',
+  shell: '220 16% 89%',
+  foreground: '220 16% 22%',
+  card: '0 0% 100%',
+  'card-foreground': '220 16% 22%',
+  popover: '0 0% 100%',
+  'popover-foreground': '220 16% 22%',
+  primary: '213 32% 52%',
+  'primary-hover': '213 32% 45%',
+  'primary-foreground': '0 0% 100%',
+  'primary-muted': '205 30% 90%',
+  'primary-soft': '213 40% 40%',
+  secondary: '213 16% 92%',
+  'secondary-foreground': '220 16% 24%',
+  muted: '220 20% 91%',
+  'muted-foreground': '219 12% 40%',
+  accent: '220 20% 91%',
+  'accent-foreground': '220 16% 24%',
+  destructive: '355 45% 48%',
+  'destructive-foreground': '0 0% 100%',
+  success: '96 35% 38%',
+  'success-foreground': '0 0% 100%',
+  warning: '41 74% 40%',
+  border: '213 20% 83%',
+  input: '213 18% 76%',
+  ring: '213 32% 52%',
+  'shadow-color': '215 25% 27%',
+}
+
+/** VS Code Dark+（编辑器 #1E1E1E / 侧栏 #252526 / 状态栏蓝 #007ACC） */
+const vscodeDark: SchemeVars = {
+  background: '0 0% 12%',
+  shell: '0 0% 9%',
+  foreground: '0 0% 83%',
+  card: '240 3% 15%',
+  'card-foreground': '0 0% 83%',
+  popover: '240 3% 13%',
+  'popover-foreground': '0 0% 83%',
+  primary: '204 100% 40%',
+  'primary-hover': '204 100% 47%',
+  'primary-foreground': '0 0% 100%',
+  'primary-muted': '210 52% 31%',
+  'primary-soft': '204 100% 65%',
+  secondary: '0 0% 20%',
+  'secondary-foreground': '0 0% 83%',
+  muted: '0 0% 15%',
+  'muted-foreground': '0 0% 63%',
+  accent: '0 0% 20%',
+  'accent-foreground': '0 0% 90%',
+  destructive: '0 85% 62%',
+  'destructive-foreground': '0 0% 12%',
+  success: '125 45% 67%',
+  'success-foreground': '0 0% 12%',
+  warning: '49 100% 40%',
+  border: '0 0% 22%',
+  input: '0 0% 26%',
+  ring: '204 100% 46%',
+  'shadow-color': '0 0% 0%',
+}
+
+/** VS Code Light+（编辑器 #FFFFFF / 侧栏 #F3F3F3 / 文本 #333333 / 蓝 #007ACC） */
+const vscodeLight: SchemeVars = {
+  background: '0 0% 100%',
+  shell: '0 0% 95%',
+  foreground: '0 0% 20%',
+  card: '0 0% 100%',
+  'card-foreground': '0 0% 20%',
+  popover: '0 0% 100%',
+  'popover-foreground': '0 0% 20%',
+  primary: '204 100% 40%',
+  'primary-hover': '204 100% 33%',
+  'primary-foreground': '0 0% 100%',
+  'primary-muted': '205 100% 91%',
+  'primary-soft': '204 100% 30%',
+  secondary: '0 0% 93%',
+  'secondary-foreground': '0 0% 20%',
+  muted: '0 0% 95%',
+  'muted-foreground': '0 0% 38%',
+  accent: '0 0% 93%',
+  'accent-foreground': '0 0% 15%',
+  destructive: '2 100% 45%',
+  'destructive-foreground': '0 0% 100%',
+  success: '117 45% 37%',
+  'success-foreground': '0 0% 100%',
+  warning: '45 97% 38%',
+  border: '0 0% 87%',
+  input: '0 0% 80%',
+  ring: '204 100% 40%',
+  'shadow-color': '220 25% 40%',
+}
+
+const colorSchemePalettes: Record<string, ColorScheme> = {
+  'one-dark': { dark: oneDarkDark },
+  github: { light: githubLightLight, dark: githubDarkDark },
+  nord: { light: nordLightLight, dark: nordDark },
+  vscode: { light: vscodeLight, dark: vscodeDark },
+}
+
+export const schemePresets = [
+  { value: 'default', label: '默认（跟随主题色）' },
+  { value: 'one-dark', label: 'One Dark' },
+  { value: 'github', label: 'GitHub' },
+  { value: 'nord', label: 'Nord' },
+  { value: 'vscode', label: 'VS Code' },
+]
+
+/** 所有可能被方案覆盖的变量，切换方案前要先清掉上一套的内联值。 */
+const schemeVarKeys = Array.from(
+  new Set(
+    Object.values(colorSchemePalettes).flatMap((s) => [
+      ...Object.keys(s.light ?? {}),
+      ...Object.keys(s.dark ?? {}),
+    ]),
+  ),
+)
+
+export function applyTheme(
+  settings: Pick<Settings, 'themeMode' | 'themeColor' | 'radius' | 'colorScheme' | 'uiScale'>,
+): void {
   const root = document.documentElement
   const dark = resolveDark(settings.themeMode)
   root.classList.toggle('dark', dark)
   root.style.colorScheme = dark ? 'dark' : 'light'
+
+  // 配色方案：先清空上一套覆盖，再按当前深/浅模式套用；当前模式没有定义时回退内置令牌。
+  schemeVarKeys.forEach((k) => root.style.removeProperty(`--${k}`))
+  const scheme = colorSchemePalettes[settings.colorScheme || 'default']
+  const palette = scheme ? (dark ? scheme.dark : scheme.light) : undefined
+  if (palette) {
+    Object.entries(palette).forEach(([k, v]) => root.style.setProperty(`--${k}`, v as string))
+  }
 
   // 最小 4px：不支持把界面调成直角
   const r = Math.max(4, settings.radius)
@@ -101,25 +375,47 @@ export function applyTheme(settings: Pick<Settings, 'themeMode' | 'themeColor' |
   root.style.setProperty('--radius-sm', px(sm))
   root.style.setProperty('--radius-xl', px(xl))
   root.style.setProperty('--radius-2xl', px(xl2))
-  root.style.setProperty('--radius-item', px(r))
 
-  // Menu surface: 1px border + 6px padding = 7px. Caps are half the item height.
-  root.style.setProperty('--radius-menu-item', px(cap(nestedRadius(xl, 7, r), 36)))
-  root.style.setProperty('--radius-menu-item-compact', px(cap(nestedRadius(xl, 7, md), 32)))
-  // Section / ungrouped well: 1px border + 12px padding = 13px.
-  root.style.setProperty('--radius-section-item', px(nestedRadius(xl, 13, r)))
-  // Quick composer: 1px border + 6px padding = 7px.
-  root.style.setProperty('--radius-composer-input', px(nestedRadius(xl, 7, r)))
-  root.style.setProperty('--radius-composer-action', px(cap(nestedRadius(xl, 7, r), 32)))
-  // Import preview rows: 1px border + 12px padding = 13px; B = md.
-  root.style.setProperty('--radius-inset-row', px(cap(nestedRadius(lg, 13, md), 26)))
-  // Diff viewport: 1px border + 8px padding = 9px; B = md.
-  root.style.setProperty('--radius-diff-entry', px(nestedRadius(lg, 9, md)))
-  // Thread row action: 6px inset; the selected row adds a 1px inset ring.
-  root.style.setProperty('--radius-row-menu', px(cap(nestedRadius(lg, 6, r), 24)))
-  root.style.setProperty('--radius-row-menu-active', px(cap(nestedRadius(lg, 7, r), 24)))
-  // Dialog close: 1px border + 16px top/right offset = 17px; 32px button.
+  // 全局唯一嵌套间距 x：island 之间的边距与所有嵌套圆角的 d（描边只计一次）共用它。
+  // x=6 时 d 全部落在 d ≤ 0.5R 档，父子两道弧共用圆心（r = R - d）。
+  const x = 6
+  root.style.setProperty('--pf-gap', px(x))
+
+  // Menu surface: 1px border + 5px padding = x. Caps are half the item height.
+  root.style.setProperty('--radius-menu-item', px(cap(nestedRadius(xl, x, r), 36)))
+  root.style.setProperty('--radius-menu-item-compact', px(cap(nestedRadius(xl, x, md), 32)))
+  // Cards & items directly inside an island (section / ungrouped well / composer /
+  // inbox item / sidebar row): island R = xl2, d = 1px border + 5px inset = x.
+  const paneCard = nestedRadius(xl2, x, r)
+  root.style.setProperty('--radius-pane-card', px(paneCard))
+  root.style.setProperty('--radius-composer', px(paneCard))
+  root.style.setProperty('--radius-item', px(paneCard))
+  // Items & inputs nested in a pane card: R = paneCard, d = 1px border + 5px = x.
+  const itemNested = nestedRadius(paneCard, x, r)
+  root.style.setProperty('--radius-item-nested', px(itemNested))
+  root.style.setProperty('--radius-composer-input', px(itemNested))
+  // Import preview rows: 1px border + 5px padding = x; B = md.
+  root.style.setProperty('--radius-inset-row', px(nestedRadius(lg, x, md)))
+  // Diff viewport entries: 1px border + 5px padding = x; B = md.
+  root.style.setProperty('--radius-diff-entry', px(nestedRadius(lg, x, md)))
+  // Thread row action: 6px inset; the active row's 1px inset ring is the row edge
+  // itself (stroke counts once), so both share d = x against the row arc R = paneCard.
+  root.style.setProperty('--radius-row-menu', px(cap(nestedRadius(paneCard, x, r), 24)))
+  root.style.setProperty('--radius-row-menu-active', px(cap(nestedRadius(paneCard, x, r), 24)))
+  // Dialog close: non-equal corner (top-right only, 1px border + 16px offset = 17)
+  // keeps its own shape constraint and does not join the x unification.
   root.style.setProperty('--radius-dialog-close', px(cap(nestedRadius(xl2, 17, r), 32)))
+
+  // 界面字体缩放：档位与后端 validUiScales 一致（90/100/110/125），默认档清掉内联值。
+  const validScales = [90, 100, 110, 125]
+  if (validScales.includes(settings.uiScale) && settings.uiScale !== 100) {
+    root.style.zoom = String(settings.uiScale / 100)
+  } else {
+    root.style.removeProperty('zoom')
+  }
+
+  // 方案自带主色时由方案接管 primary 系列；「默认」方案（或当前模式缺省）才按主题色推导。
+  if (palette?.primary) return
 
   const hsl = settings.themeColor ? hexToHsl(settings.themeColor) : null
   const vars = ['--primary', '--primary-hover', '--primary-foreground', '--primary-muted', '--primary-soft', '--ring']

@@ -3,7 +3,6 @@ import {
   Archive,
   ArchiveRestore,
   ChevronDown,
-  ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
   Download,
@@ -16,10 +15,11 @@ import {
   Trash2,
 } from 'lucide-react'
 import { api } from '@/lib/api'
+import { generatedThreadTitle } from '@/lib/naming'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useStore } from '@/store'
 import type { ThreadSummary } from '@/types'
-import { Button } from '@/components/ui/button'
 import { Tooltip } from '@/components/ui/checkbox'
 import {
   DropdownMenu,
@@ -33,13 +33,16 @@ import { useUi } from '@/components/ui-context'
 
 const collapsedKey = 'promptforge.collapsed'
 
-export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
+export function Sidebar() {
   const ui = useUi()
+  const tr = useT()
   const app = useStore((s) => s.app)
   const thread = useStore((s) => s.thread)
   const openThread = useStore((s) => s.openThread)
   const refreshState = useStore((s) => s.refreshState)
   const notify = useStore((s) => s.notify)
+  const autoName = useStore((s) => s.app?.settings.autoNameThread ?? true)
+  const nameFormat = useStore((s) => s.app?.settings.nameFormat ?? 'increment')
 
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
     try {
@@ -118,8 +121,8 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
     }
   }
 
-  const addThread = async (workspaceId: string) => {
-    const title = newTitle.trim() || 'Untitled Thread'
+  const addThread = async (workspaceId: string, preset?: string) => {
+    const title = (preset ?? newTitle).trim() || 'Untitled Thread'
     try {
       const res = await api.createThread(workspaceId, title)
       useStore.getState().setApp(res.state)
@@ -129,6 +132,18 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
     } catch (err) {
       notify((err as Error).message, 'error')
     }
+  }
+
+  /** 自动命名开启时点了就创建，否则先让用户填标题。 */
+  const startAdd = (workspaceId: string, existingTitles?: string[]) => {
+    if (autoName) {
+      setAdding(null)
+      setNewTitle('')
+      void addThread(workspaceId, generatedThreadTitle({ format: nameFormat, existing: existingTitles }))
+      return
+    }
+    setAdding(workspaceId)
+    setNewTitle('')
   }
 
   const commitRename = async () => {
@@ -156,8 +171,8 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
 
   const removeThread = (t: ThreadSummary) => {
     setConfirm({
-      title: `删除「${t.title}」？`,
-      description: 'Thread 会进入回收站，30 天内可以恢复。',
+      title: tr('删除「{name}」？', { name: t.title }),
+      description: tr('Thread 会进入回收站，30 天内可以恢复。'),
       run: async () => {
         await api.deleteThread(t.id)
         await refreshState()
@@ -174,12 +189,12 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
 
   const removeWorkspace = (id: string, name: string, isDefault: boolean) => {
     if (isDefault) {
-      notify('默认 Workspace 不能删除', 'error')
+      notify(tr('默认 Workspace 不能删除'), 'error')
       return
     }
     setConfirm({
-      title: `删除 Workspace「${name}」？`,
-      description: '其中的 Thread 会一并删除，且无法恢复。',
+      title: tr('删除 Workspace「{name}」？', { name }),
+      description: tr('其中的 Thread 会一并删除，且无法恢复。'),
       run: async () => {
         await api.deleteWorkspace(id)
         await refreshState()
@@ -187,55 +202,59 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
     })
   }
 
-  if (!app) return <aside className="w-full border-r border-border bg-muted/20" />
+  if (!app) return <aside className="h-full w-full bg-card" />
 
   const hasArchived = app.workspaces.some((w) => w.threads.some((t) => t.archived))
 
   return (
-    <aside className="flex h-full w-full flex-col border-r border-border/85 bg-[hsl(var(--background)/0.72)]">
+    <aside className="flex h-full w-full flex-col bg-card">
       <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border/55 px-3 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         <span className="flex-1">Workspaces</span>
-        <Tooltip content={allExpanded ? '全部折叠' : '全部展开'}>
-          <button className="pf-icon-btn size-7" onClick={toggleAll} aria-label="展开或折叠全部">
+        <Tooltip content={allExpanded ? tr('全部折叠') : tr('全部展开')}>
+          <button className="pf-icon-btn size-7" onClick={toggleAll} aria-label={tr('展开或折叠全部')}>
             {allExpanded ? <ChevronsDownUp /> : <ChevronsUpDown />}
           </button>
         </Tooltip>
         {hasArchived && (
-          <Tooltip content={showArchived ? '隐藏已归档 Thread' : '显示已归档 Thread'}>
+          <Tooltip content={showArchived ? tr('隐藏已归档 Thread') : tr('显示已归档 Thread')}>
             <button
               className={cn('pf-icon-btn size-7', showArchived && 'text-primary-soft')}
               onClick={() => setShowArchived(!showArchived)}
-              aria-label={showArchived ? '隐藏已归档 Thread' : '显示已归档 Thread'}
+              aria-label={showArchived ? tr('隐藏已归档 Thread') : tr('显示已归档 Thread')}
             >
               {showArchived ? <ArchiveRestore /> : <Archive />}
             </button>
           </Tooltip>
         )}
-        <Tooltip content="新建 Workspace">
-          <button className="pf-icon-btn size-7" onClick={addWorkspace} aria-label="新建 Workspace">
+        <Tooltip content={tr('新建 Workspace')}>
+          <button className="pf-icon-btn size-7" onClick={addWorkspace} aria-label={tr('新建 Workspace')}>
             <FolderPlus />
           </button>
         </Tooltip>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-1.5 py-2.5">
+      {/* 列表左右留 5px：行外缘距 island 边 5px + 1px 描边 = d = x，行弧与 island 弧同心 */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-[5px] py-2.5">
         {app.workspaces.map((ws) => {
           const isCollapsed = collapsed[ws.id]
           const threadCount = ws.threads.filter((t) => !t.archived).length
           return (
             <div key={ws.id} className="mb-1">
               <div
-                className="group mb-0.5 flex h-9 cursor-pointer select-none items-center gap-1.5 rounded-lg pl-1 pr-1 transition-colors hover:bg-accent/60"
+                className="pf-island-row group mb-0.5 flex h-9 cursor-pointer select-none items-center gap-1.5 pl-1 pr-1.5 transition-colors hover:bg-accent/60"
                 onClick={() => scheduleToggle(ws.id)}
-                title={isCollapsed ? '单击展开，双击名称重命名' : '单击折叠，双击名称重命名'}
+                title={isCollapsed ? tr('单击展开，双击名称重命名') : tr('单击折叠，双击名称重命名')}
               >
                 <span className="flex size-4 shrink-0 items-center justify-center text-muted-foreground/75">
-                  {isCollapsed ? <ChevronRight className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+                  <ChevronDown
+                    className={cn('size-3.5 transition-transform duration-200 ease-out', isCollapsed && '-rotate-90')}
+                  />
                 </span>
                 <Folder className="size-3.5 shrink-0 text-muted-foreground/70" strokeWidth={1.8} />
                 {editing?.kind === 'workspace' && editing.id === ws.id ? (
                   <input
                     autoFocus
+                    onFocus={(e) => e.currentTarget.select()}
                     value={editing.value}
                     onChange={(e) => setEditing({ ...editing, value: e.target.value })}
                     onClick={(e) => e.stopPropagation()}
@@ -264,8 +283,8 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                   </span>
                 )}
                 <span
-                  className="shrink-0 whitespace-nowrap text-[11px] tabular-nums text-muted-foreground/85"
-                  title="该 Workspace 内的 Thread 数量"
+                  className="inline-flex min-w-[60px] shrink-0 items-center justify-end whitespace-nowrap rounded-md bg-muted/70 px-1.5 text-[10px] tabular-nums text-muted-foreground/85"
+                  title={tr('该 Workspace 内的 Thread 数量')}
                 >
                   {threadCount} {threadCount === 1 ? 'Thread' : 'Threads'}
                 </span>
@@ -274,7 +293,7 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                     <button
                       className="pf-icon-btn size-6 opacity-0 group-hover:opacity-100"
                       onClick={(e) => e.stopPropagation()}
-                      aria-label="Workspace 菜单"
+                      aria-label={tr('Workspace 菜单')}
                     >
                       <MoreHorizontal className="size-4" />
                     </button>
@@ -282,184 +301,170 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem onSelect={() => setEditing({ kind: 'workspace', id: ws.id, value: ws.name })}>
                       <Pencil />
-                      重命名
+                      {tr('重命名')}
                     </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onSelect={() => {
-                        setAdding(ws.id)
-                        setNewTitle('')
-                      }}
-                    >
+                    <DropdownMenuItem onSelect={() => startAdd(ws.id, ws.threads.map((t) => t.title))}>
                       <Plus />
-                      新建 Thread
+                      {tr('新建 Thread')}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem danger onSelect={() => removeWorkspace(ws.id, ws.name, ws.isDefault)}>
                       <Trash2 />
-                      删除 Workspace
+                      {tr('删除 Workspace')}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
 
-              {!isCollapsed && (
-                <div className="ml-3 mt-0.5 space-y-0.5 border-l border-border/75 pl-1.5">
-                  {ws.threads
-                    .filter((t) => showArchived || !t.archived)
-                    .map((t) => {
-                    const active = thread?.thread.id === t.id
-                    return (
-                      <div
-                        key={t.id}
-                        className={cn(
-                          'pf-thread-row group relative flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 text-[12.5px] transition-all duration-150',
-                          active && 'pf-thread-active',
-                          active
-                            ? 'bg-primary-muted font-medium text-primary-soft shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.08)]'
-                            : 'text-muted-foreground hover:bg-accent/65 hover:text-foreground',
-                          t.archived && 'opacity-55',
-                        )}
-                        onClick={() => void openThread(t.id)}
-                      >
-                        <MessageSquare
-                          className={cn('size-3.5 shrink-0', active ? 'text-primary-soft' : 'text-muted-foreground/60')}
-                          strokeWidth={1.8}
-                        />
-                        {editing?.kind === 'thread' && editing.id === t.id ? (
-                          <input
-                            autoFocus
-                            value={editing.value}
-                            onChange={(e) => setEditing({ ...editing, value: e.target.value })}
-                            onClick={(e) => e.stopPropagation()}
-                            onDoubleClick={(e) => e.stopPropagation()}
-                            onBlur={commitRename}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') void commitRename()
-                              if (e.key === 'Escape') setEditing(null)
-                            }}
-                            className="h-7 min-w-0 flex-1 rounded-md border border-primary/50 bg-card px-2 text-[12.5px] font-medium shadow-xs outline-none transition-shadow focus:ring-[3px] focus:ring-primary/12"
+              {/* 折叠动画：展开时子项保持挂载，用 grid-rows 0fr↔1fr 过渡高度 */}
+              <div
+                className={cn(
+                  'grid transition-all duration-200 ease-out',
+                  isCollapsed ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100',
+                )}
+                aria-hidden={isCollapsed}
+              >
+                <div className="min-h-0 overflow-hidden">
+                  <div className="ml-3 mt-0.5 space-y-0.5 border-l border-border/75 pb-0.5 pl-1.5">
+                    {ws.threads
+                      .filter((t) => showArchived || !t.archived)
+                      .map((t) => {
+                      const active = thread?.thread.id === t.id
+                      return (
+                        <div
+                          key={t.id}
+                          className={cn(
+                            'pf-island-row pf-thread-row group relative flex min-h-9 cursor-pointer items-center gap-1.5 px-1.5 text-[12.5px] transition-all duration-150',
+                            active && 'pf-thread-active',
+                            active
+                              ? 'bg-primary-muted font-medium text-primary-soft shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.08)]'
+                              : 'text-muted-foreground hover:bg-accent/65 hover:text-foreground',
+                            t.archived && 'opacity-55',
+                          )}
+                          onClick={() => void openThread(t.id)}
+                        >
+                          <MessageSquare
+                            className={cn('size-3.5 shrink-0', active ? 'text-primary-soft' : 'text-muted-foreground/60')}
+                            strokeWidth={1.8}
                           />
-                        ) : (
-                          <span
-                            className={cn('min-w-0 flex-1 truncate', active && 'font-medium text-foreground')}
-                            title={t.title}
-                            onDoubleClick={(e) => {
-                              e.stopPropagation()
-                              setEditing({ kind: 'thread', id: t.id, value: t.title })
-                            }}
-                          >
-                            {t.title}
-                          </span>
-                        )}
-                        {t.sentBatches > 0 && (
-                          <span
-                            className="shrink-0 whitespace-nowrap text-[10.5px] tabular-nums text-muted-foreground/80"
-                            title={`已发送 ${t.sentBatches} 个历史批次`}
-                          >
-                            {t.sentBatches} 批
-                          </span>
-                        )}
-                        {t.progress.total > 0 && (
-                          <span
-                            className="shrink-0 text-[10.5px] tabular-nums text-muted-foreground/80"
-                            title={`已完成 ${t.progress.done} / 共 ${t.progress.total} 条`}
-                          >
-                            {t.progress.done}/{t.progress.total}
-                          </span>
-                        )}
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <button
-                              className="pf-icon-btn pf-row-menu size-6 opacity-0 group-hover:opacity-100"
+                          {editing?.kind === 'thread' && editing.id === t.id ? (
+                            <input
+                              autoFocus
+                              onFocus={(e) => e.currentTarget.select()}
+                              value={editing.value}
+                              onChange={(e) => setEditing({ ...editing, value: e.target.value })}
                               onClick={(e) => e.stopPropagation()}
-                              aria-label="Thread 菜单"
-                            >
-                              <MoreHorizontal className="size-4" />
-                            </button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                            <DropdownMenuItem onSelect={() => setEditing({ kind: 'thread', id: t.id, value: t.title })}>
-                              <Pencil />
-                              重命名
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onSelect={async () => {
-                                await api.patchThread(t.id, { archived: !t.archived })
-                                await refreshState()
+                              onDoubleClick={(e) => e.stopPropagation()}
+                              onBlur={commitRename}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') void commitRename()
+                                if (e.key === 'Escape') setEditing(null)
+                              }}
+                              className="h-7 min-w-0 flex-1 rounded-md border border-primary/50 bg-card px-2 text-[12.5px] font-medium shadow-xs outline-none transition-shadow focus:ring-[3px] focus:ring-primary/12"
+                            />
+                          ) : (
+                            <span
+                              className={cn('min-w-0 flex-1 truncate', active && 'font-medium text-foreground')}
+                              title={t.title}
+                              onDoubleClick={(e) => {
+                                e.stopPropagation()
+                                setEditing({ kind: 'thread', id: t.id, value: t.title })
                               }}
                             >
-                              {t.archived ? <ArchiveRestore /> : <Archive />}
-                              {t.archived ? '取消归档' : '归档'}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onSelect={() => ui.openExport(t.id)}>
-                              <Download />
-                              导出 Markdown
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem danger onSelect={() => removeThread(t)}>
-                              <Trash2 />
-                              删除
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    )
-                  })}
+                              {t.title}
+                            </span>
+                          )}
+                          {/* 只显示批次数量，完成进度不在侧栏展示。
+                              与 Workspace 行同款固定宽度胶囊，内容右对齐：两列胶囊右缘在同一竖线上 */}
+                          <span
+                            className="inline-flex min-w-[60px] shrink-0 items-center justify-end whitespace-nowrap rounded-md bg-muted/70 px-1.5 text-[10px] tabular-nums text-muted-foreground/85"
+                            title={tr('已发送 {n} 个历史批次', { n: t.sentBatches })}
+                          >
+                            {t.sentBatches} {t.sentBatches <= 1 ? 'Batch' : 'Batches'}
+                          </span>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <button
+                                className="pf-icon-btn pf-row-menu size-6 opacity-0 group-hover:opacity-100"
+                                onClick={(e) => e.stopPropagation()}
+                                aria-label={tr('Thread 菜单')}
+                              >
+                                <MoreHorizontal className="size-4" />
+                              </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                              <DropdownMenuItem onSelect={() => setEditing({ kind: 'thread', id: t.id, value: t.title })}>
+                                <Pencil />
+                                {tr('重命名')}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onSelect={async () => {
+                                  await api.patchThread(t.id, { archived: !t.archived })
+                                  await refreshState()
+                                }}
+                              >
+                                {t.archived ? <ArchiveRestore /> : <Archive />}
+                                {t.archived ? tr('取消归档') : tr('归档')}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => ui.openExport(t.id)}>
+                                <Download />
+                                {tr('导出 Markdown')}
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem danger onSelect={() => removeThread(t)}>
+                                <Trash2 />
+                                {tr('删除')}
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      )
+                    })}
 
-                  {adding === ws.id ? (
-                    <div className="px-1 py-0.5">
-                      <input
-                        ref={newTitleRef}
-                        value={newTitle}
-                        placeholder="Thread 标题，回车创建"
-                        onChange={(e) => setNewTitle(e.target.value)}
-                        onBlur={() => {
-                          if (!newTitle.trim()) setAdding(null)
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') void addThread(ws.id)
-                          if (e.key === 'Escape') {
-                            setAdding(null)
-                            setNewTitle('')
-                          }
-                        }}
-                        className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs shadow-xs outline-none transition-shadow placeholder:text-muted-foreground/70 focus:border-primary/50 focus:ring-[3px] focus:ring-primary/12"
-                      />
-                    </div>
-                  ) : (
-                    <button
-                      className="mt-0.5 flex h-8 w-full items-center gap-1.5 rounded-lg px-1.5 text-[11.5px] font-medium text-muted-foreground/80 transition-colors hover:bg-accent/65 hover:text-foreground"
-                      onClick={() => {
-                        setAdding(ws.id)
-                        setNewTitle('')
-                      }}
-                    >
-                      <Plus className="size-3.5" />
-                      新建 Thread
-                    </button>
-                  )}
+                    {adding === ws.id ? (
+                      <div className="px-1 py-0.5">
+                        <input
+                          ref={newTitleRef}
+                          value={newTitle}
+                          placeholder={tr('Thread 标题，回车创建')}
+                          onChange={(e) => setNewTitle(e.target.value)}
+                          onBlur={() => {
+                            if (!newTitle.trim()) setAdding(null)
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') void addThread(ws.id)
+                            if (e.key === 'Escape') {
+                              setAdding(null)
+                              setNewTitle('')
+                            }
+                          }}
+                          className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs shadow-xs outline-none transition-shadow placeholder:text-muted-foreground/70 focus:border-primary/50 focus:ring-[3px] focus:ring-primary/12"
+                        />
+                      </div>
+                    ) : (
+                      <button
+                        className="pf-island-row mt-0.5 flex h-8 w-full items-center gap-1.5 px-1.5 text-[11.5px] font-medium text-muted-foreground/80 transition-colors hover:bg-accent/65 hover:text-foreground"
+                        onClick={() => startAdd(ws.id, ws.threads.map((t) => t.title))}
+                      >
+                        <Plus className="size-3.5" />
+                        {tr('新建 Thread')}
+                      </button>
+                    )}
+                  </div>
                 </div>
-              )}
+              </div>
             </div>
           )
         })}
       </div>
 
-      <div className="flex h-14 shrink-0 items-center border-t border-border/70 px-2">
-        <Button variant="ghost" size="sm" className="h-9 w-full justify-start px-2 text-muted-foreground" onClick={onOpenTrash}>
-          <Trash2 className="size-4" />
-          回收站
-          {app.trashCount > 0 && (
-            <span className="ml-auto rounded-full bg-muted px-1.5 text-2xs tabular-nums">{app.trashCount}</span>
-          )}
-        </Button>
-      </div>
+      {/* 当前 Thread 标题不再在左下角展示；重命名走列表行的双击或行菜单 */}
 
       <ConfirmDialog
         open={!!confirm}
         title={confirm?.title ?? ''}
         description={confirm?.description}
-        confirmLabel="删除"
+        confirmLabel={tr('删除')}
         danger
         onConfirm={async () => {
           if (confirm) await confirm.run()

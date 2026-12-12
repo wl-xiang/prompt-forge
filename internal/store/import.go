@@ -175,7 +175,10 @@ func (s *Store) importBatchIntoThread(tx *sql.Tx, threadID string, pb *mdproto.B
 	}
 	title := strings.TrimSpace(pb.Title)
 	if title == "" {
-		title = DefaultBatchTitle()
+		var err error
+		if title, err = batchTitle(tx, threadID, nameFormatTx(tx)); err != nil {
+			return err
+		}
 	}
 	var maxOrder sql.NullInt64
 	if err := tx.QueryRow("SELECT MAX(sort_order) FROM batches WHERE thread_id=?", threadID).Scan(&maxOrder); err != nil {

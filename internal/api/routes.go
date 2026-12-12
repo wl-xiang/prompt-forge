@@ -41,6 +41,7 @@ func (s *Server) buildRoutes() []route {
 	s.add("POST", "/api/batches/:id/export", s.handleExportBatch)
 	s.add("PATCH", "/api/sections/:id", s.handleRenameSection)
 	s.add("DELETE", "/api/sections/:id", s.handleDeleteSection)
+	s.add("POST", "/api/optimize/text", s.handleOptimizeText)
 	s.add("POST", "/api/optimize", s.handleOptimizeSelection)
 	s.add("GET", "/api/trash", s.handleTrash)
 	s.add("POST", "/api/trash/:id/restore", s.handleRestoreTrash)

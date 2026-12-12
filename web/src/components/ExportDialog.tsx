@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Check, Download, Loader2, X } from 'lucide-react'
 import { api } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 import { useStore } from '@/store'
 import type { ExportFile } from '@/types'
 import { Button } from '@/components/ui/button'
@@ -13,6 +14,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   const refreshState = useStore((s) => s.refreshState)
   const reloadThread = useStore((s) => s.reloadThread)
   const notify = useStore((s) => s.notify)
+  const t = useT()
 
   const [dir, setDir] = useState(thread?.thread.exportDir || app?.defaultExportDir || '')
   const [fileName, setFileName] = useState(
@@ -40,7 +42,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
       await refreshState()
       await reloadThread()
       const written = res.files.filter((f) => f.written).length
-      notify(written > 0 ? `已导出 ${written} 个文件` : '没有写入文件', written > 0 ? 'success' : 'info')
+      notify(written > 0 ? t('已导出 {n} 个文件', { n: written }) : t('没有写入文件'), written > 0 ? 'success' : 'info')
     } catch (err) {
       notify((err as Error).message, 'error')
     } finally {
@@ -52,19 +54,19 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-xl">
         <DialogHeader>
-          <DialogTitle>导出到 Markdown</DialogTitle>
-          <DialogDescription>导出文件始终包含全部批次和条目状态，可以再次导入而不产生重复。</DialogDescription>
+          <DialogTitle>{t('导出到 Markdown')}</DialogTitle>
+          <DialogDescription>{t('导出文件始终包含全部批次和条目状态，可以再次导入而不产生重复。')}</DialogDescription>
         </DialogHeader>
 
         <DialogBody className="space-y-3">
           <div className="space-y-1.5">
-            <Label>目录</Label>
-            <Input value={dir} onChange={(e) => setDir(e.target.value)} placeholder="默认导出目录" />
+            <Label>{t('目录')}</Label>
+            <Input value={dir} onChange={(e) => setDir(e.target.value)} placeholder={t('默认导出目录')} />
           </div>
 
           {!split && (
             <div className="space-y-1.5">
-              <Label>文件名</Label>
+              <Label>{t('文件名')}</Label>
               <Input
                 value={fileName}
                 onChange={(e) => setFileName(e.target.value)}
@@ -82,9 +84,9 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
                 className="mt-0.5 size-3.5 accent-[hsl(var(--primary))]"
               />
               <span>
-                <span className="font-medium">按批次拆分文件</span>
+                <span className="font-medium">{t('按批次拆分文件')}</span>
                 <span className="mt-0.5 block text-2xs text-muted-foreground">
-                  每个批次单独一个文件，放在目录下的子文件夹中。
+                  {t('每个批次单独一个文件，放在目录下的子文件夹中。')}
                 </span>
               </span>
             </label>
@@ -96,9 +98,9 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
                 className="mt-0.5 size-3.5 accent-[hsl(var(--primary))]"
               />
               <span>
-                <span className="font-medium">自动同步到该文件</span>
+                <span className="font-medium">{t('自动同步到该文件')}</span>
                 <span className="mt-0.5 block text-2xs text-muted-foreground">
-                  每次修改后自动写回；若文件被外部修改，会先备份为 .bak-时间戳。
+                  {t('每次修改后自动写回；若文件被外部修改，会先备份为 .bak-时间戳。')}
                 </span>
               </span>
             </label>
@@ -119,18 +121,18 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           )}
 
           <p className="text-2xs leading-5 text-muted-foreground">
-            默认写入程序目录下的 export 文件夹，导出目录会被记住；`设置` 里可以查看默认位置。
+            {t('默认写入数据目录下的 export 文件夹，导出目录会被记住；「设置」里可以查看默认位置。')}
           </p>
         </DialogBody>
 
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             {files ? <Check /> : <X />}
-            {files ? '完成' : '取消'}
+            {files ? t('完成') : t('取消')}
           </Button>
           <Button onClick={run} disabled={loading || !dir.trim()}>
             {loading ? <Loader2 className="animate-spin" /> : <Download />}
-            导出
+            {t('导出')}
           </Button>
         </DialogFooter>
       </DialogContent>

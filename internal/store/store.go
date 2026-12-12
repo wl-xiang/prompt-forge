@@ -250,6 +250,10 @@ func (s *Store) GetSettings() (Settings, error) {
 			} else {
 				out.ThemeColor = v
 			}
+		case "colorScheme":
+			if validColorSchemes[v] {
+				out.ColorScheme = v
+			}
 		case "radius":
 			if n, err := strconv.Atoi(v); err == nil {
 				out.Radius = clampInt(n, 4, 24)
@@ -270,6 +274,20 @@ func (s *Store) GetSettings() (Settings, error) {
 			out.LastWorkspaceID = v
 		case "lastThreadId":
 			out.LastThreadID = v
+		case "autoNameThread":
+			out.AutoNameThread = v == "1" || v == "true"
+		case "nameFormat":
+			if v == "increment" || v == "timestamp" {
+				out.NameFormat = v
+			}
+		case "uiScale":
+			if n, err := strconv.Atoi(v); err == nil && validUiScales[n] {
+				out.UiScale = n
+			}
+		case "language":
+			if v == "zh" || v == "en" {
+				out.Language = v
+			}
 		case "settingsVersion":
 			if n, err := strconv.Atoi(v); err == nil {
 				version = n
@@ -291,6 +309,25 @@ func (s *Store) GetSettings() (Settings, error) {
 	return out, nil
 }
 
+// validColorSchemes 与前端 theme.ts 的 schemePresets 保持一致。
+// github-dark / github-light 已合并为 github（随深浅模式自适应），旧值加载时回落 default。
+var validColorSchemes = map[string]bool{
+	"default":  true,
+	"one-dark": true,
+	"github":   true,
+	"nord":     true,
+	"vscode":   true,
+}
+
+// validUiScales 与前端设置页的字体大小档位一致。
+var validUiScales = map[int]bool{90: true, 100: true, 110: true, 125: true}
+
+// validNameFormats 与前端 naming.ts 的命名格式一致。
+var validNameFormats = map[string]bool{"increment": true, "timestamp": true}
+
+// validLanguages 与前端 i18n.ts 支持的语言一致。
+var validLanguages = map[string]bool{"zh": true, "en": true}
+
 // SaveSettings validates and persists settings.
 func (s *Store) SaveSettings(in Settings) (Settings, error) {
 	if strings.TrimSpace(in.ThemeColor) == "" {
@@ -299,6 +336,9 @@ func (s *Store) SaveSettings(in Settings) (Settings, error) {
 	if in.ThemeMode != "system" && in.ThemeMode != "light" && in.ThemeMode != "dark" {
 		return in, fmt.Errorf("%w: themeMode", ErrInvalid)
 	}
+	if !validColorSchemes[in.ColorScheme] {
+		return in, fmt.Errorf("%w: colorScheme", ErrInvalid)
+	}
 	if in.ThemeColor != "" && !isHexColor(in.ThemeColor) {
 		return in, fmt.Errorf("%w: themeColor", ErrInvalid)
 	}
@@ -306,18 +346,32 @@ func (s *Store) SaveSettings(in Settings) (Settings, error) {
 	in.DraftLimit = clampInt(in.DraftLimit, 1, 10)
 	in.SidebarWidth = clampInt(in.SidebarWidth, 200, 520)
 	in.SplitRatio = clampFloat(in.SplitRatio, 0.15, 0.85)
+	if !validNameFormats[in.NameFormat] {
+		in.NameFormat = DefaultSettings().NameFormat
+	}
+	if !validUiScales[in.UiScale] {
+		in.UiScale = DefaultSettings().UiScale
+	}
+	if !validLanguages[in.Language] {
+		in.Language = DefaultSettings().Language
+	}
 	if in.DraftLimit == 0 {
 		in.DraftLimit = DefaultSettings().DraftLimit
 	}
 	pairs := map[string]string{
 		"themeMode":       in.ThemeMode,
 		"themeColor":      in.ThemeColor,
+		"colorScheme":     in.ColorScheme,
 		"radius":          strconv.Itoa(in.Radius),
 		"draftLimit":      strconv.Itoa(in.DraftLimit),
 		"sidebarWidth":    strconv.Itoa(in.SidebarWidth),
 		"splitRatio":      strconv.FormatFloat(in.SplitRatio, 'f', 3, 64),
 		"lastWorkspaceId": in.LastWorkspaceID,
 		"lastThreadId":    in.LastThreadID,
+		"autoNameThread":  strconv.Itoa(boolToInt(in.AutoNameThread)),
+		"nameFormat":      in.NameFormat,
+		"uiScale":         strconv.Itoa(in.UiScale),
+		"language":        in.Language,
 		"settingsVersion": strconv.Itoa(currentSettingsVersion),
 	}
 	err := s.Transaction(func(tx *sql.Tx) error {

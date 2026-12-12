@@ -5,12 +5,21 @@ export type BatchStatus = 'draft' | 'sent'
 export interface Settings {
   themeMode: ThemeMode
   themeColor: string
+  /** 配色方案 id，与 theme.ts 的 schemePresets 对应。 */
+  colorScheme: string
   radius: number
   draftLimit: number
   sidebarWidth: number
   splitRatio: number
   lastWorkspaceId: string
   lastThreadId: string
+  autoNameThread: boolean
+  /** Thread/Batch 自动命名格式：自增序号或时间戳。 */
+  nameFormat: 'increment' | 'timestamp'
+  /** 界面字体缩放百分比（90/100/110/125）。 */
+  uiScale: number
+  /** 界面语言：简体中文或 English。 */
+  language: 'zh' | 'en'
 }
 
 export interface ProgressCount {
@@ -64,6 +73,14 @@ export interface Item {
   pullReason?: string
   createdAt: string
   updatedAt: string
+}
+
+export interface SearchHit extends Item {
+  threadTitle: string
+  workspaceId: string
+  workspaceName: string
+  batchTitle?: string
+  batchStatus?: BatchStatus
 }
 
 export interface Section {

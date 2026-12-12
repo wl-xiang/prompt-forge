@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
-import { FileText, Plus, RefreshCw } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, FileText, Plus, RefreshCw } from 'lucide-react'
 import { api, onUnauthorized } from '@/lib/api'
+import { useT } from '@/lib/i18n'
+import { generatedThreadTitle } from '@/lib/naming'
 import { saveSettings } from '@/lib/prefs'
+import { cn } from '@/lib/utils'
 import { applyTheme, watchSystemTheme } from '@/lib/theme'
 import { useStore } from '@/store'
 import { UiContext, type UiApi } from '@/components/ui-context'
@@ -20,7 +22,24 @@ import { TrashDialog } from '@/components/TrashDialog'
 import { LoginScreen } from '@/components/LoginScreen'
 import { Button } from '@/components/ui/button'
 
+const sidebarCollapsedKey = 'promptforge.sidebarCollapsed'
+const topBarCollapsedKey = 'promptforge.topBarCollapsed'
+
+function readFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === '1'
+  } catch {
+    return false
+  }
+}
+
+function clampSidebarWidth(px: number): number {
+  const max = Math.min(520, Math.round(window.innerWidth * 0.42))
+  return Math.max(200, Math.min(max, Math.round(px)))
+}
+
 export default function App() {
+  const t = useT()
   const ready = useStore((s) => s.ready)
   const app = useStore((s) => s.app)
   const fatalError = useStore((s) => s.fatalError)
@@ -36,9 +55,47 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [trashOpen, setTrashOpen] = useState(false)
   const [authRequired, setAuthRequired] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => readFlag(sidebarCollapsedKey))
+  const [topBarCollapsed, setTopBarCollapsed] = useState(() => readFlag(topBarCollapsedKey))
+  const [topBarAnimating, setTopBarAnimating] = useState(false)
+  const [sidebarWidth, setSidebarWidth] = useState(260)
+  const [resizingSidebar, setResizingSidebar] = useState(false)
+  const sidebarDrag = useRef<{ id: number; startX: number; startWidth: number; latest: number } | null>(null)
+  const topBarTimer = useRef<number | undefined>(undefined)
   const saveTimer = useRef<number | undefined>(undefined)
 
   const settings = app?.settings
+
+  useEffect(() => {
+    localStorage.setItem(sidebarCollapsedKey, sidebarCollapsed ? '1' : '0')
+  }, [sidebarCollapsed])
+
+  useEffect(() => {
+    localStorage.setItem(topBarCollapsedKey, topBarCollapsed ? '1' : '0')
+  }, [topBarCollapsed])
+
+  /**
+   * 顶栏收起时用 overflow-hidden 裁掉内容；展开后必须放开，
+   * 否则搜索下拉会被 56px 高的容器裁掉。只在动画期间临时裁切。
+   */
+  const setTopBarOpen = useCallback((open: boolean) => {
+    setTopBarAnimating(true)
+    setTopBarCollapsed(!open)
+    if (topBarTimer.current) window.clearTimeout(topBarTimer.current)
+    topBarTimer.current = window.setTimeout(() => setTopBarAnimating(false), 240)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (topBarTimer.current) window.clearTimeout(topBarTimer.current)
+    }
+  }, [])
+
+  // 设置页里的“侧边栏宽度”变化时同步本地状态；拖动过程中不要被回写打断。
+  useEffect(() => {
+    if (!settings || resizingSidebar) return
+    setSidebarWidth(clampSidebarWidth(settings.sidebarWidth))
+  }, [settings, resizingSidebar])
 
   useEffect(() => {
     const unsubscribe = onUnauthorized((_message, mode) => {
@@ -81,7 +138,7 @@ export default function App() {
       try {
         const res = await api.undo(current.thread.id)
         useStore.getState().applyThread(res.thread)
-        useStore.getState().notify(res.undone ? '已撤销上一步' : '没有可撤销的操作', res.undone ? 'success' : 'info')
+        useStore.getState().notify(res.undone ? t('已撤销上一步') : t('没有可撤销的操作'), res.undone ? 'success' : 'info')
       } catch (err) {
         useStore.getState().notify((err as Error).message, 'error')
       }
@@ -110,25 +167,69 @@ export default function App() {
     [],
   )
 
-  const commitSidebarWidth = useCallback((size: number) => {
+  const persistSidebarWidth = useCallback((px: number) => {
     if (saveTimer.current) window.clearTimeout(saveTimer.current)
-    const px = Math.round((size / 100) * window.innerWidth)
     saveTimer.current = window.setTimeout(() => {
-      void saveSettings({ sidebarWidth: Math.min(520, Math.max(200, px)) })
+      void saveSettings({ sidebarWidth: clampSidebarWidth(px) })
     }, 420)
+  }, [])
+
+  /** 侧边栏的分隔条自己拖动；比 Panel 更容易和折叠动画共存。 */
+  const startSidebarResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (sidebarCollapsed) return
+    event.preventDefault()
+    sidebarDrag.current = {
+      id: event.pointerId,
+      startX: event.clientX,
+      startWidth: sidebarWidth,
+      latest: sidebarWidth,
+    }
+    setResizingSidebar(true)
+    event.currentTarget.setPointerCapture(event.pointerId)
+    document.body.style.userSelect = 'none'
+    document.body.style.cursor = 'col-resize'
+  }
+
+  const moveSidebarResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = sidebarDrag.current
+    if (!drag || drag.id !== event.pointerId) return
+    const next = clampSidebarWidth(drag.startWidth + (event.clientX - drag.startX))
+    drag.latest = next
+    setSidebarWidth(next)
+  }
+
+  const endSidebarResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = sidebarDrag.current
+    if (!drag || drag.id !== event.pointerId) return
+    sidebarDrag.current = null
+    setResizingSidebar(false)
+    document.body.style.userSelect = ''
+    document.body.style.cursor = ''
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    persistSidebarWidth(drag.latest)
+  }
+
+  useEffect(() => {
+    return () => {
+      document.body.style.userSelect = ''
+      document.body.style.cursor = ''
+    }
   }, [])
 
   const createFirstThread = async () => {
     if (!app) return
     const ws = app.workspaces[0]
     if (!ws) return
-    const res = await api.createThread(ws.id, 'Untitled Thread')
+    const title = app.settings.autoNameThread
+      ? generatedThreadTitle({ format: app.settings.nameFormat, existing: ws.threads.map((t) => t.title) })
+      : 'Untitled Thread'
+    const res = await api.createThread(ws.id, title)
     useStore.getState().setApp(res.state)
     await openThread(res.thread.thread.id)
     await refreshState()
   }
-
-  const sidebarPct = settings ? Math.min(40, Math.max(14, (settings.sidebarWidth / window.innerWidth) * 100)) : 18
 
   if (authRequired || (ready && !app && fatalError === '需要登录密码')) {
     return <LoginScreen onSuccess={() => void retryAuth()} />
@@ -138,11 +239,11 @@ export default function App() {
     return (
       <div className="flex h-full items-center justify-center bg-background px-6">
         <div className="max-w-md rounded-2xl border border-destructive/25 bg-card p-6 text-center shadow-overlay">
-          <p className="text-base font-semibold">无法连接工作区</p>
+          <p className="text-base font-semibold">{t('无法连接工作区')}</p>
           <p className="mt-2 break-words text-[13px] leading-6 text-muted-foreground">{fatalError}</p>
           <Button className="mt-5" onClick={() => void retryAuth()}>
             <RefreshCw />
-            重新连接
+            {t('重新连接')}
           </Button>
         </div>
       </div>
@@ -154,7 +255,7 @@ export default function App() {
       <div className="flex h-full items-center justify-center bg-background text-xs text-muted-foreground">
         <div className="flex items-center gap-3 rounded-xl border border-border/70 bg-card px-4 py-3 shadow-soft">
           <span className="size-2 animate-pulse rounded-full bg-primary" />
-          <span>正在打开工作区…</span>
+          <span>{t('正在打开工作区…')}</span>
         </div>
       </div>
     )
@@ -163,42 +264,110 @@ export default function App() {
   return (
     <UiContext.Provider value={ui}>
       <TooltipProvider delayDuration={250} skipDelayDuration={200}>
-        <div className="flex h-full flex-col bg-background text-foreground">
-          <TopBar />
-          <PanelGroup direction="horizontal" className="min-h-0 flex-1">
-            <Panel
-              defaultSize={sidebarPct}
-              minSize={13}
-              maxSize={42}
-              onResize={commitSidebarWidth}
-              className="flex min-h-0 flex-col"
+        {/* island 四周统一留 x（6px），与所有嵌套圆角的 d 相等 */}
+        <div className="relative flex h-full flex-col bg-[hsl(var(--shell))] p-[var(--pf-gap)] text-foreground">
+          {/* 顶栏：高度收起到 0，内容保持固定高度被裁切，展开时有滑出的感觉 */}
+          <div
+            className={cn(
+              'relative z-20 shrink-0 transition-[height] duration-200 ease-out',
+              topBarCollapsed || topBarAnimating ? 'overflow-hidden' : 'overflow-visible',
+            )}
+            style={{ height: topBarCollapsed ? 0 : 56 }}
+          >
+            <TopBar onOpenTrash={() => setTrashOpen(true)} />
+          </div>
+
+          <div
+            className="relative flex min-h-0 flex-1 transition-[margin] duration-200 ease-out"
+            style={{ marginTop: topBarCollapsed ? 0 : 'var(--pf-gap)' }}
+          >
+            <div
+              className={cn(
+                'relative z-20 shrink-0 overflow-hidden transition-[width] duration-200 ease-out',
+                !sidebarCollapsed && 'pf-island',
+                resizingSidebar && 'transition-none',
+              )}
+              style={{ width: sidebarCollapsed ? 0 : sidebarWidth }}
             >
-              <Sidebar onOpenTrash={() => setTrashOpen(true)} />
-            </Panel>
-            <PanelResizeHandle className="pf-resize-handle" />
-            <Panel className="flex min-h-0 flex-col bg-surface">
+              <div className="h-full" style={{ width: Math.max(0, sidebarWidth - 2) }}>
+                <Sidebar />
+              </div>
+            </div>
+
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label={t('调整侧边栏宽度')}
+              onPointerDown={startSidebarResize}
+              onPointerMove={moveSidebarResize}
+              onPointerUp={endSidebarResize}
+              onPointerCancel={endSidebarResize}
+              onLostPointerCapture={endSidebarResize}
+              className={cn('pf-resize-handle z-10 shrink-0', sidebarCollapsed && 'pointer-events-none w-0')}
+            />
+
+            <main className="flex min-h-0 min-w-0 flex-1 flex-col">
               {thread ? (
                 <ThreadView thread={thread} />
               ) : (
-                <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden text-center">
+                <div className="pf-island relative flex flex-1 flex-col items-center justify-center overflow-hidden text-center">
                   <div className="pointer-events-none absolute h-80 w-80 rounded-full bg-primary/[0.055] blur-3xl" />
-                  <div className="relative flex flex-col items-center rounded-2xl border border-border/70 bg-card/80 px-10 py-9 shadow-soft">
-                    <span className="mb-5 flex size-14 items-center justify-center rounded-2xl bg-primary-muted text-primary-soft">
+                  {/* 居中的装饰卡离 island 边缘很远（d ≥ 2R），半径收敛回独立值 B */}
+                  <div className="relative flex flex-col items-center rounded-lg border border-border/70 bg-card/80 px-10 py-9 shadow-soft">
+                    <span className="mb-5 flex size-14 items-center justify-center rounded-lg bg-primary-muted text-primary-soft">
                       <FileText className="size-7" strokeWidth={1.6} />
                     </span>
-                    <p className="text-[17px] font-semibold tracking-[-0.025em]">开始一个新的 Thread</p>
+                    <p className="text-[17px] font-semibold tracking-[-0.025em]">{t('开始一个新的 Thread')}</p>
                     <p className="mt-2 max-w-[360px] text-[13px] leading-6 text-muted-foreground">
-                      按项目或阶段归档提示词，把零散条目编排成下一次高质量对话。
+                      {t('按项目或阶段归档提示词，把零散条目编排成下一次高质量对话。')}
                     </p>
                     <Button size="lg" className="mt-6" onClick={createFirstThread} disabled={!app?.workspaces.length}>
                       <Plus />
-                      新建 Thread
+                      {t('新建 Thread')}
                     </Button>
                   </div>
                 </div>
               )}
-            </Panel>
-          </PanelGroup>
+            </main>
+
+            {/* 侧栏折叠/展开：整条边线都能触发，按钮出现在垂直中部 */}
+            <div
+              className="group absolute inset-y-0 z-40 flex w-1.5 items-center justify-center"
+              style={{ left: sidebarCollapsed ? -3 : sidebarWidth - 6 }}
+            >
+              <button
+                type="button"
+                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+                title={sidebarCollapsed ? t('展开侧边栏') : t('收起侧边栏')}
+                aria-label={sidebarCollapsed ? t('展开侧边栏') : t('收起侧边栏')}
+                className={cn(
+                  'pointer-events-none absolute left-1/2 top-1/2 flex size-[22px] shrink-0 -translate-y-1/2 items-center justify-center rounded-full border border-primary/35 bg-card text-primary-soft opacity-0 shadow-[inset_0_1px_0_hsl(0_0%_100%/0.10),0_0_0_3px_hsl(var(--primary)/0.10),0_6px_16px_-6px_hsl(var(--primary)/0.55)] transition-all duration-150 group-hover:pointer-events-auto group-hover:opacity-100 hover:border-primary/60 hover:text-primary hover:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.14),0_0_0_4px_hsl(var(--primary)/0.18),0_8px_22px_-6px_hsl(var(--primary)/0.70)] focus-visible:pointer-events-auto focus-visible:opacity-100',
+                  sidebarCollapsed ? 'translate-x-0' : '-translate-x-1/2',
+                )}
+              >
+                {sidebarCollapsed ? <ChevronRight className="size-3.5" /> : <ChevronLeft className="size-3.5" />}
+              </button>
+            </div>
+          </div>
+
+          {/* 顶栏折叠/展开：沿顶栏下沿整条边线都能触发 */}
+          <div
+            className="group absolute inset-x-0 z-40 flex h-1.5 items-center justify-center"
+            style={{ top: topBarCollapsed ? 5 : 61 }}
+          >
+            <button
+              type="button"
+              onClick={() => setTopBarOpen(topBarCollapsed)}
+              title={topBarCollapsed ? t('展开顶栏') : t('收起顶栏')}
+              aria-label={topBarCollapsed ? t('展开顶栏') : t('收起顶栏')}
+              className={cn(
+                'pointer-events-none absolute left-1/2 top-1/2 flex size-[22px] shrink-0 -translate-x-1/2 items-center justify-center rounded-full border border-primary/35 bg-card text-primary-soft opacity-0 shadow-[inset_0_1px_0_hsl(0_0%_100%/0.10),0_0_0_3px_hsl(var(--primary)/0.10),0_6px_16px_-6px_hsl(var(--primary)/0.55)] transition-all duration-150 group-hover:pointer-events-auto group-hover:opacity-100 hover:border-primary/60 hover:text-primary hover:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.14),0_0_0_4px_hsl(var(--primary)/0.18),0_8px_22px_-6px_hsl(var(--primary)/0.70)] focus-visible:pointer-events-auto focus-visible:opacity-100',
+                topBarCollapsed ? 'translate-y-0' : '-translate-y-1/2',
+              )}
+            >
+              {topBarCollapsed ? <ChevronDown className="size-3.5" /> : <ChevronUp className="size-3.5" />}
+            </button>
+          </div>
         </div>
 
         {promptBatch && <PromptDialog batchId={promptBatch} onClose={() => setPromptBatch(null)} />}

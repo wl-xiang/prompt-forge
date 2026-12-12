@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { useDraggable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import { api, copyText } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useStore } from '@/store'
 import type { Item, Progress } from '@/types'
@@ -38,10 +39,25 @@ const reasonLabels: Record<string, string> = {
   related: '关联功能',
 }
 
+/** 拖出原因的翻译 key：值本身即中文文案，直接作为 i18n key 使用。 */
+function reasonLabelKey(reason: string): string | undefined {
+  return reasonLabels[reason]
+}
+
 const nextProgress: Record<string, Progress> = {
   pending: 'in_progress',
   in_progress: 'done',
   done: 'pending',
+}
+
+/** 拖拽悬停时的空位占位：虚线框示意条目即将插入的位置，松手后真正落位。 */
+export function DropSlot() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none min-h-[42px] rounded-lg border-2 border-dashed border-primary/50 bg-primary-muted/25 transition-colors"
+    />
+  )
 }
 
 export interface ItemRowProps {
@@ -54,10 +70,12 @@ export interface ItemRowProps {
   originLabel?: string
   /** 在左侧显示序号（按当前顺序自动变化）。 */
   index?: number
+  /** 显示左侧勾选框（批次区条目用）；待编排区不显示，选中只靠外框高亮。 */
+  showCheckbox?: boolean
   /** 复选框始终可见，适合需要频繁多选的列表。 */
   alwaysShowCheckbox?: boolean
-  /** 条目是等距内边距容器的最后一项，修正贴近外框的两个底角。 */
-  lastEdge?: boolean
+  /** 允许点击整行切换选中（勾选框仍按悬停规则显示）。 */
+  clickToSelect?: boolean
   onToggleSelect?: (event: React.MouseEvent) => void
   onQuickAdd?: () => void
   onMoved?: () => void
@@ -99,8 +117,9 @@ function ItemView({
   showStatus = false,
   originLabel,
   index,
+  showCheckbox = true,
   alwaysShowCheckbox = false,
-  lastEdge = false,
+  clickToSelect = false,
   onToggleSelect,
   onQuickAdd,
   onMoved,
@@ -108,11 +127,30 @@ function ItemView({
   handleProps,
 }: ItemRowProps & { dragging?: boolean; handleProps?: Record<string, unknown> }) {
   const ui = useUi()
+  const t = useT()
   const applyThread = useStore((s) => s.applyThread)
   const notify = useStore((s) => s.notify)
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState(item.body)
   const [hover, setHover] = useState(false)
+  const focus = useStore((s) => s.focus)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [flash, setFlash] = useState(false)
+
+  // 搜索结果定位：等面板切换/历史卡片展开完成后再滚动，最后闪一下底色。
+  useEffect(() => {
+    if (!focus || focus.itemId !== item.id) return
+    let clear = 0
+    const scroll = window.setTimeout(() => {
+      rootRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      setFlash(true)
+      clear = window.setTimeout(() => setFlash(false), 1800)
+    }, 140)
+    return () => {
+      window.clearTimeout(scroll)
+      window.clearTimeout(clear)
+    }
+  }, [focus, item.id])
 
   const save = async () => {
     const body = value.trim()
@@ -143,8 +181,8 @@ function ItemView({
     try {
       const res = await api.deleteItem(item.id)
       applyThread(res.thread)
-      notify('已删除条目', 'success', {
-        label: '撤销',
+      notify(t('已删除条目'), 'success', {
+        label: t('撤销'),
         run: async () => {
           const res2 = await api.undo(res.thread.thread.id)
           applyThread(res2.thread)
@@ -159,54 +197,79 @@ function ItemView({
     try {
       const res = await api.pullItem(item.id, reason)
       applyThread(res.thread)
-      notify(`已把条目拖出到待编排区（${reasonLabels[reason]}）`, 'success')
+      notify(t('已把条目拖出到待编排区（{reason}）', { reason: reasonLabelKey(reason) ? t(reasonLabelKey(reason) as string) : reason }), 'success')
       onMoved?.()
     } catch (err) {
       notify((err as Error).message, 'error')
     }
   }
 
+  // 点击整行选中的条目（已发送拖出）忽略按钮/菜单等内部控件上的点击。
+  const rowClick = clickToSelect && onToggleSelect
+    ? (event: React.MouseEvent) => {
+        if ((event.target as HTMLElement).closest('button, a, input, textarea, select, [role="menu"]')) return
+        onToggleSelect(event)
+      }
+    : undefined
+
   return (
     <div
+      ref={rootRef}
+      onClick={rowClick}
       className={cn(
         'pf-item group relative flex gap-2',
-        lastEdge && 'pf-item-last',
-        selected && 'border-primary/55 bg-primary-muted/55 shadow-[0_0_0_3px_hsl(var(--primary)/0.07)]',
+        rowClick && 'cursor-pointer',
+        flash && 'pf-item-focus',
+        selected && 'pf-selected border-primary/55 bg-primary-muted/55 shadow-[0_0_0_3px_hsl(var(--primary)/0.07)]',
         dragging && 'rotate-[0.4deg] border-primary/45 shadow-float ring-2 ring-primary/15',
       )}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <div
-        className={cn(
-          'flex shrink-0 items-start gap-1.5 pt-[3px]',
-          typeof index === 'number' ? 'w-[40px]' : 'w-[18px] flex-col items-center',
-        )}
-      >
-        {typeof index === 'number' && (
-          <span className="flex h-[18px] w-4 shrink-0 items-center justify-end text-[10.5px] font-medium tabular-nums text-muted-foreground/55">
-            {index}
-          </span>
-        )}
-        {onToggleSelect ? (
-          <span
-            className={cn(
-              'shrink-0 transition-opacity',
-              alwaysShowCheckbox || selected || hover ? 'opacity-100' : 'opacity-0',
-            )}
-          >
-            <Checkbox checked={selected} onClick={(e) => onToggleSelect(e)} aria-label="选择条目" />
-          </span>
-        ) : (
-          <GripVertical className="mt-1 size-4 text-muted-foreground/30 transition-colors group-hover:text-muted-foreground/65" />
-        )}
-      </div>
+      {showCheckbox ? (
+        <div
+          className={cn(
+            'flex shrink-0 items-start gap-1.5 pt-[2px]',
+            typeof index === 'number' ? 'w-[52px]' : 'w-[18px] flex-col items-center',
+          )}
+        >
+          {typeof index === 'number' && <span className="pf-num">{index}</span>}
+          {onToggleSelect ? (
+            <span
+              className={cn(
+                'shrink-0 transition-opacity',
+                alwaysShowCheckbox || selected || hover ? 'opacity-100' : 'opacity-0',
+              )}
+            >
+              {/* stopPropagation：勾选框点击不能冒泡成整行点击，否则会被切换两次 */}
+              <Checkbox
+                checked={selected}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onToggleSelect(e)
+                }}
+                aria-label={t('选择条目')}
+              />
+            </span>
+          ) : (
+            <GripVertical className="mt-0.5 size-4 text-muted-foreground/30 transition-colors group-hover:text-muted-foreground/65" />
+          )}
+        </div>
+      ) : (
+        /* 待编排区：去掉勾选框，序号用数字胶囊，文本占满其余空间；
+           选中状态只靠外框着色 + 边线高亮，整行点击/Shift 范围选 */
+        typeof index === 'number' && (
+          <div className="flex shrink-0 items-start pt-[2px]">
+            <span className="pf-num">{index}</span>
+          </div>
+        )
+      )}
 
       {showStatus && (
         <Tooltip
-          content={item.progress === 'done' ? '已完成' : item.progress === 'in_progress' ? '进行中' : '待处理'}
+          content={item.progress === 'done' ? t('已完成') : item.progress === 'in_progress' ? t('进行中') : t('待处理')}
         >
-          <button className="mt-[2px] flex size-5 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent" onClick={cycleStatus} aria-label="切换状态">
+          <button className="mt-[2px] flex size-5 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent" onClick={cycleStatus} aria-label={t('切换状态')}>
             {item.progress === 'done' ? (
               <span className="flex size-[18px] items-center justify-center rounded-full bg-success text-success-foreground shadow-[0_2px_6px_-1px_hsl(var(--success)/0.45)]">
                 <Check className="size-3.5" strokeWidth={2.8} />
@@ -242,7 +305,7 @@ function ItemView({
             <div className="flex items-center gap-2">
               <Button size="sm" onClick={save}>
                 <Check />
-                保存
+                {t('保存')}
               </Button>
               <Button
                 size="sm"
@@ -253,9 +316,9 @@ function ItemView({
                 }}
               >
                 <X />
-                取消
+                {t('取消')}
               </Button>
-              <span className="text-2xs text-muted-foreground">Ctrl/⌘ + Enter 保存</span>
+              <span className="text-2xs text-muted-foreground">{t('Ctrl + Enter 保存')}</span>
             </div>
           </div>
         ) : (
@@ -265,7 +328,7 @@ function ItemView({
               'cursor-grab whitespace-pre-wrap break-words text-foreground/90 active:cursor-grabbing',
               sent && item.progress === 'done' && 'text-muted-foreground/75 line-through decoration-border',
             )}
-            title="拖动可调整位置"
+            title={t('拖动可调整位置')}
           >
             {item.body}
           </div>
@@ -276,7 +339,7 @@ function ItemView({
             {item.pullReason && (
               <span className="rounded-md bg-primary-muted px-2 py-0.5 font-medium text-primary-soft">{reasonLabels[item.pullReason] ?? item.pullReason}</span>
             )}
-            {originLabel && <span className="truncate">来源：{originLabel}</span>}
+            {originLabel && <span className="truncate">{t('来源')}：{originLabel}</span>}
           </div>
         )}
       </div>
@@ -288,15 +351,15 @@ function ItemView({
         )}
       >
         {onQuickAdd && (
-          <Tooltip content="加入当前草稿">
-            <button className="pf-icon-btn size-7" onClick={onQuickAdd} aria-label="加入当前草稿">
+          <Tooltip content={t('加入当前草稿')}>
+            <button className="pf-icon-btn size-7" onClick={onQuickAdd} aria-label={t('加入当前草稿')}>
               <Plus />
             </button>
           </Tooltip>
         )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="pf-icon-btn size-7" aria-label="条目菜单">
+            <button className="pf-icon-btn size-7" aria-label={t('条目菜单')}>
               <MoreHorizontal />
             </button>
           </DropdownMenuTrigger>
@@ -309,32 +372,32 @@ function ItemView({
                 }}
               >
                 <Pencil />
-                编辑
+                {t('编辑')}
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem onSelect={() => void copyText(item.body).then(() => notify('已复制条目', 'success'))}>
+            <DropdownMenuItem onSelect={() => void copyText(item.body).then(() => notify(t('已复制条目'), 'success'))}>
               <Copy />
-              复制内容
+              {t('复制内容')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => ui.openOptimize({ itemIds: [item.id] })}>
               <Sparkles />
-              优化这条
+              {t('优化这条')}
             </DropdownMenuItem>
             {sent && (
               <>
                 <DropdownMenuSeparator />
-                <DropdownMenuLabel>拖出到待编排区</DropdownMenuLabel>
+                <DropdownMenuLabel>{t('拖出到待编排区')}</DropdownMenuLabel>
                 <DropdownMenuItem onSelect={() => void pull('not-implemented')}>
                   <CornerUpLeft />
-                  未实现
+                  {t('未实现')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void pull('bugfix')}>
                   <CornerUpLeft />
-                  Bug 修复
+                  {t('Bug 修复')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void pull('related')}>
                   <CornerUpLeft />
-                  关联功能
+                  {t('关联功能')}
                 </DropdownMenuItem>
               </>
             )}
@@ -343,7 +406,7 @@ function ItemView({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem danger onSelect={remove}>
                   <Trash2 />
-                  删除
+                  {t('删除')}
                 </DropdownMenuItem>
               </>
             )}

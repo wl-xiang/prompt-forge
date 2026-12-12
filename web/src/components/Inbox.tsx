@@ -1,12 +1,27 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { Check, ChevronDown, Inbox as InboxIcon, ListChecks, ListPlus, Loader2, Plus, SendHorizontal, X } from 'lucide-react'
+import {
+  Check,
+  ChevronDown,
+  Eraser,
+  Inbox as InboxIcon,
+  ListChecks,
+  ListPlus,
+  Loader2,
+  Plus,
+  SendHorizontal,
+  Sparkles,
+  X,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useT } from '@/lib/i18n'
 import { useStore } from '@/store'
 import type { BatchDetail, ThreadDetail } from '@/types'
 import { ItemRow } from '@/components/ItemRow'
+import { ComposerOptimizeDialog } from '@/components/ComposerOptimizeDialog'
 import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +30,24 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown'
+
+const composerHeightKey = 'promptforge.composerHeight'
+const enterSendKey = 'promptforge.enterSend'
+const minComposerHeight = 64
+const defaultComposerHeight = 96
+
+/** 回车发送默认开：Enter 提交、Shift+Enter 换行；关闭后 Enter 换行、Ctrl+Enter 提交。 */
+function readEnterSend(): boolean {
+  return localStorage.getItem(enterSendKey) !== '0'
+}
+
+/** 输入框高度按设备记住；超过窗口高度的 46% 时收回来。 */
+function readComposerHeight(): number {
+  const raw = Number(localStorage.getItem(composerHeightKey))
+  const max = Math.max(minComposerHeight, Math.round(window.innerHeight * 0.46))
+  if (!Number.isFinite(raw) || raw < minComposerHeight) return Math.min(defaultComposerHeight, max)
+  return Math.min(raw, max)
+}
 
 export interface InboxProps {
   thread: ThreadDetail
@@ -40,9 +73,15 @@ export function Inbox({
   const filter = useStore((s) => s.filter)
   const notify = useStore((s) => s.notify)
   const setSelected = useStore((s) => s.setSelected)
+  const t = useT()
   const [draft, setDraft] = useState('')
   const [saving, setSaving] = useState(false)
   const [targetId, setTargetId] = useState<string | null>(null)
+  const [composerHeight, setComposerHeight] = useState(readComposerHeight)
+  const [enterSend, setEnterSend] = useState(readEnterSend)
+  const [optimizeOpen, setOptimizeOpen] = useState(false)
+  const areaRef = useRef<HTMLTextAreaElement>(null)
+  const dragRef = useRef<{ id: number; startY: number; startHeight: number; latest: number } | null>(null)
   const { setNodeRef, isOver } = useDroppable({ id: 'inbox', data: { type: 'container', target: { kind: 'inbox' } } })
 
   const ids = thread.inbox.map((i) => i.id)
@@ -58,6 +97,19 @@ export function Inbox({
   useEffect(() => {
     if (targetId && !drafts.some((d) => d.id === targetId)) setTargetId(null)
   }, [drafts, targetId])
+
+  // 拖拽中途卸载时把全局光标和选择状态恢复回去。
+  useEffect(() => {
+    return () => {
+      document.body.style.userSelect = ''
+      document.body.style.cursor = ''
+    }
+  }, [])
+
+  const toggleEnterSend = (next: boolean) => {
+    setEnterSend(next)
+    localStorage.setItem(enterSendKey, next ? '1' : '0')
+  }
 
   const submit = async () => {
     const body = draft.trim()
@@ -84,25 +136,68 @@ export function Inbox({
   const addSelected = async () => {
     const picked = [...selectedInbox]
     if (picked.length === 0) {
-      notify('请先勾选要加入的条目', 'info')
+      notify(t('请先勾选要加入的条目'), 'info')
       return
     }
     if (!target) {
-      notify('请先勾选要加入的批次', 'info')
+      notify(t('请先勾选要加入的批次'), 'info')
       return
     }
     await onAddToBatch(target.id, picked)
   }
 
+  /**
+   * 拖上沿调节输入框高度。拖拽过程中直接把高度写到 DOM，
+   * 配合 textarea 去掉 height 过渡，才能做到 1:1 跟手。
+   */
+  const startResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    const area = areaRef.current
+    if (!area) return
+    event.preventDefault()
+    const startHeight = area.getBoundingClientRect().height
+    dragRef.current = {
+      id: event.pointerId,
+      startY: event.clientY,
+      startHeight,
+      latest: startHeight,
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+    document.body.style.userSelect = 'none'
+    document.body.style.cursor = 'ns-resize'
+  }
+
+  const moveResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current
+    if (!drag || drag.id !== event.pointerId) return
+    const maxHeight = Math.max(minComposerHeight, Math.round(window.innerHeight * 0.46))
+    const next = Math.min(maxHeight, Math.max(minComposerHeight, drag.startHeight - (event.clientY - drag.startY)))
+    drag.latest = next
+    if (areaRef.current) areaRef.current.style.height = `${next}px`
+  }
+
+  const endResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current
+    if (!drag || drag.id !== event.pointerId) return
+    dragRef.current = null
+    const final = Math.round(drag.latest)
+    setComposerHeight(final)
+    localStorage.setItem(composerHeightKey, String(final))
+    document.body.style.userSelect = ''
+    document.body.style.cursor = ''
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+  }
+
   return (
-    <section className="flex min-h-0 flex-1 flex-col bg-card/55">
-      <header className="pf-pane-header bg-card/45">
+    <section className="flex min-h-0 flex-1 flex-col bg-card">
+      <header className="pf-pane-header">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex size-7 items-center justify-center rounded-lg bg-primary-muted text-primary-soft">
             <InboxIcon className="size-4" />
           </span>
-          <h2 className="text-[14px] font-semibold tracking-[-0.01em]">待编排</h2>
-          <span className="pf-count">{ids.length}</span>
+          <h2 className="text-[14px] font-semibold tracking-[-0.01em]">{t('待编排')}</h2>
+          <span className="pf-count">{t('{n} 条', { n: ids.length })}</span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {ids.length > 0 && (
@@ -111,28 +206,32 @@ export function Inbox({
               onClick={toggleAll}
             >
               {allSelected ? <X className="size-3.5" /> : <ListChecks className="size-3.5" />}
-              {allSelected ? '取消全选' : '全选'}
+              {allSelected ? t('取消全选') : t('全选')}
             </button>
           )}
         </div>
       </header>
 
       {selectedInbox.length > 0 && (
-        <div className="flex items-center gap-2 border-b border-border/70 bg-primary-muted/40 px-3 py-2">
-          <span className="shrink-0 text-[11.5px] font-medium tabular-nums text-primary-soft">已选 {selectedInbox.length}</span>
+        <div className="flex items-center gap-2 border-b border-border/70 bg-primary-muted/40 px-[5px] py-2">
+          <span className="shrink-0 text-[11.5px] font-medium tabular-nums text-primary-soft">{t('已选 {n}', { n: selectedInbox.length })}</span>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-border/80 bg-card px-2 text-left text-[12px] shadow-xs transition-colors hover:border-input">
                 <span className={cn('min-w-0 flex-1 truncate', target ? 'text-foreground' : 'text-muted-foreground')}>
-                  {target ? target.title : '选择批次'}
+                  {target ? target.title : t('选择批次')}
                 </span>
                 <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="max-w-[280px]">
-              <DropdownMenuLabel>加入哪个批次</DropdownMenuLabel>
+            {/* 弹层与上方触发框等宽（radix 提供 trigger 宽度变量） */}
+            <DropdownMenuContent
+              align="end"
+              style={{ width: 'var(--radix-dropdown-menu-trigger-width)', minWidth: 0 }}
+            >
+              <DropdownMenuLabel>{t('加入哪个批次')}</DropdownMenuLabel>
               {drafts.length === 0 ? (
-                <p className="px-2.5 py-2 text-2xs text-muted-foreground">还没有草稿批次</p>
+                <p className="px-2.5 py-2 text-2xs text-muted-foreground">{t('还没有草稿批次')}</p>
               ) : (
                 drafts.map((d) => (
                   <DropdownMenuItem key={d.id} onSelect={() => setTargetId(d.id)} className="gap-1.5">
@@ -149,13 +248,13 @@ export function Inbox({
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => void onAddToNewBatch([...selectedInbox])}>
                 <Plus />
-                新建草稿批次并加入
+                {t('新建草稿批次并加入')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           <Button size="sm" onClick={addSelected} disabled={saving}>
             <ListPlus />
-            加入
+            {t('加入')}
           </Button>
         </div>
       )}
@@ -163,29 +262,31 @@ export function Inbox({
       <div
         ref={setNodeRef}
         className={cn(
-          'pf-scroll min-h-0 flex-1 px-3 py-3',
+          'pf-pane-scroll min-h-0 flex-1 py-[5px]',
           isOver && 'bg-primary-muted/35 ring-2 ring-inset ring-primary/35',
         )}
       >
         {items.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-xs text-muted-foreground">
             <InboxIcon className="size-5 opacity-40" />
-            {keyword ? <p>没有匹配「{filter}」的条目</p> : <p>待编排区是空的，在下面直接输入即可新增</p>}
+            {keyword ? <p>{t('没有匹配「{kw}」的条目', { kw: filter })}</p> : <p>{t('待编排区是空的，在下面直接输入即可新增')}</p>}
           </div>
         ) : (
           <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               {items.map((item) => (
                 <ItemRow
                   key={item.id}
                   item={item}
                   index={numbers.get(item.id)}
-                  alwaysShowCheckbox
+                  /* 待编排区条目不显示勾选框：整行点击/Shift 范围选中，选中只靠外框着色 + 边线高亮 */
+                  showCheckbox={false}
+                  clickToSelect
                   containerId="inbox"
                   selected={selected.includes(item.id)}
                   onToggleSelect={(e) => onToggleSelect(item.id, e, ids)}
                   onQuickAdd={() => onQuickAdd(item.id)}
-                  originLabel={locateOrigin(thread, item)}
+                  originLabel={locateOrigin(thread, item, t)}
                 />
               ))}
             </div>
@@ -193,37 +294,108 @@ export function Inbox({
         )}
       </div>
 
-      <footer className="shrink-0 border-t border-border/80 bg-card/75 p-2 shadow-[0_-8px_24px_-20px_hsl(var(--shadow-color)/0.28)]">
-        <div className="pf-composer rounded-xl border border-border/70 bg-background/55 p-1.5 shadow-xs transition-within">
-          <textarea
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault()
-                void submit()
+      {/* footer 内距 5px + island 描边 1px = d = x；composer 内距同样 5px，
+          textarea 与 composer 弧同心，与 island 卡片走同一套同心链 20 → 14 → 8 */}
+      <footer className="shrink-0 border-t border-border/65 bg-card p-[5px] shadow-[0_-8px_24px_-20px_hsl(var(--shadow-color)/0.28)]">
+        <div className="pf-composer border border-border/70 bg-background/55 p-[5px] shadow-xs transition-within">
+          <div className="relative">
+            <div
+              role="separator"
+              aria-orientation="horizontal"
+              aria-label={t('拖动调整输入框高度')}
+              onPointerDown={startResize}
+              onPointerMove={moveResize}
+              onPointerUp={endResize}
+              onPointerCancel={endResize}
+              onLostPointerCapture={endResize}
+              className="group/resize absolute -top-1.5 left-0 right-0 z-10 flex h-4 cursor-ns-resize touch-none items-center justify-center"
+            >
+              <span className="h-[3px] w-10 rounded-full bg-foreground/15 transition-colors group-hover/resize:bg-primary/60" />
+            </div>
+            <textarea
+              ref={areaRef}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+                // 回车发送开：Enter 提交、Shift+Enter 换行；关：Ctrl+Enter 提交、Enter 换行
+                const submitKey = enterSend ? !e.shiftKey : e.ctrlKey || e.metaKey
+                if (submitKey) {
+                  e.preventDefault()
+                  void submit()
+                }
+              }}
+              style={{ height: composerHeight }}
+              placeholder={
+                enterSend
+                  ? t('写下一条需求…  回车保存，Shift + Enter 换行')
+                  : t('写下一条需求…  Ctrl + Enter 保存，Enter 换行')
               }
-            }}
-            rows={3}
-            placeholder="写下一条需求…  回车保存，Shift + Enter 换行"
-            className="pf-input block max-h-[46vh] min-h-[64px] w-full resize-y border-transparent bg-card px-2.5 py-2 text-[13.5px] leading-6 shadow-none"
-            title="拖动右下角可调整输入框高度"
-          />
-          <div className="mt-1 flex justify-end">
-            <Button size="sm" onClick={submit} disabled={!draft.trim() || saving} className="pf-composer-submit">
+              className="pf-input block w-full resize-none border-transparent bg-card px-2.5 py-2 text-[13.5px] leading-6 shadow-none transition-colors"
+              title={t('拖动输入框上沿可调整高度')}
+            />
+          </div>
+        </div>
+        <div className="mt-1.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <label
+              className="flex cursor-pointer select-none items-center gap-1.5 text-2xs text-muted-foreground"
+              title={
+                enterSend
+                  ? t('当前：回车发送，Shift + Enter 换行')
+                  : t('当前：Ctrl + Enter 发送，回车换行')
+              }
+            >
+              <Switch checked={enterSend} onCheckedChange={toggleEnterSend} aria-label={t('切换回车发送')} />
+              {t('回车发送')}
+            </label>
+            <Button
+              variant="ghost"
+              onClick={() => setDraft('')}
+              disabled={!draft.trim() || saving}
+              title={t('清空当前输入')}
+              className="pf-nest-bl"
+            >
+              <Eraser />
+              {t('清空')}
+            </Button>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setOptimizeOpen(true)}
+              disabled={!draft.trim() || saving}
+              title={t('生成优化 Prompt，交给其他 AI 改写')}
+            >
+              <Sparkles />
+              {t('优化')}
+            </Button>
+            <Button onClick={submit} disabled={!draft.trim() || saving} className="pf-nest-br">
               {saving ? <Loader2 className="animate-spin" /> : <SendHorizontal />}
-              {saving ? '正在添加…' : '添加条目'}
+              {saving ? t('正在添加…') : t('添加条目')}
             </Button>
           </div>
         </div>
       </footer>
+
+      {optimizeOpen && (
+        <ComposerOptimizeDialog
+          text={draft}
+          onClose={() => setOptimizeOpen(false)}
+          onApply={(value) => {
+            setDraft(value)
+            setOptimizeOpen(false)
+            notify(t('已替换为优化后的内容'), 'success')
+          }}
+        />
+      )}
     </section>
   )
 }
 
-function locateOrigin(thread: ThreadDetail, item: { originBatchId?: string | null; originIndex?: number | null }) {
+function locateOrigin(thread: ThreadDetail, item: { originBatchId?: string | null; originIndex?: number | null }, t: (k: string, v?: Record<string, string | number>) => string) {
   if (!item.originBatchId) return undefined
   const batch = thread.batches.find((b) => b.id === item.originBatchId)
-  if (!batch) return `已删除批次 #${item.originIndex ?? ''}`
+  if (!batch) return t('已删除批次 #{n}', { n: item.originIndex ?? '' })
   return `${batch.title} #${item.originIndex ?? ''}`
 }

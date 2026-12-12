@@ -4,6 +4,16 @@
 
 单个可执行文件，页面全部内联在程序里，数据存在本机 SQLite，不联网、不需要账号。
 
+![PromptForge 主界面](images/screenshot-main.png)
+
+历史批次视图，支持按 Section 分组、完成度追踪与完成度标记：
+
+![历史批次](images/screenshot-history.png)
+
+深色模式：
+
+![深色模式](images/screenshot-dark.png)
+
 ## 功能
 
 - **Thread / Workspace 两级归档**：一个 Thread 对应一个项目或一个阶段，Workspace 用来分组。
@@ -15,7 +25,12 @@
 - **提示词优化**：按专业化、精简化、Grill-me、重复需求整合、顺序建议等模式生成优化用 Prompt；把模型返回的内容粘贴回来可对比差异并回填。
 - **Markdown 协议**：导入导出使用同一套文档格式，导出文件可以再次导入而不产生重复条目。
 - **本地数据**：SQLite 单文件，手动备份与恢复，Thread 删除进回收站保留 30 天。
+- **开箱示例**：空库首次启动会写入一个 `Example` Workspace，包含已发送批次、分区、草稿与待编排条目，直接照着用就能理解批次编排。
+- **快速新建**：可以在设置中开启新建 Thread 自动命名（`thread_<mmdd_HHMMSS>`），点一下就建好，不再弹命名框。
 - **外观**：浅色 / 深色 / 跟随系统，可换主题色与全局圆角。
+- **配色方案**：内置 Default、One Dark、GitHub、Nord、VS Code 等多套方案，均适配浅色 / 深色模式。
+- **界面语言**：简体中文 / English 一键切换。
+- **界面细节**：全局字体大小调节、快捷键统一为 Windows / Linux 风格、重命名默认全选、多选批量拖拽编排。
 
 ## 快速开始
 
@@ -33,6 +48,28 @@ promptforge --port 端口  覆盖默认端口（默认 9901）
 
 默认地址是 <http://127.0.0.1:9901>。端口被占用时程序直接退出并提示，不会自动换端口。
 
+### Docker 部署
+
+也可以用 Docker 跑（数据持久化在 `promptforge-data` 卷里）：
+
+```
+docker compose up -d                    # 默认 8080 端口，无密码（随机访问令牌，见 docker logs）
+PROMPTFORGE_PASSWORD=你的密码 docker compose up -d
+                                        # 设置访问密码，打开页面输入密码登录
+docker compose up -d --build            # 本地构建镜像
+```
+
+网络受限时可以给 build 换镜像源（基础镜像已参数化）：
+
+```
+docker build -t promptforge \
+  --build-arg NODE_IMAGE=docker.m.daocloud.io/library/node:22-alpine \
+  --build-arg GO_IMAGE=docker.m.daocloud.io/library/golang:1.20-alpine \
+  --build-arg RUNTIME_IMAGE=docker.m.daocloud.io/library/alpine:3.21 .
+```
+
+容器内以 `--remote` 模式监听 `0.0.0.0:8080`：设置了 `PROMPTFORGE_PASSWORD` 就走密码登录；没设置则生成随机访问令牌，完整访问地址（含 `?token=…`）在 `docker logs promptforge` 里。
+
 ### 数据位置
 
 - 默认：可执行文件同级的 `data/`（Windows 上是 `promptforge.exe` 旁边的 `data\`，Linux 上是可执行文件旁边的 `data/`）。把程序拷到别处，数据也跟着走，不依赖启动时的工作目录。
@@ -44,7 +81,7 @@ promptforge --port 端口  覆盖默认端口（默认 9901）
 
 ### 导出位置
 
-- 默认：程序目录下的 `./export`，导出的 Markdown 都放在这里，不会散落在程序旁边。
+- 默认：数据目录下的 `export/`（默认即 `data/export/`），数据库、备份和导出的 Markdown 放在一起，整目录拷走即可迁移。
 - 每个 Thread 第一次导出时会记住当时的目录；之后可以在导出对话框里改成别的目录。
 
 ## 从源码构建
@@ -107,6 +144,7 @@ internal/exporter    导出落盘与外部修改检测
 internal/optimize    优化 Prompt 生成与结果解析
 internal/api         HTTP 接口
 web/                 前端源码（React + Vite），web/dist 为构建产物
+images/              README 截图
 scripts/             构建辅助脚本（如 ci 的产物一致性校验）
 docs/                需求、技术选型、执行计划、协议文档
 ```

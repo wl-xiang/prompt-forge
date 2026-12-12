@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Archive,
   CheckCheck,
@@ -15,6 +15,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { api, copyText } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 import { useStore } from '@/store'
 import type { BatchDetail, Progress, ThreadDetail } from '@/types'
 import { ItemRow } from '@/components/ItemRow'
@@ -35,6 +36,7 @@ export function HistoryView({ thread, selected, onToggleSelect }: {
   onToggleSelect: (id: string, event: React.MouseEvent, all: string[]) => void
 }) {
   const ui = useUi()
+  const t = useT()
   const filter = useStore((s) => s.filter)
   const onlyUnfinished = useStore((s) => s.onlyUnfinished)
   const setOnlyUnfinished = useStore((s) => s.setOnlyUnfinished)
@@ -62,22 +64,22 @@ export function HistoryView({ thread, selected, onToggleSelect }: {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center text-xs text-muted-foreground">
         <Archive className="size-6 opacity-40" />
-        <p>{onlyUnfinished || filter ? '没有符合条件的历史批次' : '还没有已发送的批次'}</p>
-        {!onlyUnfinished && !filter && <p className="text-2xs">在草稿批次生成 Prompt 并标记已发送后，会出现在这里</p>}
+        <p>{onlyUnfinished || filter ? t('没有符合条件的历史批次') : t('还没有已发送的批次')}</p>
+        {!onlyUnfinished && !filter && <p className="text-2xs">{t('在草稿批次生成 Prompt 并标记已发送后，会出现在这里')}</p>}
       </div>
     )
   }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-11 items-center justify-between border-b border-border/65 px-4">
+      <div className="flex min-h-11 items-center justify-between border-b border-border/65 px-[5px]">
         <label className="flex cursor-pointer items-center gap-2 text-[11.5px] text-muted-foreground">
           <Checkbox checked={onlyUnfinished} onClick={() => setOnlyUnfinished(!onlyUnfinished)} />
-          只看未完成
+          {t('只看未完成')}
         </label>
-        <span className="text-2xs text-muted-foreground">{batches.length} 个批次</span>
+        <span className="text-2xs text-muted-foreground">{t('{n} 个批次', { n: batches.length })}</span>
       </div>
-      <div className="pf-scroll min-h-0 flex-1 space-y-3 px-3 py-3">
+      <div className="pf-pane-scroll min-h-0 flex-1 space-y-1.5 py-[5px]">
         {batches.map(({ batch, items, done, total, index }) => (
           <SentBatchCard
             key={batch.id}
@@ -120,16 +122,23 @@ function SentBatchCard({
 }) {
   const applyThread = useStore((s) => s.applyThread)
   const notify = useStore((s) => s.notify)
+  const t = useT()
+  const focus = useStore((s) => s.focus)
   const [open, setOpen] = useState(false)
   const ids = items.map((i) => i.id)
   const percent = total ? Math.round((done / total) * 100) : 0
+
+  // 搜索结果落在这个历史批次里时，自动展开，让条目挂载出来给 ItemRow 定位。
+  useEffect(() => {
+    if (focus && focus.batchId === batch.id) setOpen(true)
+  }, [focus, batch.id])
 
   const remove = async () => {
     try {
       const res = await api.deleteBatch(batch.id)
       applyThread(res.thread)
-      notify('已删除历史批次', 'success', {
-        label: '撤销',
+      notify(t('已删除历史批次'), 'success', {
+        label: t('撤销'),
         run: async () => {
           const res2 = await api.undo(res.thread.thread.id)
           applyThread(res2.thread)
@@ -145,7 +154,7 @@ function SentBatchCard({
     try {
       const res = await api.exportBatch(batch.id, dir)
       const file = res.files[0]
-      notify(file?.written ? `已导出到 ${file.path}` : (file?.message ?? '未写入文件'), 'success')
+      notify(file?.written ? t('已导出到 {path}', { path: file.path }) : (file?.message ?? t('未写入文件')), 'success')
     } catch (err) {
       notify((err as Error).message, 'error')
     }
@@ -154,13 +163,13 @@ function SentBatchCard({
   /** 一键把整个批次的条目改成同一个状态。 */
   const markAll = async (progress: Progress) => {
     if (total === 0) {
-      notify('该批次没有条目', 'info')
+      notify(t('该批次没有条目'), 'info')
       return
     }
     try {
       const res = await api.bulkStatus({ batchId: batch.id, all: true, progress })
       applyThread(res.thread)
-      notify(`已把「${batch.title}」全部标记为${progressLabel(progress)}`, 'success')
+      notify(t('已把「{title}」全部标记为{status}', { title: batch.title, status: t(progressLabel(progress)) }), 'success')
     } catch (err) {
       notify((err as Error).message, 'error')
     }
@@ -168,7 +177,7 @@ function SentBatchCard({
 
   return (
     <div className="pf-section">
-      <div className="flex min-h-12 items-center gap-2 px-3">
+      <div className="flex min-h-12 items-center gap-2 px-[5px]">
         <button className="flex min-w-0 flex-1 items-center gap-2" onClick={() => setOpen(!open)}>
           {open ? (
             <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
@@ -179,7 +188,7 @@ function SentBatchCard({
           <span className="truncate text-[13px] font-semibold">{batch.title}</span>
           <span className="pf-count shrink-0">{total}</span>
         </button>
-        <Tooltip content={`${done}/${total} 已完成`}>
+        <Tooltip content={`${done}/${total} ${t('已完成')}`}>
           <span className="flex shrink-0 items-center gap-1 text-2xs text-muted-foreground">
             <span className="h-1.5 w-14 overflow-hidden rounded-full bg-muted shadow-inner">
               <span className="block h-full rounded-full bg-success transition-all" style={{ width: `${percent}%` }} />
@@ -192,67 +201,67 @@ function SentBatchCard({
           title={batch.sentAt ? new Date(batch.sentAt).toLocaleString() : ''}
         >
           <Clock className="size-3" />
-          {formatTime(batch.sentAt) || '未记录时间'}
+          {formatTime(batch.sentAt) || t('未记录时间')}
         </span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm" className="shrink-0 px-2 text-[11.5px]">
               <CheckCheck />
-              全部标记
+              {t('全部标记')}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => void markAll('in_progress')}>
               <Timer />
-              全部进行中
+              {t('全部进行中')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => void markAll('done')}>
               <CircleCheck />
-              全部已完成
+              {t('全部已完成')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => void markAll('pending')}>
               <CircleDot />
-              全部待处理
+              {t('全部待处理')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button variant="ghost" size="icon-sm" onClick={onPrompt} aria-label="预览 Prompt">
+        <Button variant="ghost" size="icon-sm" onClick={onPrompt} aria-label={t('预览 Prompt')}>
           <FileText />
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="批次菜单">
+            <Button variant="ghost" size="icon-sm" aria-label={t('批次菜单')}>
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => void copyPrompt(batch, notify)}>
+            <DropdownMenuItem onSelect={() => void copyPrompt(batch, notify, t)}>
               <Copy />
-              复制 Prompt
+              {t('复制 Prompt')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={onOptimize}>
               <Sparkles />
-              重新优化
+              {t('重新优化')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={exportBatch}>
               <FileText />
-              导出本批次
+              {t('导出本批次')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem danger onSelect={remove}>
               <Trash2 />
-              删除批次
+              {t('删除批次')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
       {open && (
-        <div className="space-y-2 border-t border-border/65 bg-background/25 px-3 py-3">
+        <div className="space-y-1.5 border-t border-border/65 bg-background/25 px-[5px] py-[5px]">
           {items.length === 0 ? (
-            <p className="py-2 text-center text-2xs text-muted-foreground">该批次没有条目</p>
+            <p className="py-2 text-center text-2xs text-muted-foreground">{t('该批次没有条目')}</p>
           ) : (
-            items.map((item, index) => (
+            items.map((item) => (
               <ItemRow
                 key={item.id}
                 item={item}
@@ -261,7 +270,6 @@ function SentBatchCard({
                 sent
                 showStatus
                 selected={selected.includes(item.id)}
-                lastEdge={index === items.length - 1}
                 onToggleSelect={(e) => onToggleSelect(item.id, e, ids)}
               />
             ))
@@ -275,11 +283,12 @@ function SentBatchCard({
 async function copyPrompt(
   batch: BatchDetail,
   notify: (message: string, tone?: 'info' | 'success' | 'error', action?: { label: string; run: () => void | Promise<void> }) => void,
+  t: (key: string, vars?: Record<string, string | number>) => string,
 ) {
   try {
     const res = await api.prompt(batch.id)
     await copyText(res.text)
-    notify('已复制 Prompt 到剪贴板', 'success')
+    notify(t('已复制 Prompt 到剪贴板'), 'success')
   } catch (err) {
     notify((err as Error).message, 'error')
   }

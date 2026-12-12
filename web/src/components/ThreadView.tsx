@@ -7,12 +7,14 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DragMoveEvent,
   type DragStartEvent,
   type Over,
 } from '@dnd-kit/core'
 import { Panel, PanelGroup, PanelResizeHandle, type ImperativePanelHandle } from 'react-resizable-panels'
 import { Check, CheckCheck, FolderPlus, Layers, ListPlus, Trash2, X } from 'lucide-react'
 import { api } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 import { saveSettings } from '@/lib/prefs'
 import { useStore } from '@/store'
 import type { BatchDetail, Item, Progress, ThreadDetail } from '@/types'
@@ -34,8 +36,8 @@ const reasonOptions = [
   { value: 'bugfix', label: 'Bug 修复', hint: '实现有问题需要修' },
   { value: 'related', label: '关联功能', hint: '实现时发现的相关改动' },
 ]
-
 export function ThreadView({ thread }: { thread: ThreadDetail }) {
+  const t = useT()
   const selected = useStore((s) => s.selected)
   const activeBatchId = useStore((s) => s.activeBatchId)
   const splitRatio = useStore((s) => s.app?.settings.splitRatio ?? 0.34)
@@ -44,8 +46,15 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
   const notify = useStore((s) => s.notify)
   const select = useStore((s) => s.select)
   const clearSelection = useStore((s) => s.clearSelection)
+  const focus = useStore((s) => s.focus)
+  const setView = useStore((s) => s.setView)
+  const setFilter = useStore((s) => s.setFilter)
+  const setOnlyUnfinished = useStore((s) => s.setOnlyUnfinished)
 
   const [dragItem, setDragItem] = useState<Item | null>(null)
+  const [dragCount, setDragCount] = useState(1)
+  /** 拖拽悬停时的落位提示：key 为容器（batch:/section:），index 为插入位置。 */
+  const [dropHint, setDropHint] = useState<{ key: string; index: number } | null>(null)
   const [pullTarget, setPullTarget] = useState<{ item: Item; over: Target | null } | null>(null)
   const [busy, setBusy] = useState(false)
   const inboxPanel = useRef<ImperativePanelHandle>(null)
@@ -84,6 +93,29 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
 
   const draftBatches = thread.batches.filter((b) => b.status === 'draft')
   const batch = draftBatches.find((b) => b.id === activeBatchId) ?? draftBatches[0] ?? null
+
+  // 全局搜索点进来时：先切到条目所在的面板，再交给 ItemRow 滚动 + 高亮。
+  // 历史批次还要把那张卡片展开（SentBatchCard 自己监听同一个 focus）。
+  const handledFocus = useRef(0)
+  useEffect(() => {
+    if (!focus || focus.threadId !== thread.thread.id || handledFocus.current === focus.seq) return
+    handledFocus.current = focus.seq
+    const target = focus.batchId ? thread.batches.find((b) => b.id === focus.batchId) : undefined
+    if (target?.status === 'sent') {
+      setFilter('')
+      setOnlyUnfinished(false)
+      setView('history')
+      return
+    }
+    if (target) {
+      setActiveBatch(target.id)
+      setView('draft')
+      return
+    }
+    if (!findItem(thread, focus.itemId)) {
+      notify(t('这条搜索结果已不存在，可能已被删除'), 'info')
+    }
+  }, [focus, thread, setActiveBatch, setFilter, setOnlyUnfinished, setView, notify])
 
   const isEmpty = thread.inbox.length === 0 && thread.batches.length === 0
 
@@ -147,6 +179,48 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     if (data?.type !== 'item' || !data.itemId) return
     const item = findItem(thread, data.itemId)
     if (item) setDragItem(item)
+    // 拖的是已勾选条目时，整批一起移动；浮动层同步显示条数。
+    const current = useStore.getState().selected
+    setDragCount(current.includes(data.itemId) && current.length > 1 ? current.length : 1)
+  }
+
+  const onDragMove = (event: DragMoveEvent) => {
+    const active = event.active.data.current as
+      | { type?: string; itemId?: string; sent?: boolean; containerId?: string }
+      | undefined
+    if (active?.type !== 'item' || !active.itemId || active.sent || !event.over) {
+      setDropHint(null)
+      return
+    }
+    const over = event.over
+    const data = over.data.current as { type?: string; itemId?: string; target?: Target } | undefined
+
+    // 解析悬停目标所在容器：droppable 容器直接给 key，悬停在条目上时反查其容器。
+    let key: string | null = null
+    if (data?.type === 'container' && data.target) {
+      if (data.target.kind === 'section') key = `section:${data.target.sectionId}`
+      else if (data.target.kind === 'ungrouped') key = `batch:${data.target.draftId}`
+    } else if (data?.type === 'item' && data.itemId) {
+      key = containerOf(thread, data.itemId)
+    }
+    // 同容器内排序交给 dnd-kit sortable 自己的位移动画，不额外画空位。
+    if (!key || key === 'inbox' || key === active.containerId) {
+      setDropHint(null)
+      return
+    }
+
+    const ids = containerItemIds(thread, key)
+    let index = ids.length
+    if (data?.type === 'item' && data.itemId) {
+      const i = ids.indexOf(data.itemId)
+      if (i >= 0) {
+        // 指针在悬停条目中点以上插到它前面，否则插到后面。
+        const pointerY = (event.activatorEvent as PointerEvent).clientY + event.delta.y
+        const rect = over.rect
+        index = pointerY < rect.top + rect.height / 2 ? i : i + 1
+      }
+    }
+    setDropHint({ key, index })
   }
 
   const onDragEnd = async (event: DragEndEvent) => {
@@ -155,6 +229,8 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
       | undefined
     const over = event.over
     setDragItem(null)
+    setDragCount(1)
+    setDropHint(null)
     if (!active || !over) return
 
     if (active.type === 'section' && active.sectionId && active.batchId) {
@@ -179,6 +255,20 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
       return
     }
 
+    // 多选批量拖动：拖动已勾选条目、且目标是批次（未分区/分区）时，整批一起移动；
+    // 同一容器内排序仍按单条处理，避免多选重排打乱顺序。
+    const movingIds = selected.includes(itemId) && selected.length > 1 ? [...selected] : [itemId]
+    if (movingIds.length > 1 && (target.kind === 'ungrouped' || target.kind === 'section')) {
+      const ok = await saveLayout(thread, (layout) => {
+        for (const id of movingIds) moveItem(layout, id, target, Number.MAX_SAFE_INTEGER)
+      })
+      if (ok) {
+        clearSelection()
+        notify(t('已把 {n} 条一起拖入批次', { n: movingIds.length }), 'success')
+      }
+      return
+    }
+
     await saveLayout(thread, (layout) => {
       const overData = over.data.current as { type?: string; itemId?: string } | undefined
       const overIndex =
@@ -192,7 +282,7 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     try {
       await api.pullItem(pullTarget.item.id, reason)
       await useStore.getState().reloadThread()
-      notify('已拖出到待编排区', 'success')
+      notify(t('已拖出到待编排区'), 'success')
       setPullTarget(null)
     } catch (err) {
       notify((err as Error).message, 'error')
@@ -215,7 +305,7 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     const ok = await saveLayout(draftInfo.base, (layout) =>
       moveItem(layout, itemId, { kind: 'ungrouped', draftId: draftInfo.draft.id }, Number.MAX_SAFE_INTEGER),
     )
-    if (ok) notify(`已加入草稿「${draftInfo.draft.title}」`, 'success')
+    if (ok) notify(t('已加入草稿「{title}」', { title: draftInfo.draft.title }), 'success')
   }
 
   const bulkStatus = async (progress: Progress) => {
@@ -225,7 +315,7 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     try {
       const res = await api.bulkStatus({ ids, progress })
       applyThread(res.thread)
-      notify(`已把 ${ids.length} 条标记为${progressLabel(progress)}`, 'success')
+      notify(t('已把 {n} 条标记为{status}', { n: ids.length, status: t(progressLabel(progress)) }), 'success')
     } catch (err) {
       notify((err as Error).message, 'error')
     }
@@ -240,8 +330,8 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
         applyThread(res.thread)
       }
       clearSelection()
-      notify(`已删除 ${ids.length} 条`, 'success', {
-        label: '撤销',
+      notify(t('已删除 {n} 条', { n: ids.length }), 'success', {
+        label: t('撤销'),
         run: async () => {
           const res2 = await api.undo(thread.thread.id)
           applyThread(res2.thread)
@@ -261,7 +351,7 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     })
     if (!ok) return
     clearSelection()
-    notify(`已把 ${ids.length} 条加入草稿「${draftInfo.draft.title}」`, 'success')
+    notify(t('已把 {n} 条加入草稿「{title}」', { n: ids.length, title: draftInfo.draft.title }), 'success')
   }
 
   /** 待编排区多选后，一键加入指定草稿批次。 */
@@ -270,7 +360,7 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     const current = useStore.getState().thread ?? thread
     const target = current.batches.find((b) => b.id === batchId && b.status === 'draft')
     if (!target) {
-      notify('该批次已不存在，请重新选择', 'error')
+      notify(t('该批次已不存在，请重新选择'), 'error')
       return
     }
     const ok = await saveLayout(current, (layout) => {
@@ -278,12 +368,12 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     })
     if (!ok) return
     clearSelection()
-    notify(`已把 ${ids.length} 条加入草稿「${target.title}」`, 'success')
+    notify(t('已把 {n} 条加入草稿「{title}」', { n: ids.length, title: target.title }), 'success')
   }
 
   const addToNewBatch = async (ids: string[]) => {
     if (ids.length === 0) {
-      notify('请先勾选要加入的条目', 'info')
+      notify(t('请先勾选要加入的条目'), 'info')
       return
     }
     const draftInfo = await ensureDraft()
@@ -293,7 +383,7 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     })
     if (!ok) return
     clearSelection()
-    notify(`已新建草稿「${draftInfo.draft.title}」并加入 ${ids.length} 条`, 'success')
+    notify(t('已新建草稿「{title}」并加入 {n} 条', { title: draftInfo.draft.title, n: ids.length }), 'success')
   }
 
   const bulkNewSection = async () => {
@@ -301,10 +391,10 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     if (!draftInfo) return
     const before = new Set(draftInfo.draft.sections.map((s) => s.id))
     try {
-      const res = await api.createSection(draftInfo.draft.id, '新分区')
+      const res = await api.createSection(draftInfo.draft.id, t('新分区'))
       applyThread(res.thread)
       const section = res.thread.batches.find((b) => b.id === draftInfo.draft.id)?.sections.find((s) => !before.has(s.id))
-      if (!section) throw new Error('创建分区失败')
+      if (!section) throw new Error(t('创建分区失败'))
       const ids = [...selected]
       const ok = await saveLayout(res.thread, (layout) => {
         for (const id of ids) moveItem(layout, id, { kind: 'section', sectionId: section.id, draftId: draftInfo.draft.id }, Number.MAX_SAFE_INTEGER)
@@ -321,18 +411,23 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragStart={onDragStart}
+      onDragMove={onDragMove}
       onDragEnd={onDragEnd}
-      onDragCancel={() => setDragItem(null)}
+      onDragCancel={() => {
+        setDragItem(null)
+        setDropHint(null)
+      }}
     >
       <div className="relative flex min-h-0 flex-1 flex-col">
         <PanelGroup direction="horizontal" className="min-h-0 flex-1" onLayout={rememberSplit}>
-          <Panel defaultSize={(1 - splitRatio) * 100} minSize={30} className="flex min-h-0 flex-col border-r border-border bg-muted/25">
+          <Panel defaultSize={(1 - splitRatio) * 100} minSize={30} className="pf-island flex min-h-0 flex-col bg-card">
             <BatchBoard
               thread={thread}
               batch={batch}
               selected={selected}
               onToggleSelect={handleSelect}
               onSelectBatch={setActiveBatch}
+              dropHint={dropHint}
             />
           </Panel>
           <PanelResizeHandle className="pf-resize-handle" />
@@ -340,8 +435,9 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
             ref={inboxPanel}
             defaultSize={splitRatio * 100}
             minSize={20}
-            maxSize={45}
-            className="flex min-h-0 flex-col bg-surface"
+            /* 上限按分组宽度的 65% 设置：默认侧栏宽度下待编排区最宽约占屏幕一半 */
+            maxSize={65}
+            className="pf-island flex min-h-0 flex-col bg-card"
           >
             <Inbox
               thread={thread}
@@ -359,34 +455,34 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
         {hasBatchSelection && (
           <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center">
             <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-border/90 bg-popover px-2.5 py-2 shadow-overlay">
-              <span className="px-2 text-xs font-medium text-muted-foreground">已选 {selected.length}</span>
+              <span className="px-2 text-xs font-medium text-muted-foreground">{t('已选 {n}', { n: selected.length })}</span>
               <Button variant="ghost" size="sm" onClick={bulkToDraft} disabled={busy}>
                 <ListPlus />
-                加入草稿
+                {t('加入草稿')}
               </Button>
               <Button variant="ghost" size="sm" onClick={bulkNewSection} disabled={busy}>
                 <FolderPlus />
-                新建分区
+                {t('新建分区')}
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="sm">
                     <Check />
-                    标记状态
+                    {t('标记状态')}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="center">
-                  <DropdownMenuLabel>批量标记</DropdownMenuLabel>
-                  <DropdownMenuItem onSelect={() => void bulkStatus('pending')}>待处理</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void bulkStatus('in_progress')}>进行中</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void bulkStatus('done')}>已完成</DropdownMenuItem>
+                  <DropdownMenuLabel>{t('批量标记')}</DropdownMenuLabel>
+                  <DropdownMenuItem onSelect={() => void bulkStatus('pending')}>{t('待处理')}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void bulkStatus('in_progress')}>{t('进行中')}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void bulkStatus('done')}>{t('已完成')}</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
               <Button variant="ghost" size="sm" onClick={bulkDelete}>
                 <Trash2 />
-                删除
+                {t('删除')}
               </Button>
-              <Button variant="ghost" size="icon-sm" onClick={clearSelection} aria-label="取消选择">
+              <Button variant="ghost" size="icon-sm" onClick={clearSelection} aria-label={t('取消选择')}>
                 <X />
               </Button>
             </div>
@@ -395,17 +491,17 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
 
         {isEmpty && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="pointer-events-none max-w-sm rounded-2xl border border-border/85 bg-card/95 p-7 text-center shadow-float">
-              <span className="mx-auto mb-4 flex size-11 items-center justify-center rounded-xl bg-primary-muted text-primary-soft">
+            <div className="pointer-events-none max-w-sm rounded-lg border border-border/85 bg-card/95 p-7 text-center shadow-float">
+              <span className="mx-auto mb-4 flex size-11 items-center justify-center rounded-lg bg-primary-muted text-primary-soft">
                 <Layers className="size-5" />
               </span>
-              <p className="text-[15px] font-semibold">先写下第一条提示词</p>
+              <p className="text-[15px] font-semibold">{t('先写下第一条提示词')}</p>
               <p className="mt-2 text-xs leading-6 text-muted-foreground">
-                在右下角输入框回车即可新增条目，再拖到左侧批次里编排；同一个 Thread 可以按阶段拆成多个批次。
+                {t('在右下角输入框回车即可新增条目，再拖到左侧批次里编排；同一个 Thread 可以按阶段拆成多个批次。')}
               </p>
               <p className="mt-2 flex items-center justify-center gap-1 text-2xs text-muted-foreground">
                 <CheckCheck className="size-3" />
-                也可以从 Markdown 文件导入已有记录
+                {t('也可以从 Markdown 文件导入已有记录')}
               </p>
             </div>
           </div>
@@ -414,8 +510,13 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
 
       <DragOverlay dropAnimation={null}>
         {dragItem ? (
-          <div className="max-w-md rounded-lg border border-primary/50 bg-surface px-3 py-2 text-[13px] shadow-xl">
+          <div className="relative max-w-md rounded-lg border border-primary/50 bg-surface px-3 py-2 text-[13px] shadow-xl">
             <p className="line-clamp-4 whitespace-pre-wrap break-words">{dragItem.body}</p>
+            {dragCount > 1 && (
+              <span className="absolute -top-2.5 -right-2 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground shadow-sm">
+                {dragCount}
+              </span>
+            )}
           </div>
         ) : null}
       </DragOverlay>
@@ -423,8 +524,8 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
       <Dialog open={!!pullTarget} onOpenChange={(open) => !open && setPullTarget(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>拖出为返工条目</DialogTitle>
-            <DialogDescription>会复制这条内容到待编排区，并保留与原条目的关联。</DialogDescription>
+            <DialogTitle>{t('拖出为返工条目')}</DialogTitle>
+            <DialogDescription>{t('会复制这条内容到待编排区，并保留与原条目的关联。')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
             {reasonOptions.map((opt) => (
@@ -435,8 +536,8 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
               >
                 <span className="mt-1 size-3 shrink-0 rounded-full border border-border bg-muted" />
                 <span className="min-w-0">
-                  <span className="block text-[13px] font-medium">{opt.label}</span>
-                  <span className="block text-2xs text-muted-foreground">{opt.hint}</span>
+                  <span className="block text-[13px] font-medium">{t(opt.label)}</span>
+                  <span className="block text-2xs text-muted-foreground">{t(opt.hint)}</span>
                 </span>
               </button>
             ))}
@@ -446,7 +547,7 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setPullTarget(null)}>
-              取消
+              {t('取消')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -477,6 +578,22 @@ function containerOf(thread: ThreadDetail, itemId: string): string | null {
   }
   if (thread.inbox.some((i) => i.id === itemId)) return 'inbox'
   return null
+}
+
+/** 容器 key（batch:/section:）对应的条目 id 列表，用于计算插入位置。 */
+function containerItemIds(thread: ThreadDetail, key: string): string[] {
+  if (key.startsWith('batch:')) {
+    return thread.batches.find((b) => b.id === key.slice(6))?.items.map((i) => i.id) ?? []
+  }
+  if (key.startsWith('section:')) {
+    const sid = key.slice(8)
+    for (const b of thread.batches) {
+      for (const s of b.sections) {
+        if (s.id === sid) return s.items.map((i) => i.id)
+      }
+    }
+  }
+  return []
 }
 
 function fromContainerId(id: string, thread: ThreadDetail): Target | null {

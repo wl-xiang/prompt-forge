@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { ApiError, api } from '@/lib/api'
+import { resolveLang } from '@/lib/i18n'
 import type { AppState, ThreadDetail } from '@/types'
 
 export interface ToastAction {
@@ -16,6 +17,15 @@ export interface Toast {
 
 export type BoardView = 'draft' | 'history'
 
+/** A request from global search: which item to reveal, and where it lives. */
+export interface FocusRequest {
+  itemId: string
+  batchId: string | null
+  threadId: string
+  /** Bumped on every request so clicking the same hit twice still re-scrolls. */
+  seq: number
+}
+
 interface Store {
   app: AppState | null
   thread: ThreadDetail | null
@@ -28,6 +38,7 @@ interface Store {
   view: BoardView
   filter: string
   onlyUnfinished: boolean
+  focus: FocusRequest | null
 
   init: () => Promise<void>
   refreshState: () => Promise<void>
@@ -44,6 +55,7 @@ interface Store {
   setView: (view: BoardView) => void
   setFilter: (value: string) => void
   setOnlyUnfinished: (value: boolean) => void
+  focusItem: (input: { itemId: string; batchId?: string | null; threadId: string }) => void
   setApp: (app: AppState) => void
 }
 
@@ -64,11 +76,13 @@ export const useStore = create<Store>((set, get) => ({
   view: 'draft',
   filter: '',
   onlyUnfinished: false,
+  focus: null,
 
   init: async () => {
     set({ fatalError: null })
     try {
       const app = await api.state()
+      document.documentElement.lang = resolveLang(app.settings.language) === 'en' ? 'en' : 'zh-CN'
       set({ app, ready: true })
       const remembered = localStorage.getItem(lastThreadKey)
       const exists = app.workspaces.some((w) => w.threads.some((t) => t.id === remembered))
@@ -107,6 +121,7 @@ export const useStore = create<Store>((set, get) => ({
         activeBatchId: drafts[0]?.id ?? null,
         filter: '',
         onlyUnfinished: false,
+        focus: null,
       })
     } catch (err) {
       get().notify((err as Error).message, 'error')
@@ -173,6 +188,10 @@ export const useStore = create<Store>((set, get) => ({
   setView: (view) => set({ view }),
   setFilter: (value) => set({ filter: value }),
   setOnlyUnfinished: (value) => set({ onlyUnfinished: value }),
+  focusItem: ({ itemId, batchId, threadId }) =>
+    set((state) => ({
+      focus: { itemId, batchId: batchId ?? null, threadId, seq: (state.focus?.seq ?? 0) + 1 },
+    })),
   setApp: (app) => set({ app }),
 }))
 

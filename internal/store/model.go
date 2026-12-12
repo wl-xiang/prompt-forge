@@ -61,6 +61,17 @@ type Item struct {
 	UpdatedAt     string `json:"updatedAt"`
 }
 
+// SearchHit is one item plus the context needed to jump to it and to label
+// the result list (which thread / batch it lives in).
+type SearchHit struct {
+	Item
+	ThreadTitle   string `json:"threadTitle"`
+	WorkspaceID   string `json:"workspaceId"`
+	WorkspaceName string `json:"workspaceName"`
+	BatchTitle    string `json:"batchTitle,omitempty"`
+	BatchStatus   string `json:"batchStatus,omitempty"`
+}
+
 // Progress summarises how many items of a batch are done.
 type Progress struct {
 	Total int `json:"total"`
@@ -114,14 +125,27 @@ type TrashEntry struct {
 
 // Settings holds the global options stored in the data directory.
 type Settings struct {
-	ThemeMode       string  `json:"themeMode"`
-	ThemeColor      string  `json:"themeColor"`
+	ThemeMode  string `json:"themeMode"`
+	ThemeColor string `json:"themeColor"`
+	// ColorScheme 选用整套配色变量方案，取值由 validColorSchemes 约束，
+	// 前端 theme.ts 据此覆盖基础调色板。
+	ColorScheme     string  `json:"colorScheme"`
 	Radius          int     `json:"radius"`
 	DraftLimit      int     `json:"draftLimit"`
 	SidebarWidth    int     `json:"sidebarWidth"`
 	SplitRatio      float64 `json:"splitRatio"`
 	LastWorkspaceID string  `json:"lastWorkspaceId"`
 	LastThreadID    string  `json:"lastThreadId"`
+	// AutoNameThread creates new threads directly with thread_<mmdd_HHMM>
+	// instead of asking for a title first.
+	AutoNameThread bool `json:"autoNameThread"`
+	// NameFormat controls auto naming for new threads/batches:
+	// "increment" → thread_1 / batch_1（重名自增），"timestamp" → thread_1213_143005 / batch_12-13_14:30。
+	NameFormat string `json:"nameFormat"`
+	// UiScale 是界面字体缩放百分比（90/100/110/125），前端以 root zoom 应用。
+	UiScale int `json:"uiScale"`
+	// Language 是界面语言："zh"（简体中文）或 "en"（English）。
+	Language string `json:"language"`
 }
 
 // DefaultSettings returns the settings used on a fresh install.
@@ -129,10 +153,15 @@ func DefaultSettings() Settings {
 	return Settings{
 		ThemeMode:    "system",
 		ThemeColor:   "#2563eb",
+		ColorScheme:  "default",
 		Radius:       12,
-		DraftLimit:   4,
-		SidebarWidth: 280,
-		SplitRatio:   0.42,
+		DraftLimit:     4,
+		SidebarWidth:   280,
+		SplitRatio:     0.42,
+		AutoNameThread: true,
+		NameFormat:     "increment",
+		UiScale:        100,
+		Language:       "zh",
 	}
 }
 

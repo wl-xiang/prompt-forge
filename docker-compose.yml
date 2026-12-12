@@ -1,0 +1,17 @@
+services:
+  promptforge:
+    build: .
+    image: promptforge:latest
+    container_name: promptforge
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # 访问密码：设置后打开页面输入该密码登录；
+      # 留空则使用随机访问令牌，完整访问地址（含 ?token=…）看 `docker logs promptforge`。
+      - PROMPTFORGE_PASSWORD=${PROMPTFORGE_PASSWORD:-}
+      - TZ=Asia/Shanghai
+    volumes:
+      - promptforge-data:/data
+volumes:
+  promptforge-data:

@@ -457,6 +457,28 @@ func TestOptimizePromptAndDiff(t *testing.T) {
 	}
 }
 
+func TestOptimizeFreeformText(t *testing.T) {
+	e := newTestEnv(t, "")
+
+	res := e.do(t, "POST", "/api/optimize/text", map[string]interface{}{
+		"text":  "把登录页改成暗色主题，保留记住我",
+		"modes": []string{"professional", "concise"},
+	})
+	text := res["text"].(string)
+	for _, want := range []string{"<提示词草稿>", "把登录页改成暗色主题", "专业化", "精简化", "只输出优化后的提示词正文"} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("freeform optimize prompt missing %q:\n%s", want, text)
+		}
+	}
+
+	if rec := e.raw("POST", "/api/optimize/text", map[string]interface{}{"text": "  ", "modes": []string{"professional"}}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("empty text -> %d, want 400", rec.Code)
+	}
+	if rec := e.raw("POST", "/api/optimize/text", map[string]interface{}{"text": "x", "modes": []string{}}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("no modes -> %d, want 400", rec.Code)
+	}
+}
+
 func TestSearchAndSettingsPersist(t *testing.T) {
 	e := newTestEnv(t, "")
 	state := e.do(t, "GET", "/api/state", nil)
@@ -467,8 +489,39 @@ func TestSearchAndSettingsPersist(t *testing.T) {
 		"bodies": []string{"深色模式支持", "导出 Markdown"},
 	})
 	found := e.do(t, "GET", "/api/search?q=深色", nil)
-	if len(asList(found["items"])) != 1 {
+	hits := asList(found["items"])
+	if len(hits) != 1 {
 		t.Fatalf("search = %v", found["items"])
+	}
+	hit := asMap(hits[0])
+	if hit["threadTitle"].(string) != "Search" || hit["workspaceName"].(string) == "" {
+		t.Fatalf("search hit lost context: %v", hit)
+	}
+	if status, ok := hit["batchStatus"].(string); ok && status != "" {
+		t.Fatalf("inbox hit should not have a batch status: %v", hit)
+	}
+
+	// A hit inside a sent (history) batch must carry the batch title & status so
+	// the UI can open the history view and expand that batch.
+	detail := e.do(t, "GET", "/api/threads/"+threadID, nil)
+	draftID := asMap(asList(detail["batches"])[0])["id"].(string)
+	e.do(t, "POST", "/api/threads/"+threadID+"/items", map[string]interface{}{
+		"bodies": []string{"深色批次条目"}, "batchId": draftID,
+	})
+	e.do(t, "POST", "/api/batches/"+draftID+"/send", nil)
+	found = e.do(t, "GET", "/api/search?q=深色", nil)
+	hits = asList(found["items"])
+	if len(hits) != 2 {
+		t.Fatalf("search after send = %v", hits)
+	}
+	var sentHit map[string]interface{}
+	for _, raw := range hits {
+		if status, _ := asMap(raw)["batchStatus"].(string); status == "sent" {
+			sentHit = asMap(raw)
+		}
+	}
+	if sentHit == nil || sentHit["batchTitle"].(string) == "" || sentHit["batchId"].(string) != draftID {
+		t.Fatalf("sent batch hit lost context: %v", hits)
 	}
 
 	settings := asMap(state["settings"])
@@ -569,6 +622,22 @@ func TestInvalidSettingsRejected(t *testing.T) {
 	rec := e.raw("PUT", "/api/settings", map[string]interface{}{"themeMode": "purple", "radius": 8, "draftLimit": 3})
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("invalid theme -> %d", rec.Code)
+	}
+}
+
+func TestSettingsColorScheme(t *testing.T) {
+	e := newTestEnv(t, "")
+	state := e.do(t, "GET", "/api/state", nil)
+	settings := asMap(state["settings"])
+	settings["colorScheme"] = "one-dark"
+	e.do(t, "PUT", "/api/settings", settings)
+	again := e.do(t, "GET", "/api/settings", nil)
+	if again["colorScheme"].(string) != "one-dark" {
+		t.Fatalf("colorScheme not saved: %v", again)
+	}
+	rec := e.raw("PUT", "/api/settings", map[string]interface{}{"colorScheme": "solarized"})
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid colorScheme -> %d", rec.Code)
 	}
 }
 

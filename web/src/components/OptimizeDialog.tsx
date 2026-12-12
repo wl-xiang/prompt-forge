@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Copy, CornerDownLeft, Diamond, Diff, Loader2, Sparkles, X } from 'lucide-react'
 import { api, copyText } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useStore } from '@/store'
 import type { DiffResult, PromptInfo } from '@/types'
@@ -18,6 +19,7 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
   const thread = useStore((s) => s.thread)
   const applyThread = useStore((s) => s.applyThread)
   const notify = useStore((s) => s.notify)
+  const t = useT()
 
   const modes = useMemo(() => app?.modes ?? [], [app?.modes])
   const [picked, setPicked] = useState<string[]>(() => ['professional'])
@@ -34,7 +36,7 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
 
   const generate = async () => {
     if (picked.length === 0) {
-      notify('至少选择一种优化模式', 'error')
+      notify(t('至少选择一种优化模式'), 'error')
       return
     }
     setLoading(true)
@@ -45,7 +47,7 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
       } else if (target.itemIds?.length && thread) {
         res = await api.optimizeSelection(thread.thread.id, target.itemIds, picked)
       } else {
-        throw new Error('没有可优化的条目')
+        throw new Error(t('没有可优化的条目'))
       }
       setInfo(res)
       setStep('prompt')
@@ -58,7 +60,7 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
 
   const runDiff = async () => {
     if (!target.batchId) {
-      notify('针对选中条目的优化暂不支持自动回填，请复制文本后手动修改', 'info')
+      notify(t('针对选中条目的优化暂不支持自动回填，请复制文本后手动修改'), 'info')
       return
     }
     if (!pasted.trim()) return
@@ -77,7 +79,7 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
     if (!diff) return
     const changed = diff.entries.filter((e) => e.itemId && e.after.trim() && e.after !== e.before)
     if (changed.length === 0) {
-      notify('没有需要回填的变化', 'info')
+      notify(t('没有需要回填的变化'), 'info')
       return
     }
     setApplying(true)
@@ -86,7 +88,7 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
         const res = await api.patchItem(entry.itemId, { body: entry.after.trim() })
         applyThread(res.thread)
       }
-      notify(`已回填 ${changed.length} 条`, 'success')
+      notify(t('已回填 {n} 条', { n: changed.length }), 'success')
       onClose()
     } catch (err) {
       notify((err as Error).message, 'error')
@@ -105,12 +107,12 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
         <DialogHeader>
           <DialogTitle className="flex items-center gap-1.5">
             <Sparkles className="size-4 text-primary-soft" />
-            优化提示词
+            {t('优化提示词')}
           </DialogTitle>
           <DialogDescription>
             {target.batchId
-              ? '生成用于优化的 Prompt，交给任意模型改写后粘贴回来即可对比回填。'
-              : `针对选中的 ${target.itemIds?.length ?? 0} 条生成优化 Prompt。`}
+              ? t('生成用于优化的 Prompt，交给任意模型改写后粘贴回来即可对比回填。')
+              : t('针对选中的 {n} 条生成优化 Prompt。', { n: target.itemIds?.length ?? 0 })}
           </DialogDescription>
         </DialogHeader>
 
@@ -132,28 +134,28 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
                       className="mt-0.5"
                     />
                     <span className="min-w-0">
-                      <span className="block text-[13px] font-medium">{mode.label}</span>
-                      <span className="block text-2xs text-muted-foreground">{mode.hint}</span>
+                      <span className="block text-[13px] font-medium">{t(mode.label)}</span>
+                      <span className="block text-2xs text-muted-foreground">{t(mode.hint)}</span>
                     </span>
                   </label>
                 ))}
               </div>
               <p className="text-2xs leading-5 text-muted-foreground">
-                优化过程不会自动调用模型：先把生成的 Prompt 复制给模型，再把模型返回的 Markdown 粘贴回来对比，确认后再回填。
+                {t('优化过程不会自动调用模型：先把生成的 Prompt 复制给模型，再把模型返回的 Markdown 粘贴回来对比，确认后再回填。')}
               </p>
             </>
           ) : (
             <>
               <section className="flex min-h-0 flex-1 flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-medium">优化 Prompt</h3>
+                  <h3 className="text-xs font-medium">{t('优化 Prompt')}</h3>
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => info && void copyText(info.text).then(() => notify('已复制', 'success'))}
+                    onClick={() => info && void copyText(info.text).then(() => notify(t('已复制'), 'success'))}
                   >
                     <Copy />
-                    复制
+                    {t('复制')}
                   </Button>
                 </div>
                 <textarea
@@ -165,13 +167,13 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
 
               <section className="flex shrink-0 flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-medium">模型返回结果</h3>
-                  <span className="text-2xs text-muted-foreground">支持粘贴完整 Markdown 文档</span>
+                  <h3 className="text-xs font-medium">{t('模型返回结果')}</h3>
+                  <span className="text-2xs text-muted-foreground">{t('支持粘贴完整 Markdown 文档')}</span>
                 </div>
                 <textarea
                   value={pasted}
                   onChange={(e) => setPasted(e.target.value)}
-                  placeholder="把模型改写后的内容粘贴到这里，然后点击「对比差异」"
+                  placeholder={t('把模型改写后的内容粘贴到这里，然后点击「对比差异」')}
                   className="pf-scroll h-[130px] resize-none rounded-lg border border-border bg-background p-3 font-mono text-[12px] leading-6 outline-none focus:ring-2 focus:ring-ring"
                 />
               </section>
@@ -179,14 +181,14 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
               {diff && (
                 <section className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-medium">差异预览</h3>
+                    <h3 className="text-xs font-medium">{t('差异预览')}</h3>
                     <span className="text-2xs text-muted-foreground">
-                      变更 {diff.entries.filter((e) => e.after !== e.before).length} 条
-                      {diff.missing.length > 0 && ` · 缺少 ${diff.missing.length} 条`}
-                      {diff.extra.length > 0 && ` · 多出 ${diff.extra.length} 条`}
+                      {t('变更 {n} 条', { n: diff.entries.filter((e) => e.after !== e.before).length })}
+                      {diff.missing.length > 0 && ` · ${t('缺少 {n} 条', { n: diff.missing.length })}`}
+                      {diff.extra.length > 0 && ` · ${t('多出 {n} 条', { n: diff.extra.length })}`}
                     </span>
                   </div>
-                  <div className="pf-scroll max-h-[220px] space-y-1.5 overflow-y-auto rounded-lg border border-border p-2">
+                  <div className="pf-scroll max-h-[220px] space-y-1.5 overflow-y-auto rounded-lg border border-border p-[5px]">
                     {diff.entries.map((entry) => (
                       <div key={`${entry.itemId}-${entry.number}`} className="pf-diff-entry rounded-md bg-muted/40 p-2">
                         <div className="mb-1 flex items-center gap-1.5 text-2xs text-muted-foreground">
@@ -199,7 +201,7 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
                       </div>
                     ))}
                     {diff.entries.length === 0 && (
-                      <p className="py-3 text-center text-2xs text-muted-foreground">没有解析出条目</p>
+                      <p className="py-3 text-center text-2xs text-muted-foreground">{t('没有解析出条目')}</p>
                     )}
                   </div>
                   {diff.ordering && <p className="text-2xs text-warning">{diff.ordering}</p>}
@@ -213,33 +215,33 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
           {step === 'prompt' && (
             <Button variant="ghost" onClick={() => setStep('config')} className="mr-auto">
               <ArrowLeft />
-              重新选择模式
+              {t('重新选择模式')}
             </Button>
           )}
           {step === 'config' ? (
             <>
               <Button variant="ghost" onClick={onClose}>
                 <X />
-                取消
+                {t('取消')}
               </Button>
               <Button onClick={generate} disabled={loading || picked.length === 0}>
                 {loading ? <Loader2 className="animate-spin" /> : <Sparkles />}
-                生成优化 Prompt
+                {t('生成优化 Prompt')}
               </Button>
             </>
           ) : (
             <>
               <Button variant="ghost" onClick={onClose}>
                 <X />
-                关闭
+                {t('关闭')}
               </Button>
               <Button variant="outline" onClick={runDiff} disabled={loading || !pasted.trim() || !target.batchId}>
                 {loading ? <Loader2 className="animate-spin" /> : <Diff />}
-                对比差异
+                {t('对比差异')}
               </Button>
               <Button onClick={applyDiff} disabled={!diff || applying}>
                 {applying ? <Loader2 className="animate-spin" /> : <CornerDownLeft />}
-                回填所选批次
+                {t('回填所选批次')}
               </Button>
             </>
           )}

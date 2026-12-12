@@ -32,7 +32,7 @@ var (
 func main() {
 	var (
 		remote   = flag.Bool("remote", false, "允许局域网内的其他设备访问（需要密码或访问令牌）")
-		password = flag.String("password", os.Getenv("PROMPTFORGE_PASSWORD"), "Remote 模式访问密码（也可用 PROMPTFORGE_PASSWORD；不设置则使用随机访问令牌）")
+		password = flag.String("password", os.Getenv("PROMPTFORGE_PASSWORD"), "访问密码：设置了就必须登录鉴权（本地/远程均生效；也可用 PROMPTFORGE_PASSWORD）。Remote 模式下不设置则使用随机访问令牌")
 		noOpen   = flag.Bool("no-open", false, "启动后不自动打开浏览器")
 		dataDir  = flag.String("data", "", "指定数据目录（默认与可执行文件同级的 ./data）")
 		port     = flag.Int("port", 9901, "监听端口")
@@ -61,23 +61,28 @@ func main() {
 	if err := st.EnsureDefaultWorkspace(); err != nil {
 		log.Fatalf("无法初始化数据: %v", err)
 	}
+	if seeded, err := st.SeedExampleData(); err != nil {
+		log.Printf("无法写入示例 Workspace: %v", err)
+	} else if seeded {
+		log.Printf("首次启动：已创建 %s 示例 Workspace", store.ExampleWorkspaceName)
+	}
 	if n, err := st.PurgeExpiredTrash(); err == nil && n > 0 {
 		log.Printf("已清理 %d 个超过保留期的回收站 Thread", n)
 	}
 
-	exeDir := exeDirectory()
 	token := ""
 	remotePassword := ""
-	if *remote {
-		if strings.TrimSpace(*password) != "" {
-			remotePassword = *password
-		} else {
-			token = newToken()
-		}
+	// 设置了密码就启用鉴权（--password 或环境变量），本地/远程模式都生效；
+	// 只开 --remote 且没给密码时退回随机访问令牌。
+	if strings.TrimSpace(*password) != "" {
+		remotePassword = *password
+	} else if *remote {
+		token = newToken()
 	}
 
-	// 导出的 Markdown 默认落在程序目录下的 export 文件夹，避免散落在一堆文件里。
-	exportDir := filepath.Join(exeDir, "export")
+	// 导出的 Markdown 默认落在数据目录下的 export 文件夹：
+	// 数据库、备份和导出物都跟着 --data 一起走，换机器时整目录拷走即可。
+	exportDir := filepath.Join(dir, "export")
 	if err := os.MkdirAll(exportDir, 0o755); err != nil {
 		log.Printf("无法创建默认导出目录 %s: %v", exportDir, err)
 	}
@@ -118,11 +123,14 @@ func main() {
 	fmt.Printf("PromptForge %s\n", version)
 	fmt.Printf("数据目录: %s\n", dir)
 	fmt.Printf("访问地址: %s\n", url)
+	if remotePassword != "" {
+		fmt.Println("已启用密码鉴权：首次访问请输入启动时设置的 Password。")
+	}
 	if *remote {
-		if remotePassword != "" {
-			fmt.Println("远程模式已开启：首次访问请输入启动时设置的 Password。")
-		} else {
+		if token != "" {
 			fmt.Println("远程模式已开启：局域网内的设备需要使用完整访问地址中的令牌。")
+		} else {
+			fmt.Println("远程模式已开启。")
 		}
 	}
 	if !*noOpen {

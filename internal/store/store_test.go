@@ -5,6 +5,46 @@ import (
 	"testing"
 )
 
+func TestAutoNameThreadSetting(t *testing.T) {
+	st, err := Open(filepath.Join(t.TempDir(), "autoname.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+
+	got, err := st.GetSettings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.AutoNameThread {
+		t.Fatalf("fresh install should auto name threads")
+	}
+
+	got.AutoNameThread = false
+	if _, err := st.SaveSettings(got); err != nil {
+		t.Fatal(err)
+	}
+	again, err := st.GetSettings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.AutoNameThread {
+		t.Fatalf("auto name = true after saving false")
+	}
+
+	// 老数据库没有这个键，读出来要走新默认值（开启）。
+	if _, err := st.db.Exec("DELETE FROM settings WHERE key = 'autoNameThread'"); err != nil {
+		t.Fatal(err)
+	}
+	legacy, err := st.GetSettings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !legacy.AutoNameThread {
+		t.Fatalf("missing key should fall back to the default (on)")
+	}
+}
+
 func TestRadiusDefaultMigration(t *testing.T) {
 	if DefaultSettings().Radius != 12 {
 		t.Fatalf("default radius = %d, want 12", DefaultSettings().Radius)

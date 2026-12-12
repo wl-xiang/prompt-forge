@@ -2,6 +2,7 @@ import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useT } from '@/lib/i18n'
 
 export const Dialog = DialogPrimitive.Root
 export const DialogTrigger = DialogPrimitive.Trigger
@@ -10,7 +11,9 @@ export const DialogClose = DialogPrimitive.Close
 export const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { wide?: boolean }
->(({ className, children, wide, ...props }, ref) => (
+>(({ className, children, wide, ...props }, ref) => {
+  const t = useT()
+  return (
   <DialogPrimitive.Portal>
     <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[hsl(var(--scrim)/0.38)] data-[state=open]:animate-fade-in dark:bg-[hsl(var(--scrim)/0.62)]" />
     <DialogPrimitive.Content
@@ -25,11 +28,12 @@ export const DialogContent = React.forwardRef<
       {children}
       <DialogPrimitive.Close className="pf-icon-btn pf-dialog-close absolute right-4 top-4">
         <X />
-        <span className="sr-only">关闭</span>
+        <span className="sr-only">{t('关闭')}</span>
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>
   </DialogPrimitive.Portal>
-))
+  )
+})
 DialogContent.displayName = 'DialogContent'
 
 export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

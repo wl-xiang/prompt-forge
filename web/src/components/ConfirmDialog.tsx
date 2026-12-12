@@ -1,4 +1,5 @@
 import { Check, Trash2, X } from 'lucide-react'
+import { useT } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 
@@ -6,7 +7,7 @@ export function ConfirmDialog({
   open,
   title,
   description,
-  confirmLabel = '确认',
+  confirmLabel,
   danger,
   onConfirm,
   onClose,
@@ -19,6 +20,7 @@ export function ConfirmDialog({
   onConfirm: () => void | Promise<void>
   onClose: () => void
 }) {
+  const t = useT()
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="w-[min(94vw,400px)]">
@@ -27,7 +29,7 @@ export function ConfirmDialog({
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             <X />
-            取消
+            {t('取消')}
           </Button>
           <Button
             variant={danger ? 'destructive' : 'default'}
@@ -37,7 +39,7 @@ export function ConfirmDialog({
             }}
           >
             {danger ? <Trash2 /> : <Check />}
-            {confirmLabel}
+            {confirmLabel ?? t('确认')}
           </Button>
         </DialogFooter>
       </DialogContent>

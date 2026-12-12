@@ -244,13 +244,22 @@ func (s *Store) CreateThread(workspaceID, title string) (Thread, error) {
 		ID: NewID("t_"), WorkspaceID: workspaceID, Title: title,
 		SortOrder: int(maxOrder.Int64) + 1, CreatedAt: now, UpdatedAt: now,
 	}
-	err := s.Transaction(func(tx *sql.Tx) error {
+	// 新 Thread 的首个批次按命名格式取默认标题；此时线程内还没有批次。
+	format := DefaultSettings().NameFormat
+	if settings, err := s.GetSettings(); err == nil {
+		format = settings.NameFormat
+	}
+	batchTitleText, err := batchTitle(s.db, t.ID, format)
+	if err != nil {
+		return Thread{}, err
+	}
+	err = s.Transaction(func(tx *sql.Tx) error {
 		if _, err := tx.Exec(`INSERT INTO threads(id, workspace_id, title, note, archived, export_dir, export_file, auto_export, sort_order, created_at, updated_at)
 			VALUES(?, ?, ?, '', 0, '', '', 0, ?, ?, ?)`, t.ID, t.WorkspaceID, t.Title, t.SortOrder, t.CreatedAt, t.UpdatedAt); err != nil {
 			return err
 		}
 		_, err := tx.Exec("INSERT INTO batches(id, thread_id, title, status, sent_at, intro, sort_order) VALUES(?, ?, ?, 'draft', '', '', 0)",
-			NewID("b_"), t.ID, DefaultBatchTitle())
+			NewID("b_"), t.ID, batchTitleText)
 		return err
 	})
 	return t, err

@@ -1,0 +1,12 @@
+.git
+.github
+dist
+data
+design
+docs
+web/node_modules
+web/dist
+*.db
+*.bak-*
+dev-server.log
+.dev.pid

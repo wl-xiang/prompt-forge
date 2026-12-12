@@ -84,6 +84,54 @@ func BuildPrompt(b *mdproto.Batch, modes []string) (string, error) {
 	return sb.String(), nil
 }
 
+// BuildTextPrompt builds the optimisation prompt for one free-form prompt
+// draft, such as the text being written in the inbox composer. Unlike
+// BuildPrompt it rewrites a single block instead of a list of requirement
+// items, so the answer can be pasted straight back.
+func BuildTextPrompt(text string, modes []string) (string, error) {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return "", fmt.Errorf("请先写下要优化的提示词")
+	}
+	if len(modes) == 0 {
+		return "", fmt.Errorf("请至少选择一种优化模式")
+	}
+	for _, m := range modes {
+		if !validMode(m) {
+			return "", fmt.Errorf("未知的优化模式：%s", m)
+		}
+	}
+	var sb strings.Builder
+	sb.WriteString("你是一名资深提示词工程师。下面是一段准备发给 AI 的提示词草稿，")
+	sb.WriteString("请在不丢失原意、约束和事实的前提下，把它改写得更清晰、更可执行。\n\n")
+	sb.WriteString("<提示词草稿>\n")
+	sb.WriteString(text)
+	sb.WriteString("\n</提示词草稿>\n\n")
+	sb.WriteString("优化要求：\n")
+	n := 0
+	for _, m := range modes {
+		n++
+		switch m {
+		case ModeProfessional:
+			fmt.Fprintf(&sb, "%d. 专业化：补齐角色、目标、输入输出和验收标准，把含糊的表述改成可执行的指令，不要臆造与原文冲突的事实。\n", n)
+		case ModeConcise:
+			fmt.Fprintf(&sb, "%d. 精简化：删掉重复和没有信息量的修饰，保留全部约束。\n", n)
+		case ModeGrill:
+			fmt.Fprintf(&sb, "%d. Grill-me：先指出草稿中模糊、缺失或互相冲突的地方，再给出补全后的版本。\n", n)
+		case ModeDedupe:
+			fmt.Fprintf(&sb, "%d. 去重：合并指向同一处改动的重复要求，合并后不能丢任何一条约束。\n", n)
+		case ModeOrder:
+			fmt.Fprintf(&sb, "%d. 结构：按「背景 - 任务 - 约束 - 输出格式」重排内容，让模型更容易执行。\n", n)
+		}
+	}
+	sb.WriteString(`
+输出格式（必须严格遵守）：
+- 只输出优化后的提示词正文，保持原来的语言。
+- 保留 Markdown 结构，必要时用标题或列表分节。
+- 不要解释优化过程，不要输出“以下是优化后的版本”这类开场白，不要用代码块包裹。`)
+	return sb.String(), nil
+}
+
 // Entry is one item before and after optimisation.
 type Entry struct {
 	ItemID string `json:"itemId"`

@@ -145,6 +145,28 @@ func (s *Server) handleOptimizeSelection(w http.ResponseWriter, r *http.Request,
 	return nil
 }
 
+type textOptimizeRequest struct {
+	Text  string   `json:"text"`
+	Modes []string `json:"modes"`
+}
+
+// handleOptimizeText builds an optimisation prompt for free-form text that is
+// still being written in the inbox composer; nothing is persisted.
+func (s *Server) handleOptimizeText(w http.ResponseWriter, r *http.Request, _ map[string]string) error {
+	var in textOptimizeRequest
+	if err := decode(r, &in); err != nil {
+		return err
+	}
+	text, err := optimize.BuildTextPrompt(in.Text, in.Modes)
+	if err != nil {
+		return store.ErrInvalid
+	}
+	writeJSON(w, http.StatusOK, map[string]interface{}{
+		"text": text, "charCount": runeCount(text),
+	})
+	return nil
+}
+
 type diffRequest struct {
 	Text string `json:"text"`
 }
