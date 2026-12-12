@@ -129,7 +129,7 @@ func DefaultSettings() Settings {
 	return Settings{
 		ThemeMode:    "system",
 		ThemeColor:   "#2563eb",
-		Radius:       10,
+		Radius:       12,
 		DraftLimit:   4,
 		SidebarWidth: 280,
 		SplitRatio:   0.42,

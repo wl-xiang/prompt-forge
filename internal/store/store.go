@@ -216,10 +216,13 @@ func (s *Store) Transaction(fn func(tx *sql.Tx) error) error {
 // ---------------- settings ----------------
 
 // currentSettingsVersion 标记配置结构/默认值的迁移版本。
-const currentSettingsVersion = 2
+const currentSettingsVersion = 3
 
 // legacyDraftLimit 是 v1 时代的草稿批次默认上限，用于识别"没改过"的老配置。
 const legacyDraftLimit = 3
+
+// legacyDefaultRadius 是 v2 及以前的默认圆角；其他自定义半径不参与迁移。
+const legacyDefaultRadius = 10
 
 // GetSettings loads settings, filling defaults for missing keys.
 func (s *Store) GetSettings() (Settings, error) {
@@ -276,10 +279,14 @@ func (s *Store) GetSettings() (Settings, error) {
 	if err := rows.Err(); err != nil {
 		return out, err
 	}
-	// v2：草稿批次默认上限从 3 调到 4。老库里若还是旧默认值，就顺手抬到新默认值；
-	// 用户自己改过的其他值不受影响。settingsVersion 由下一次保存写入。
-	if version < currentSettingsVersion && out.DraftLimit == legacyDraftLimit {
+	// v2：草稿批次默认上限从 3 调到 4。只对 v2 之前的配置执行一次；
+	// v2 用户后来主动设回 3 时，不能在 v3 迁移中再次覆盖。
+	if version < 2 && out.DraftLimit == legacyDraftLimit {
 		out.DraftLimit = DefaultSettings().DraftLimit
+	}
+	// v3：默认圆角从 10px 小幅提高到 12px。只迁移旧默认值，保留用户选择的其他半径。
+	if version < currentSettingsVersion && out.Radius == legacyDefaultRadius {
+		out.Radius = DefaultSettings().Radius
 	}
 	return out, nil
 }

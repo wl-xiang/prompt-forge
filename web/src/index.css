@@ -29,11 +29,24 @@
     --border: 220 17% 89%;
     --input: 220 15% 83%;
     --ring: 221 83% 53%;
-    --radius-lg: 10px;
-    --radius-md: 8px;
-    --radius-sm: 6px;
-    --radius-xl: 14px;
-    --radius-2xl: 18px;
+    --radius-lg: 12px;
+    --radius-md: 10px;
+    --radius-sm: 8px;
+    --radius-xl: 16px;
+    --radius-2xl: 20px;
+    /* Independent inner-component radius B. */
+    --radius-item: 12px;
+    /* Equal-inset nested surfaces, calculated from R / stroke / padding. */
+    --radius-menu-item: 9px;
+    --radius-menu-item-compact: 9px;
+    --radius-section-item: 8px;
+    --radius-composer-input: 9px;
+    --radius-composer-action: 9px;
+    --radius-inset-row: 6px;
+    --radius-diff-entry: 6px;
+    --radius-row-menu: 6px;
+    --radius-row-menu-active: 6px;
+    --radius-dialog-close: 10px;
     --shadow-color: 222 28% 24%;
     --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.04);
     --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.04), 0 5px 14px -6px hsl(var(--shadow-color) / 0.10);
@@ -148,7 +161,7 @@
   }
 
   .pf-item {
-    @apply rounded-lg border border-border/80 bg-card px-3 py-2.5 text-[13.5px] leading-6 transition-all duration-150;
+    @apply rounded-item border border-border/80 bg-card px-3 py-2.5 text-[13.5px] leading-6 transition-all duration-150;
     box-shadow: var(--shadow-xs);
   }
 
@@ -283,6 +296,71 @@
 }
 
 @layer utilities {
+  /* Optical corner corrections win over the generic rounded-* utilities.
+     Only corners with equal border + inset distance are changed. */
+  .pf-section .pf-item.pf-item-last,
+  .pf-ungrouped .pf-item.pf-item-last {
+    border-bottom-left-radius: var(--radius-section-item);
+    border-bottom-right-radius: var(--radius-section-item);
+  }
+
+  .pf-menu-item:first-child {
+    border-top-left-radius: var(--radius-menu-item);
+    border-top-right-radius: var(--radius-menu-item);
+  }
+
+  .pf-menu-item:last-child {
+    border-bottom-left-radius: var(--radius-menu-item);
+    border-bottom-right-radius: var(--radius-menu-item);
+  }
+
+  .pf-menu-item-compact:first-child {
+    border-top-left-radius: var(--radius-menu-item-compact);
+    border-top-right-radius: var(--radius-menu-item-compact);
+  }
+
+  .pf-menu-item-compact:last-child {
+    border-bottom-left-radius: var(--radius-menu-item-compact);
+    border-bottom-right-radius: var(--radius-menu-item-compact);
+  }
+
+  .pf-inset-row:last-child {
+    border-bottom-left-radius: var(--radius-inset-row);
+    border-bottom-right-radius: var(--radius-inset-row);
+  }
+
+  .pf-diff-entry:first-child {
+    border-top-left-radius: var(--radius-diff-entry);
+    border-top-right-radius: var(--radius-diff-entry);
+  }
+
+  .pf-diff-entry:last-child {
+    border-bottom-left-radius: var(--radius-diff-entry);
+    border-bottom-right-radius: var(--radius-diff-entry);
+  }
+
+  .pf-thread-active {
+    --radius-row-menu: var(--radius-row-menu-active);
+  }
+
+  .pf-row-menu {
+    border-top-right-radius: var(--radius-row-menu);
+    border-bottom-right-radius: var(--radius-row-menu);
+  }
+
+  .pf-dialog-close {
+    border-top-right-radius: var(--radius-dialog-close);
+  }
+
+  .pf-composer .pf-input {
+    border-top-left-radius: var(--radius-composer-input);
+    border-top-right-radius: var(--radius-composer-input);
+  }
+
+  .pf-composer-submit {
+    border-bottom-right-radius: var(--radius-composer-action);
+  }
+
   .shadow-xs {
     box-shadow: var(--shadow-xs);
   }

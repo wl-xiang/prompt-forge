@@ -312,7 +312,8 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                       <div
                         key={t.id}
                         className={cn(
-                          'group relative flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 text-[12.5px] transition-all duration-150',
+                          'pf-thread-row group relative flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 text-[12.5px] transition-all duration-150',
+                          active && 'pf-thread-active',
                           active
                             ? 'bg-primary-muted font-medium text-primary-soft shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.08)]'
                             : 'text-muted-foreground hover:bg-accent/65 hover:text-foreground',
@@ -369,7 +370,7 @@ export function Sidebar({ onOpenTrash }: { onOpenTrash: () => void }) {
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <button
-                              className="pf-icon-btn size-6 opacity-0 group-hover:opacity-100"
+                              className="pf-icon-btn pf-row-menu size-6 opacity-0 group-hover:opacity-100"
                               onClick={(e) => e.stopPropagation()}
                               aria-label="Thread 菜单"
                             >

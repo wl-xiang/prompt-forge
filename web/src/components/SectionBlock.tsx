@@ -141,12 +141,13 @@ export function SectionBlock({
         ) : (
           <SortableContext items={ids} strategy={verticalListSortingStrategy}>
             <div className="space-y-2">
-              {section.items.map((item) => (
+              {section.items.map((item, index) => (
                 <ItemRow
                   key={item.id}
                   item={item}
                   containerId={`section:${section.id}`}
                   selected={selected.includes(item.id)}
+                  lastEdge={index === section.items.length - 1}
                   onToggleSelect={(e) => onToggleSelect(item.id, e, ids)}
                 />
               ))}
