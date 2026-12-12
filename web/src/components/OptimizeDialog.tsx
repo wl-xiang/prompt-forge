@@ -188,7 +188,7 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
                   </div>
                   <div className="pf-scroll max-h-[220px] space-y-1.5 overflow-y-auto rounded-lg border border-border p-2">
                     {diff.entries.map((entry) => (
-                      <div key={`${entry.itemId}-${entry.number}`} className="rounded-md bg-muted/40 p-2">
+                      <div key={`${entry.itemId}-${entry.number}`} className="pf-diff-entry rounded-md bg-muted/40 p-2">
                         <div className="mb-1 flex items-center gap-1.5 text-2xs text-muted-foreground">
                           <Diamond className="size-2.5" />#{entry.number}
                         </div>

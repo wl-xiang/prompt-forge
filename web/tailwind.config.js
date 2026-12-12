@@ -54,6 +54,7 @@ export default {
         lg: 'var(--radius-lg)',
         xl: 'var(--radius-xl)',
         '2xl': 'var(--radius-2xl)',
+        item: 'var(--radius-item)',
       },
       boxShadow: {
         xs: 'var(--shadow-xs)',

@@ -252,7 +252,7 @@ function SentBatchCard({
           {items.length === 0 ? (
             <p className="py-2 text-center text-2xs text-muted-foreground">该批次没有条目</p>
           ) : (
-            items.map((item) => (
+            items.map((item, index) => (
               <ItemRow
                 key={item.id}
                 item={item}
@@ -261,6 +261,7 @@ function SentBatchCard({
                 sent
                 showStatus
                 selected={selected.includes(item.id)}
+                lastEdge={index === items.length - 1}
                 onToggleSelect={(e) => onToggleSelect(item.id, e, ids)}
               />
             ))

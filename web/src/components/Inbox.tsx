@@ -194,7 +194,7 @@ export function Inbox({
       </div>
 
       <footer className="shrink-0 border-t border-border/80 bg-card/75 p-2 shadow-[0_-8px_24px_-20px_hsl(var(--shadow-color)/0.28)]">
-        <div className="rounded-xl border border-border/70 bg-background/55 p-1.5 shadow-xs transition-within">
+        <div className="pf-composer rounded-xl border border-border/70 bg-background/55 p-1.5 shadow-xs transition-within">
           <textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -210,7 +210,7 @@ export function Inbox({
             title="拖动右下角可调整输入框高度"
           />
           <div className="mt-1 flex justify-end">
-            <Button size="sm" onClick={submit} disabled={!draft.trim() || saving}>
+            <Button size="sm" onClick={submit} disabled={!draft.trim() || saving} className="pf-composer-submit">
               {saving ? <Loader2 className="animate-spin" /> : <SendHorizontal />}
               {saving ? '正在添加…' : '添加条目'}
             </Button>

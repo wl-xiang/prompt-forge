@@ -120,7 +120,7 @@ export function TopBar() {
                 {results.map((it) => (
                   <button
                     key={it.id}
-                    className="block w-full rounded-md px-2 py-1.5 text-left text-xs leading-5 hover:bg-accent"
+                    className="pf-menu-item-compact block w-full rounded-md px-2 py-1.5 text-left text-xs leading-5 hover:bg-accent"
                     onMouseDown={async (e) => {
                       e.preventDefault()
                       setQuery('')

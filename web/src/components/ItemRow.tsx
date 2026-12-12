@@ -56,6 +56,8 @@ export interface ItemRowProps {
   index?: number
   /** 复选框始终可见，适合需要频繁多选的列表。 */
   alwaysShowCheckbox?: boolean
+  /** 条目是等距内边距容器的最后一项，修正贴近外框的两个底角。 */
+  lastEdge?: boolean
   onToggleSelect?: (event: React.MouseEvent) => void
   onQuickAdd?: () => void
   onMoved?: () => void
@@ -98,6 +100,7 @@ function ItemView({
   originLabel,
   index,
   alwaysShowCheckbox = false,
+  lastEdge = false,
   onToggleSelect,
   onQuickAdd,
   onMoved,
@@ -167,6 +170,7 @@ function ItemView({
     <div
       className={cn(
         'pf-item group relative flex gap-2',
+        lastEdge && 'pf-item-last',
         selected && 'border-primary/55 bg-primary-muted/55 shadow-[0_0_0_3px_hsl(var(--primary)/0.07)]',
         dragging && 'rotate-[0.4deg] border-primary/45 shadow-float ring-2 ring-primary/15',
       )}

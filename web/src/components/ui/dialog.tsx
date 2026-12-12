@@ -23,7 +23,7 @@ export const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="pf-icon-btn absolute right-4 top-4">
+      <DialogPrimitive.Close className="pf-icon-btn pf-dialog-close absolute right-4 top-4">
         <X />
         <span className="sr-only">关闭</span>
       </DialogPrimitive.Close>

@@ -327,7 +327,7 @@ function BatchContent({
         <div
           ref={setNodeRef}
           className={cn(
-            'mt-3 rounded-xl border border-dashed border-border bg-background/35 p-3 transition-all',
+            'pf-ungrouped mt-3 rounded-xl border border-dashed border-border bg-background/35 p-3 transition-all',
             isOver && 'border-primary/60 bg-primary-muted/40 shadow-[0_0_0_3px_hsl(var(--primary)/0.07)]',
           )}
         >
@@ -340,12 +340,13 @@ function BatchContent({
           ) : (
             <SortableContext items={ungroupedIds} strategy={verticalListSortingStrategy}>
               <div className="space-y-2">
-                {batch.items.map((item) => (
+                {batch.items.map((item, index) => (
                   <ItemRow
                     key={item.id}
                     item={item}
                     containerId={`batch:${batch.id}`}
                     selected={selected.includes(item.id)}
+                    lastEdge={index === batch.items.length - 1}
                     onToggleSelect={(e) => onToggleSelect(item.id, e, ungroupedIds)}
                   />
                 ))}

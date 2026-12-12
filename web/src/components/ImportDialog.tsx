@@ -252,7 +252,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                 <span className="text-muted-foreground">共 {preview.threads.length} 个 Thread</span>
               </div>
               {preview.threads.map((t, i) => (
-                <div key={i} className="rounded-md bg-muted/40 px-2 py-1.5 text-2xs">
+                <div key={i} className="pf-inset-row rounded-md bg-muted/40 px-2 py-1.5 text-2xs">
                   <p className="font-medium">{t.title || '（未命名）'}</p>
                   <p className="text-muted-foreground">
                     {t.batches.length} 个批次 · {t.sections} 个分区 · {t.items} 条条目
@@ -261,7 +261,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                 </div>
               ))}
               {preview.warnings.length > 0 && (
-                <div className="rounded-md bg-warning/10 px-2 py-1.5 text-2xs text-warning">
+                <div className="pf-inset-row rounded-md bg-warning/10 px-2 py-1.5 text-2xs text-warning">
                   {preview.warnings.slice(0, 5).map((w, i) => (
                     <p key={i}>
                       第 {w.line} 行：{w.message}
