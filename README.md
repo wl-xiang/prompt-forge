@@ -1,5 +1,7 @@
 # PromptForge
 
+简体中文 | [English](README.en.md)
+
 面向 Vibe Coding 的本地提示词归档与批量编排工具。把零散的提示词收进 Thread，按批次编排成一段可以直接粘贴给模型的 Prompt，再用 Markdown 文件长期保存。
 
 单个可执行文件，页面全部内联在程序里，数据存在本机 SQLite，不联网、不需要账号。
