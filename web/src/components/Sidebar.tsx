@@ -300,7 +300,7 @@ export function Sidebar() {
                   </span>
                 )}
                 <span
-                  className="inline-flex min-w-[60px] shrink-0 items-center justify-end gap-1 whitespace-nowrap rounded-md bg-muted/70 px-1.5 text-nano tabular-nums text-muted-foreground/85"
+                  className="inline-flex min-w-[60px] shrink-0 items-center justify-end gap-1 whitespace-nowrap rounded-md bg-muted/70 px-1.5 text-nano tabular-nums text-muted-foreground/85 shadow-xs"
                   title={tr('该 Workspace 内的 Thread 数量')}
                 >
                   <span className="font-medium text-fg-secondary">{threadCount}</span>
@@ -395,7 +395,7 @@ export function Sidebar() {
                           {/* 只显示批次数量，完成进度不在侧栏展示。
                               与 Workspace 行同款固定宽度胶囊，内容右对齐：两列胶囊右缘在同一竖线上 */}
                           <span
-                            className="inline-flex min-w-[60px] shrink-0 items-center justify-end gap-1 whitespace-nowrap rounded-md bg-muted/70 px-1.5 text-nano tabular-nums text-muted-foreground/85"
+                            className="inline-flex min-w-[60px] shrink-0 items-center justify-end gap-1 whitespace-nowrap rounded-md bg-muted/70 px-1.5 text-nano tabular-nums text-muted-foreground/85 shadow-xs"
                             title={tr('已发送 {n} 个历史批次', { n: t.sentBatches })}
                           >
                             <span className="font-medium text-fg-secondary">{t.sentBatches}</span>

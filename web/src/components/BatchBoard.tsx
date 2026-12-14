@@ -198,11 +198,16 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
         <footer className="pf-strip flex shrink-0 items-center justify-between gap-3 border-t border-border/65 py-[var(--pf-inset-1)] pl-3 pr-[5px]">
           <span className="flex items-center gap-2 text-body-sm text-muted-foreground">
             <span className="inline-flex size-2 rounded-full bg-primary/70" />
-            <span className="tabular-nums">
-              {t('{n} 条 · 草稿上限 {limit}', { n: batchItemIds(batch).length, limit: thread.draftLimit })}
+            <span className="tabular-nums">{t('{n} 条', { n: batchItemIds(batch).length })}</span>
+            <span aria-hidden className="text-muted-foreground/45">
+              ·
             </span>
-            {batchItemIds(batch).length >= thread.draftLimit && (
-              <Badge tone="warning">{t('已达上限')}</Badge>
+            {/* 上限约束的是"草稿批次"个数（后端 CreateBatch 按 draft 数量判），不是本批次的条目数。 */}
+            <span className="tabular-nums">{t('草稿 {used}/{limit}', { used: thread.draftCount, limit: thread.draftLimit })}</span>
+            {thread.draftCount >= thread.draftLimit && (
+              <Badge tone="warning" title={t('草稿批次已达上限，请先发送或删除一个草稿')}>
+                {t('已达上限')}
+              </Badge>
             )}
           </span>
           <div className="flex items-center gap-2">

@@ -49,7 +49,7 @@ export function ToastViewport() {
             <span className={cn('flex-1 leading-5', isError && 'text-destructive')}>{toast.message}</span>
             {toast.count && toast.count > 1 && (
               <span
-                className="shrink-0 rounded-pill bg-muted px-1.5 py-0.5 text-micro font-medium tabular-nums text-muted-foreground"
+                className="shrink-0 rounded-pill bg-muted px-1.5 py-0.5 text-micro font-medium tabular-nums text-muted-foreground shadow-xs"
                 title={t('相同提示出现了 {n} 次', { n: toast.count })}
               >
                 ×{toast.count}

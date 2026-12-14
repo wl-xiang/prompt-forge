@@ -142,7 +142,7 @@ export function TopBar({
           {/* 版本号收进标题行：截图里它原来飘在副标题右侧，像贴错位置 */}
           <span className="flex items-center gap-1.5">
             <span className="text-heading font-semibold tracking-[-0.025em]">PromptForge</span>
-            <span className="hidden rounded bg-muted px-1 py-0.5 text-nano font-medium tabular-nums text-fg-tertiary xl:inline">
+            <span className="hidden rounded bg-muted px-1 py-0.5 text-nano font-medium tabular-nums text-fg-tertiary shadow-xs xl:inline">
               v{app?.version ?? ''}
             </span>
           </span>
@@ -235,7 +235,7 @@ export function TopBar({
           <Button variant="ghost" size="icon" onClick={onOpenTrash} className="relative" aria-label={t('回收站')}>
             <Trash2 />
             {trashCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-nano font-semibold leading-none tabular-nums text-primary-foreground ring-2 ring-card">
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-nano font-semibold leading-none tabular-nums text-primary-foreground shadow-sm ring-2 ring-card">
                 {trashCount > 99 ? '99+' : trashCount}
               </span>
             )}

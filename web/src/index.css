@@ -84,6 +84,10 @@
     --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.04), 0 5px 14px -6px hsl(var(--shadow-color) / 0.10);
     --shadow-md: 0 2px 5px hsl(var(--shadow-color) / 0.05), 0 14px 32px -14px hsl(var(--shadow-color) / 0.18);
     --shadow-lg: 0 32px 72px -24px hsl(var(--shadow-color) / 0.28), 0 10px 24px -14px hsl(var(--shadow-color) / 0.14);
+    /* 数字胶囊：比容器高半档，靠"1px 内描边 + 一点落影"从条带里立起来，不用重投影。 */
+    --shadow-chip: 0 1px 1px hsl(var(--shadow-color) / 0.06), inset 0 0 0 1px hsl(var(--border) / 0.55);
+    /* 岛级外框：贴边 1px + 远处一团柔光，避免整块面板看起来很"平"。 */
+    --shadow-panel: 0 1px 2px hsl(var(--shadow-color) / 0.05), 0 16px 34px -26px hsl(var(--shadow-color) / 0.24), 0 2px 6px -4px hsl(var(--shadow-color) / 0.06);
     --highlight: inset 0 1px 0 hsl(0 0% 100% / 0.72);
     --primary-highlight: inset 0 1px 0 hsl(0 0% 100% / 0.18);
     --scrim: 222 32% 8%;
@@ -195,6 +199,8 @@
     --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.32), 0 6px 16px -8px hsl(var(--shadow-color) / 0.5);
     --shadow-md: 0 2px 6px hsl(var(--shadow-color) / 0.34), 0 16px 36px -16px hsl(var(--shadow-color) / 0.58);
     --shadow-lg: 0 32px 80px -24px hsl(var(--shadow-color) / 0.72), 0 10px 28px -16px hsl(var(--shadow-color) / 0.5);
+    --shadow-chip: 0 1px 2px hsl(var(--shadow-color) / 0.38), inset 0 0 0 1px hsl(0 0% 100% / 0.06);
+    --shadow-panel: 0 1px 2px hsl(var(--shadow-color) / 0.45), 0 20px 46px -28px hsl(var(--shadow-color) / 0.8), 0 2px 8px -6px hsl(var(--shadow-color) / 0.5);
     --highlight: inset 0 1px 0 hsl(0 0% 100% / 0.07);
     --primary-highlight: inset 0 1px 0 hsl(0 0% 100% / 0.12);
     --scrim: 222 40% 3%;
@@ -350,6 +356,7 @@
 
   .pf-count {
     @apply inline-flex min-w-[20px] items-center justify-center rounded-full bg-muted px-1.5 py-0.5 text-nano font-medium leading-none tabular-nums text-muted-foreground;
+    box-shadow: var(--shadow-chip);
   }
 
   .pf-tab-active .pf-count {
@@ -358,11 +365,13 @@
 
   .pf-seq {
     @apply inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-md bg-muted px-1 text-nano font-semibold leading-none tabular-nums text-muted-foreground/85;
+    box-shadow: var(--shadow-chip);
   }
 
   /* 条目序号数字胶囊：弧形外框包住数字，与首行文本垂直居中 */
   .pf-num {
     @apply inline-flex h-[20px] min-w-[26px] shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted px-1.5 text-caption font-semibold leading-none tabular-nums text-muted-foreground/80;
+    box-shadow: var(--shadow-xs);
   }
 
   .pf-item.pf-selected .pf-num {
@@ -445,7 +454,8 @@
   /* JetBrains / Inbox 风格：窗口内每一块都是独立圆角岛，靠留白分隔 */
   .pf-island {
     @apply overflow-hidden rounded-2xl border border-border/70 bg-card;
-    box-shadow: var(--shadow-sm), var(--highlight);
+    /* 岛是这块界面里最大的面，给它"贴边 1px + 远处柔光"的两层落影，层级才不会和卡片一起糊在背景上。 */
+    box-shadow: var(--shadow-panel), var(--highlight);
   }
 
   /* 透明留白式分隔条：island 之间只留 x（6px）间距，悬停才出现细线 */
