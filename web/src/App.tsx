@@ -76,7 +76,7 @@ export default function App() {
 
   /**
    * 顶栏收起时用 overflow-hidden 裁掉内容；展开后必须放开，
-   * 否则搜索下拉会被 56px 高的容器裁掉。只在动画期间临时裁切。
+   * 否则搜索下拉会被 46px 高的容器裁掉。只在动画期间临时裁切。
    */
   const setTopBarOpen = useCallback((open: boolean) => {
     setTopBarAnimating(true)
@@ -272,7 +272,7 @@ export default function App() {
               'relative z-20 shrink-0 transition-[height] duration-200 ease-out',
               topBarCollapsed || topBarAnimating ? 'overflow-hidden' : 'overflow-visible',
             )}
-            style={{ height: topBarCollapsed ? 0 : 56 }}
+            style={{ height: topBarCollapsed ? 0 : 46 }}
           >
             <TopBar onOpenTrash={() => setTrashOpen(true)} />
           </div>
@@ -353,7 +353,7 @@ export default function App() {
           {/* 顶栏折叠/展开：沿顶栏下沿整条边线都能触发 */}
           <div
             className="group absolute inset-x-0 z-40 flex h-1.5 items-center justify-center"
-            style={{ top: topBarCollapsed ? 5 : 61 }}
+            style={{ top: topBarCollapsed ? 5 : 51 }}
           >
             <button
               type="button"

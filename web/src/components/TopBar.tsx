@@ -103,7 +103,7 @@ export function TopBar({ onOpenTrash }: { onOpenTrash: () => void }) {
   const open = results !== null
 
   return (
-    <header className="relative z-20 flex h-14 shrink-0 items-center gap-2 rounded-2xl border border-border/70 bg-card px-3 shadow-soft">
+    <header className="relative z-20 flex h-[46px] shrink-0 items-center gap-2 rounded-2xl border border-border/70 bg-card px-3 shadow-soft">
       {busy > 0 && <div className="absolute inset-x-0 top-0 h-0.5 animate-pulse rounded-t-2xl bg-primary/70" />}
 
       <div className="flex shrink-0 items-center gap-2">
