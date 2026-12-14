@@ -270,7 +270,7 @@ function ItemView({
         <Tooltip
           content={item.progress === 'done' ? t('已完成') : item.progress === 'in_progress' ? t('进行中') : t('待处理')}
         >
-          <button className="mt-[2px] flex size-5 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent" onClick={cycleStatus} aria-label={t('切换状态')}>
+          <button className="mt-[2px] flex size-5 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent" onClick={cycleStatus} aria-label={t('状态：{status}，点击切换', { status: item.progress === 'done' ? t('已完成') : item.progress === 'in_progress' ? t('进行中') : t('待处理') })}>
             {item.progress === 'done' ? (
               <span className="flex size-[18px] items-center justify-center rounded-full bg-success text-success-foreground shadow-[0_2px_6px_-1px_hsl(var(--success)/0.45)]">
                 <Check className="size-3.5" strokeWidth={2.8} />
@@ -335,8 +335,10 @@ function ItemView({
           </div>
         )}
 
-        {(originLabel || item.pullReason) && (
+        {(originLabel || item.pullReason || item.progress === 'in_progress') && (
           <div className="mt-1 flex flex-wrap items-center gap-2 text-micro text-muted-foreground">
+            {/* 进行中才挂徽标：待处理是常态、已完成有勾选与删除线，都不需要额外标签 */}
+            {item.progress === 'in_progress' && <Badge tone="warning">{t('进行中')}</Badge>}
             {item.pullReason && (
               <Badge tone="primary">{reasonLabels[item.pullReason] ?? item.pullReason}</Badge>
             )}

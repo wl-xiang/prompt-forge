@@ -578,6 +578,7 @@ const en: EnDict = {
   '复制错误详情': 'Copy error details',
   '复制失败': 'Copy failed',
   '已达上限': 'Limit reached',
+  '状态：{status}，点击切换': 'Status: {status}. Click to change.',
 }
 
 /** 由 settings.language 推导当前语言。 */
