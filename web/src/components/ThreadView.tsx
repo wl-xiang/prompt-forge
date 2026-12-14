@@ -20,7 +20,6 @@ import { useStore } from '@/store'
 import type { BatchDetail, Item, Progress, ThreadDetail } from '@/types'
 import { Inbox } from '@/components/Inbox'
 import { BatchBoard } from '@/components/BatchBoard'
-import { PaneSwapHandle } from '@/components/PaneSwapHandle'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -91,13 +90,6 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     splitTimer.current = window.setTimeout(() => {
       void saveSettings({ splitRatio: Math.min(0.45, Math.max(0.15, ratio)) })
     }, 400)
-  }
-
-  /** 拖动分栏按钮后交换 Batch 编辑栏与待编排区的左右位置。 */
-  const swapPanes = () => {
-    // 取 store 里的最新值：拖动过程中可能连续触发多次交换，闭包里的值会落后一轮。
-    const current = useStore.getState().app?.settings.paneOrder ?? 'batch-left'
-    void saveSettings({ paneOrder: current === 'batch-left' ? 'inbox-left' : 'batch-left' })
   }
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
@@ -440,7 +432,6 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     }
   }
 
-  const swapHandle = <PaneSwapHandle label={t('拖动或点击交换左右位置')} onSwap={swapPanes} />
 
   const batchPane = (
     <Panel
@@ -457,7 +448,6 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
         onToggleSelect={handleSelect}
         onSelectBatch={setActiveBatch}
         dropHint={dropHint}
-        swapHandle={swapHandle}
       />
     </Panel>
   )
@@ -483,7 +473,6 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
         onAddDirect={addDirect}
         onAddToBatch={addToBatch}
         onAddToNewBatch={addToNewBatch}
-        swapHandle={swapHandle}
       />
     </Panel>
   )

@@ -107,7 +107,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
         </DialogHeader>
 
         <DialogBody className="flex flex-col gap-3 py-3">
-          <div className="flex gap-1 rounded-lg bg-muted p-0.5 text-xs">
+          <div className="flex gap-1 pf-dialog-surface bg-muted p-0.5 text-xs">
             {(
               [
                 ['paste', '粘贴内容', ClipboardPaste],
@@ -142,7 +142,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
           )}
 
           {source === 'file' && (
-            <label className="flex h-[120px] cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border text-xs text-muted-foreground hover:border-primary hover:text-foreground">
+            <label className="flex h-[120px] cursor-pointer flex-col items-center justify-center gap-2 pf-dialog-surface border border-dashed border-border text-xs text-muted-foreground hover:border-primary hover:text-foreground">
               <Upload className="size-5" />
               {t('点击选择 .md / .markdown / .txt 文件')}
               <input
@@ -170,7 +170,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3 rounded-lg border border-border p-3">
+          <div className="grid grid-cols-2 gap-3 pf-dialog-surface border border-border p-3">
             <div className="space-y-1.5">
               <Label>{t('导入为')}</Label>
               <div className="flex gap-1">
@@ -242,14 +242,14 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
           </div>
 
           {error && (
-            <p className="flex items-start gap-1.5 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            <p className="flex items-start gap-1.5 pf-dialog-surface bg-destructive/10 px-3 py-2 text-xs text-destructive">
               <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
               {error}
             </p>
           )}
 
           {preview?.ok && (
-            <div className="space-y-1.5 rounded-lg border border-border p-[5px]">
+            <div className="space-y-1.5 pf-dialog-surface border border-border p-[5px]">
               <div className="flex items-center gap-2 text-xs">
                 <FileText className="size-3.5 text-primary-soft" />
                 <span className="font-medium">
@@ -280,7 +280,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
           )}
 
           {result && (
-            <div className="space-y-1 rounded-lg border border-border bg-muted/30 p-3 text-2xs">
+            <div className="space-y-1 pf-dialog-surface border border-border bg-muted/30 p-3 text-2xs">
               <p className="text-xs font-medium">{t('导入结果')}</p>
               <p>
                 {[

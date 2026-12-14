@@ -45,10 +45,9 @@ export interface BatchBoardProps {
   /** 拖拽悬停落位提示：key 为容器（batch:/section:），index 为插入位置。 */
   dropHint?: { key: string; index: number } | null
   /** 由 ThreadView 传下来的拖动换边按钮（放在 Tab 栏最左侧）。 */
-  swapHandle?: React.ReactNode
 }
 
-export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBatch, dropHint, swapHandle }: BatchBoardProps) {
+export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBatch, dropHint }: BatchBoardProps) {
   const ui = useUi()
   const t = useT()
   const view = useStore((s) => s.view)
@@ -107,7 +106,6 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
   return (
     <section className="flex min-h-0 flex-1 flex-col">
       <div className="pf-strip flex items-center gap-1 border-b border-border/65 px-[5px]">
-        {swapHandle}
         <div className="pf-scroll flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-2.5">
           {drafts.map((d) => {
             const active = d.id === batch?.id && view === 'draft'
@@ -148,7 +146,7 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
                   }}
                   aria-label={t('删除草稿批次')}
                   title={t('删除草稿批次')}
-                  className="absolute right-1 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-all duration-150 hover:bg-destructive/15 hover:text-destructive focus-visible:opacity-100 group-hover/tab:opacity-100"
+                  className="absolute right-1 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded-r-[var(--radius-tab-close)] rounded-l-md text-muted-foreground opacity-0 transition-all duration-150 hover:bg-destructive/15 hover:text-destructive focus-visible:opacity-100 group-hover/tab:opacity-100"
                 >
                   <X className="size-3" strokeWidth={2.4} />
                 </button>
@@ -377,7 +375,7 @@ function BatchContent({
         >
           {/* 头部与自定义分区同高（min-h-10）；徽章显式定位：上/左/下边距均为 6px */}
           <div className="flex min-h-10 items-start gap-2 border-b border-border/65 bg-muted/25 pl-1.5 pr-2.5">
-            <span className="mt-1.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-muted text-primary-soft">
+            <span className="mt-1.5 flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-well-chip)] bg-primary-muted text-primary-soft">
               <Layers className="size-4" />
             </span>
             <span className="min-w-0 flex-1 self-center truncate text-left text-[12.5px] font-semibold tracking-[-0.005em]">

@@ -61,7 +61,7 @@ export function PromptDialog({ batchId, onClose }: { batchId: string; onClose: (
         </DialogHeader>
         <DialogBody className="flex flex-col gap-2 py-3">
           {error ? (
-            <p className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</p>
+            <p className="pf-dialog-surface bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</p>
           ) : !info ? (
             <div className="flex flex-1 items-center justify-center text-muted-foreground">
               <Loader2 className="size-5 animate-spin" />
@@ -69,7 +69,7 @@ export function PromptDialog({ batchId, onClose }: { batchId: string; onClose: (
           ) : (
             <>
               {info.long && (
-                <p className="flex items-start gap-1.5 rounded-lg bg-warning/10 px-3 py-2 text-2xs text-warning">
+                <p className="flex items-start gap-1.5 pf-dialog-surface bg-warning/10 px-3 py-2 text-2xs text-warning">
                   <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                   {t('内容超过 12000 字，建议拆成多个批次，或按分区逐段发送。')}
                 </p>

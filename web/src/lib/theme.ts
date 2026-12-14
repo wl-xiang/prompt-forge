@@ -405,6 +405,14 @@ export function applyTheme(
   // Dialog close: non-equal corner (top-right only, 1px border + 16px offset = 17)
   // keeps its own shape constraint and does not join the x unification.
   root.style.setProperty('--radius-dialog-close', px(cap(nestedRadius(xl2, 17, r), 32)))
+  // Dialog body children: 1px border + 24px padding = 25 → r = 0.5R at the default radius.
+  root.style.setProperty('--radius-dialog-child', px(nestedRadius(xl2, 25, lg)))
+  // Settings nav rows: 1px border + 8px inset = 9.
+  root.style.setProperty('--radius-settings-nav', px(nestedRadius(xl2, 9, lg)))
+  // Batch tab close: tab R = lg, 4px inset.
+  root.style.setProperty('--radius-tab-close', px(cap(nestedRadius(lg, 4, md), 20)))
+  // Ungrouped well chip: well R = paneCard, 1px border + 6px inset = 7.
+  root.style.setProperty('--radius-well-chip', px(nestedRadius(paneCard, 7, lg)))
 
   // 界面字体缩放：档位与后端 validUiScales 一致（90/100/110/125），默认档清掉内联值。
   const validScales = [90, 100, 110, 125]

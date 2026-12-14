@@ -75,7 +75,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
             </div>
           )}
 
-          <div className="space-y-2 rounded-lg border border-border p-3">
+          <div className="space-y-2 pf-dialog-surface border border-border p-3">
             <label className="flex cursor-pointer items-start gap-2 text-xs">
               <input
                 type="checkbox"
@@ -107,7 +107,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           </div>
 
           {files && (
-            <div className="space-y-1 rounded-lg bg-muted/40 p-3 text-2xs">
+            <div className="space-y-1 pf-dialog-surface bg-muted/40 p-3 text-2xs">
               {files.map((f) => (
                 <p key={f.path} className="flex items-start gap-1.5">
                   <Check className={f.written ? 'mt-0.5 size-3 shrink-0 text-success' : 'mt-0.5 size-3 shrink-0 text-muted-foreground'} />

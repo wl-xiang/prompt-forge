@@ -124,7 +124,7 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
                   <label
                     key={mode.id}
                     className={cn(
-                      'flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 transition-colors',
+                      'flex cursor-pointer items-start gap-2 pf-dialog-surface border px-3 py-2 transition-colors',
                       picked.includes(mode.id) ? 'border-primary/60 bg-primary-muted/40' : 'border-border hover:bg-accent/60',
                     )}
                   >
@@ -188,7 +188,7 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
                       {diff.extra.length > 0 && ` · ${t('多出 {n} 条', { n: diff.extra.length })}`}
                     </span>
                   </div>
-                  <div className="pf-scroll max-h-[220px] space-y-1.5 overflow-y-auto rounded-lg border border-border p-[5px]">
+                  <div className="pf-scroll max-h-[220px] space-y-1.5 overflow-y-auto pf-dialog-surface border border-border p-[5px]">
                     {diff.entries.map((entry) => (
                       <div key={`${entry.itemId}-${entry.number}`} className="pf-diff-entry rounded-md bg-muted/40 p-2">
                         <div className="mb-1 flex items-center gap-1.5 text-2xs text-muted-foreground">

@@ -57,6 +57,14 @@
     --radius-row-menu-active: 8px;
     /* 非等距角（仅右上角，d=1 描边 + 16 偏移 = 17）保留独立形状约束，不参与 x 统一。 */
     --radius-dialog-close: 10px;
+    /* 弹窗正文里的卡片 / 分栏：R=20, d=1 描边 + 24 内距 = 25 -> r = 0.5R = 10。 */
+    --radius-dialog-child: 10px;
+    /* 设置页左侧分组导航：R=20, d=1 描边 + 8 内距 = 9 -> r = 11。 */
+    --radius-settings-nav: 11px;
+    /* 批次 Tab 上的关闭按钮：Tab R=12, d=4 -> r=8，只作用于右侧两角。 */
+    --radius-tab-close: 8px;
+    /* 未分区井左上角的小图标块：R=14, d=7 -> r=7。 */
+    --radius-well-chip: 7px;
     --shadow-color: 222 28% 24%;
     /* 深色模式把这三档调大，浅色模式几乎不叠加（白底上看不出来），
        同一套组件在两种模式下都有合理的层次。 */
@@ -489,6 +497,16 @@
 
   .pf-dialog-close {
     border-top-right-radius: var(--radius-dialog-close);
+  }
+
+  /* 弹窗外框 R=20、正文内距 24（+1 描边）→ 面用 10，与弹窗弧同心。 */
+  .pf-dialog-surface {
+    border-radius: var(--radius-dialog-child);
+  }
+
+  /* 收在分区/卡片右上角里的图标按钮：与卡片弧同心（R=14, d=6 -> r=8）。 */
+  .pf-nest-tr {
+    border-top-right-radius: var(--radius-item-nested) !important;
   }
 
   .pf-composer {

@@ -9,6 +9,7 @@ import {
   ListChecks,
   ListPlus,
   Loader2,
+  Menu,
   Plus,
   SendHorizontal,
   Sparkles,
@@ -67,8 +68,6 @@ export interface InboxProps {
   onAddDirect: (body: string) => Promise<boolean>
   onAddToBatch: (batchId: string, ids: string[]) => void | Promise<void>
   onAddToNewBatch: (ids: string[]) => void | Promise<void>
-  /** 由 ThreadView 传下来的拖动换边按钮（放在表头最左侧）。 */
-  swapHandle?: React.ReactNode
 }
 
 export function Inbox({
@@ -81,7 +80,6 @@ export function Inbox({
   onAddDirect,
   onAddToBatch,
   onAddToNewBatch,
-  swapHandle,
 }: InboxProps) {
   const filter = useStore((s) => s.filter)
   const notify = useStore((s) => s.notify)
@@ -221,7 +219,6 @@ export function Inbox({
     <section className="flex min-h-0 flex-1 flex-col bg-card">
       <header className="pf-pane-header pf-strip">
         <div className="flex min-w-0 items-center gap-2.5">
-          {swapHandle}
           <span className="flex size-7 items-center justify-center rounded-lg bg-primary-muted text-primary-soft">
             <InboxIcon className="size-4" />
           </span>
@@ -367,24 +364,48 @@ export function Inbox({
         </div>
         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <label
-              className="flex cursor-pointer select-none items-center gap-1.5 whitespace-nowrap text-2xs text-muted-foreground"
-              title={
-                enterSend
-                  ? t('当前：回车发送，Shift + Enter 换行')
-                  : t('当前：Ctrl + Enter 发送，回车换行')
-              }
-            >
-              <Switch checked={enterSend} onCheckedChange={toggleEnterSend} aria-label={t('切换回车发送')} />
-              {t('回车发送')}
-            </label>
-            <label
-              className="flex cursor-pointer select-none items-center gap-1.5 whitespace-nowrap text-2xs text-muted-foreground"
-              title={t('开启后，新条目直接进入当前 Thread 的未分区，不再经过待编排区。')}
-            >
-              <Switch checked={directAdd} onCheckedChange={toggleDirectAdd} aria-label={t('切换直接加入批次')} />
-              {t('直接加入批次')}
-            </label>
+            <DropdownMenu>
+              <Tooltip content={t('待编排区选项')}>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="icon-sm" aria-label={t('待编排区选项')} className="pf-nest-bl">
+                    <Menu />
+                  </Button>
+                </DropdownMenuTrigger>
+              </Tooltip>
+              <DropdownMenuContent align="start" side="top" className="w-[272px]">
+                <DropdownMenuLabel>{t('待编排区选项')}</DropdownMenuLabel>
+                <DropdownMenuItem
+                  onSelect={(e) => e.preventDefault()}
+                  onClick={() => toggleEnterSend(!enterSend)}
+                  className="justify-between gap-3"
+                >
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="text-xs">{t('回车发送')}</span>
+                    <span className="text-2xs leading-4 text-muted-foreground">
+                      {enterSend ? t('回车发送，Shift + Enter 换行') : t('Ctrl + Enter 发送，回车换行')}
+                    </span>
+                  </span>
+                  <span onClick={(e) => e.stopPropagation()} className="shrink-0">
+                    <Switch checked={enterSend} onCheckedChange={toggleEnterSend} aria-label={t('切换回车发送')} />
+                  </span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={(e) => e.preventDefault()}
+                  onClick={() => toggleDirectAdd(!directAdd)}
+                  className="justify-between gap-3"
+                >
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="text-xs">{t('直接加入批次')}</span>
+                    <span className="text-2xs leading-4 text-muted-foreground">
+                      {t('直接进入当前 Thread 的未分区')}
+                    </span>
+                  </span>
+                  <span onClick={(e) => e.stopPropagation()} className="shrink-0">
+                    <Switch checked={directAdd} onCheckedChange={toggleDirectAdd} aria-label={t('切换直接加入批次')} />
+                  </span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Tooltip content={t('清空当前输入')}>
               <Button
                 variant="outline"
@@ -392,7 +413,6 @@ export function Inbox({
                 onClick={() => setDraft('')}
                 disabled={!draft.trim() || saving}
                 aria-label={t('清空')}
-                className="pf-nest-bl"
               >
                 <Eraser />
               </Button>

@@ -124,7 +124,7 @@ export function SectionBlock({
         <span className="pf-count">{t('{n} 条', { n: ids.length })}</span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="pf-icon-btn size-7" aria-label={t('分区菜单')}>
+            <button className="pf-icon-btn pf-nest-tr size-7" aria-label={t('分区菜单')}>
               <MoreHorizontal />
             </button>
           </DropdownMenuTrigger>
