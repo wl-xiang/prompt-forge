@@ -577,6 +577,7 @@ const en: EnDict = {
   '相同提示出现了 {n} 次': 'Shown {n} times',
   '复制错误详情': 'Copy error details',
   '复制失败': 'Copy failed',
+  '已达上限': 'Limit reached',
 }
 
 /** 由 settings.language 推导当前语言。 */

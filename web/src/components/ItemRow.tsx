@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils'
 import { useStore } from '@/store'
 import type { Item, Progress } from '@/types'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { Checkbox, Tooltip } from '@/components/ui/checkbox'
 import {
   DropdownMenu,
@@ -337,7 +338,7 @@ function ItemView({
         {(originLabel || item.pullReason) && (
           <div className="mt-1 flex flex-wrap items-center gap-2 text-micro text-muted-foreground">
             {item.pullReason && (
-              <span className="rounded-md bg-primary-muted px-2 py-0.5 font-medium text-primary-soft">{reasonLabels[item.pullReason] ?? item.pullReason}</span>
+              <Badge tone="primary">{reasonLabels[item.pullReason] ?? item.pullReason}</Badge>
             )}
             {originLabel && <span className="truncate">{t('来源')}：{originLabel}</span>}
           </div>

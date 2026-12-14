@@ -24,6 +24,7 @@ import { ItemRow, DropSlot } from '@/components/ItemRow'
 import { SectionBlock } from '@/components/SectionBlock'
 import { HistoryView } from '@/components/HistoryView'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   DropdownMenu,
@@ -197,7 +198,12 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
         <footer className="pf-strip flex shrink-0 items-center justify-between gap-3 border-t border-border/65 py-[var(--pf-inset-1)] pl-3 pr-[5px]">
           <span className="flex items-center gap-2 text-body-sm text-muted-foreground">
             <span className="inline-flex size-2 rounded-full bg-primary/70" />
-            {t('{n} 条 · 草稿上限 {limit}', { n: batchItemIds(batch).length, limit: thread.draftLimit })}
+            <span className="tabular-nums">
+              {t('{n} 条 · 草稿上限 {limit}', { n: batchItemIds(batch).length, limit: thread.draftLimit })}
+            </span>
+            {batchItemIds(batch).length >= thread.draftLimit && (
+              <Badge tone="warning">{t('已达上限')}</Badge>
+            )}
           </span>
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={() => ui.openOptimize({ batchId: batch.id })}>

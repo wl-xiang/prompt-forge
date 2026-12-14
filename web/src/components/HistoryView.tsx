@@ -16,8 +16,10 @@ import {
 } from 'lucide-react'
 import { api, copyText } from '@/lib/api'
 import { useT } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 import { useStore } from '@/store'
 import type { BatchDetail, Progress, ThreadDetail } from '@/types'
+import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ItemRow } from '@/components/ItemRow'
 import { Button } from '@/components/ui/button'
@@ -129,6 +131,8 @@ function SentBatchCard({
   const [open, setOpen] = useState(false)
   const ids = items.map((i) => i.id)
   const percent = total ? Math.round((done / total) * 100) : 0
+  /** 只有真正做完才是 success；进行中的进度条用 primary，绿色留给"已完成"。 */
+  const complete = total > 0 && done === total
 
   // 搜索结果落在这个历史批次里时，自动展开，让条目挂载出来给 ItemRow 定位。
   useEffect(() => {
@@ -190,14 +194,24 @@ function SentBatchCard({
           <span className="truncate text-body-sm font-semibold">{batch.title}</span>
           <span className="pf-count shrink-0">{total}</span>
         </button>
-        <Tooltip content={`${done}/${total} ${t('已完成')}`}>
-          <span className="flex shrink-0 items-center gap-1 text-micro text-muted-foreground">
-            <span className="h-1.5 w-14 overflow-hidden rounded-full bg-muted shadow-inner">
-              <span className="block h-full rounded-full bg-success transition-[width]" style={{ width: `${percent}%` }} />
+        {complete ? (
+          <Badge tone="success" title={`${done}/${total} ${t('已完成')}`}>
+            <CircleCheck className="size-3" aria-hidden />
+            {t('已完成')}
+          </Badge>
+        ) : (
+          <Tooltip content={`${done}/${total} ${t('已完成')}`}>
+            <span className="flex shrink-0 items-center gap-1 text-micro text-muted-foreground">
+              <span className="h-1.5 w-14 overflow-hidden rounded-full bg-muted shadow-inner">
+                <span
+                  className={cn('block h-full rounded-full transition-[width]', percent > 0 ? 'bg-primary/65' : 'bg-transparent')}
+                  style={{ width: `${percent}%` }}
+                />
+              </span>
+              <span className="tabular-nums">{percent}%</span>
             </span>
-            {percent}%
-          </span>
-        </Tooltip>
+          </Tooltip>
+        )}
         <span
           className="hidden shrink-0 items-center gap-1.5 rounded-md bg-muted/70 px-2 py-1 text-micro font-medium tabular-nums text-muted-foreground sm:inline-flex"
           title={batch.sentAt ? new Date(batch.sentAt).toLocaleString() : ''}
