@@ -91,11 +91,18 @@ export default function App() {
     }
   }, [])
 
-  // 设置页里的“侧边栏宽度”变化时同步本地状态；拖动过程中不要被回写打断。
+  /**
+   * 只在设置里的宽度真的变了才回写本地状态。
+   * 早先依赖里带了 resizingSidebar：松手那一刻 resizingSidebar 翻 false，
+   * 而保存还在 420ms 防抖里没落盘，于是先把宽度弹回旧值、等 PUT 回来再跳回去——就是那下闪动。
+   * 拖动中（sidebarDrag 存在）也不回写，避免旧的 PUT 响应把正在拖的宽度拽走。
+   */
+  const settingsSidebarWidth = settings?.sidebarWidth
   useEffect(() => {
-    if (!settings || resizingSidebar) return
-    setSidebarWidth(clampSidebarWidth(settings.sidebarWidth))
-  }, [settings, resizingSidebar])
+    if (settingsSidebarWidth == null || sidebarDrag.current) return
+    const next = clampSidebarWidth(settingsSidebarWidth)
+    setSidebarWidth((cur) => (Math.abs(cur - next) < 1 ? cur : next))
+  }, [settingsSidebarWidth])
 
   useEffect(() => {
     const unsubscribe = onUnauthorized((_message, mode) => {

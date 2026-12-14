@@ -4,33 +4,36 @@
 
 @layer base {
   :root {
-    --background: 220 24% 97%;
-    /* 岛式外框的窗口底色，比卡片更深一层，撑出圆角留白 */
-    --shell: 220 22% 91%;
-    --foreground: 222 30% 14%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 30% 14%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 30% 14%;
+    /* 浅色不靠"灰底 + 纯白卡片"拉开对比，而是把三层表面收进 5 个亮度点之内：
+       shell（窗口底）→ background（页面）→ card（岛/条目），边界交给描边和柔和阴影，
+       避免大面积纯白紧贴冷灰造成的刺眼感。 */
+    --background: 220 22% 98%;
+    /* 岛式外框的窗口底色，比卡片低一档，撑出圆角留白但不抢戏 */
+    --shell: 220 19% 94.2%;
+    --foreground: 222 26% 17%;
+    --card: 220 30% 99.5%;
+    --card-foreground: 222 26% 17%;
+    --popover: 220 30% 99.6%;
+    --popover-foreground: 222 26% 17%;
     --primary: 221 83% 53%;
     --primary-hover: 221 83% 47%;
     --primary-foreground: 0 0% 100%;
-    --primary-muted: 220 90% 95%;
+    --primary-muted: 220 90% 96%;
     --primary-soft: 221 83% 42%;
-    --secondary: 220 16% 91%;
-    --secondary-foreground: 222 22% 20%;
-    --muted: 220 16% 92%;
-    --muted-foreground: 220 11% 38%;
-    --accent: 220 17% 91%;
-    --accent-foreground: 222 25% 18%;
+    --secondary: 220 16% 94.8%;
+    --secondary-foreground: 222 22% 21%;
+    --muted: 220 16% 95.4%;
+    --muted-foreground: 220 11% 42%;
+    --accent: 220 17% 94.2%;
+    --accent-foreground: 222 25% 19%;
     --destructive: 0 68% 49%;
     --destructive-foreground: 0 0% 100%;
     --success: 152 58% 34%;
     --success-foreground: 0 0% 100%;
     --warning: 35 88% 43%;
-    /* 浅色模式边界整体加深一档：卡片/岛屿描边、输入框和徽标底色都要压得住白底 */
-    --border: 220 15% 84%;
-    --input: 220 14% 78%;
+    /* 描边整体退一档：1px 线在浅色下原本过重，会让每个岛都像被框死 */
+    --border: 220 15% 88%;
+    --input: 220 14% 83%;
     --ring: 221 83% 53%;
     /* 全局嵌套间距 x：island 之间的边距与所有嵌套圆角的 d（描边只计一次）共用同一个值，
        运行时由 theme.ts 写入并据此重算全部嵌套半径，这里只是首帧回退值。 */
@@ -69,13 +72,14 @@
     --radius-island-corner: 14px;
     /* 侧栏表头按钮：R=20, d≈12 落在 0.5R<d≤1.25R 档 -> r=10。 */
     --radius-island-corner-loose: 10px;
-    --shadow-color: 222 28% 24%;
-    /* 深色模式把这三档调大，浅色模式几乎不叠加（白底上看不出来），
+    --shadow-color: 220 22% 34%;
+    /* 深色模式把这三档调大，浅色模式只做极轻的叠层（重叠加会重新变灰），
        同一套组件在两种模式下都有合理的层次。 */
     --raise-top: 0.02;
     --raise-bottom: 0.01;
-    --sink: 0.03;
-    --strip: 0.5;
+    --sink: 0.028;
+    /* 表头条带取 shell 的透明度：shell 提亮后需要略高的比例才看得出来 */
+    --strip: 0.62;
     --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.04);
     --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.04), 0 5px 14px -6px hsl(var(--shadow-color) / 0.10);
     --shadow-md: 0 2px 5px hsl(var(--shadow-color) / 0.05), 0 14px 32px -14px hsl(var(--shadow-color) / 0.18);
