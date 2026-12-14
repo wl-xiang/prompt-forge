@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   DndContext,
   DragOverlay,
+  KeyboardSensor,
   PointerSensor,
   closestCenter,
   useSensor,
@@ -11,6 +12,7 @@ import {
   type DragStartEvent,
   type Over,
 } from '@dnd-kit/core'
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { Panel, PanelGroup, PanelResizeHandle, type ImperativePanelHandle } from 'react-resizable-panels'
 import { Check, CheckCheck, FolderPlus, Layers, ListPlus, Trash2, X } from 'lucide-react'
 import { api } from '@/lib/api'
@@ -93,7 +95,11 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     }, 400)
   }
 
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
+  // 指针拖拽留 5px 触发阈值，避免点击误拖；键盘走同一套 droppable，方向键在容器间跳跃。
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
 
   const draftBatches = thread.batches.filter((b) => b.status === 'draft')
   const batch = draftBatches.find((b) => b.id === activeBatchId) ?? draftBatches[0] ?? null
@@ -219,8 +225,15 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
       const i = ids.indexOf(data.itemId)
       if (i >= 0) {
         // 指针在悬停条目中点以上插到它前面，否则插到后面。
-        const pointerY = (event.activatorEvent as PointerEvent).clientY + event.delta.y
+        // 键盘拖拽没有指针坐标，退回用被拖条目自身的中心点比较。
         const rect = over.rect
+        const activeRect = event.active.rect.current.translated ?? event.active.rect.current.initial
+        const pointerY =
+          typeof (event.activatorEvent as PointerEvent).clientY === 'number'
+            ? (event.activatorEvent as PointerEvent).clientY + event.delta.y
+            : activeRect
+              ? activeRect.top + activeRect.height / 2
+              : rect.top
         index = pointerY < rect.top + rect.height / 2 ? i : i + 1
       }
     }
@@ -482,6 +495,20 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
   const divider = <PanelResizeHandle key="divider" className="pf-resize-handle" />
 
   // 只换 DOM 顺序：两个 Panel 的 id / 尺寸各自保留，待编排区宽度不会跟着位置翻。
+  /**
+   * 键盘拖拽的播报指代：条目取正文前 16 个字，容器说「分区 / 未分区」。
+   * dnd-kit 默认播报是英文的 "Draggable item was picked up"，读屏起来完全对不上上下文。
+   */
+  const dragLabel = (data: unknown): string => {
+    const d = data as { type?: string; itemId?: string; target?: Target } | undefined
+    if (d?.type === 'item' && d.itemId) {
+      const body = findItem(thread, d.itemId)?.body ?? ''
+      return body.length > 16 ? `${body.slice(0, 16)}…` : body
+    }
+    if (d?.type === 'container' && d.target) return d.target.kind === 'section' ? t('分区') : t('未分区')
+    return t('空白处')
+  }
+
   const panes = paneOrder === 'inbox-left' ? [inboxPane, divider, batchPane] : [batchPane, divider, inboxPane]
 
   return (
@@ -494,6 +521,26 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
       onDragCancel={() => {
         setDragItem(null)
         setDropHint(null)
+      }}
+      accessibility={{
+        screenReaderInstructions: {
+          draggable: t('按空格键拿起条目，用方向键移动，再按空格放下；按 Esc 取消。'),
+        },
+        announcements: {
+          onDragStart: ({ active }) =>
+            t('已拿起「{text}」，方向键移动，空格放下，Esc 取消。', { text: dragLabel(active.data.current) }),
+          onDragOver: ({ active, over }) => {
+            // 拾起瞬间 over 就是自己，别播报成"移到自己上方"。
+            if (!over) return t('「{text}」不在可放置区域。', { text: dragLabel(active.data.current) })
+            if (over.id === active.id) return t('「{text}」已拿起，方向键选择位置。', { text: dragLabel(active.data.current) })
+            return t('「{text}」移到{target}上方。', { text: dragLabel(active.data.current), target: dragLabel(over.data.current) })
+          },
+          onDragEnd: ({ active, over }) =>
+            !over || over.id === active.id
+              ? t('「{text}」已放下，位置未变。', { text: dragLabel(active.data.current) })
+              : t('「{text}」放到{target}。', { text: dragLabel(active.data.current), target: dragLabel(over.data.current) }),
+          onDragCancel: ({ active }) => t('已取消拖拽「{text}」。', { text: dragLabel(active.data.current) }),
+        },
       }}
     >
       <div className="relative flex min-h-0 flex-1 flex-col">

@@ -193,7 +193,7 @@ function SentBatchCard({
         <Tooltip content={`${done}/${total} ${t('已完成')}`}>
           <span className="flex shrink-0 items-center gap-1 text-micro text-muted-foreground">
             <span className="h-1.5 w-14 overflow-hidden rounded-full bg-muted shadow-inner">
-              <span className="block h-full rounded-full bg-success transition-all" style={{ width: `${percent}%` }} />
+              <span className="block h-full rounded-full bg-success transition-[width]" style={{ width: `${percent}%` }} />
             </span>
             {percent}%
           </span>

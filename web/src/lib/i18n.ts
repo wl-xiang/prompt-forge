@@ -562,6 +562,18 @@ const en: EnDict = {
   '待编排区是空的': 'Nothing queued yet',
   '在下面的输入框写完一条，回车即可新增。': 'Type a line in the box below and press Enter to add it.',
   '删除的 Thread 会显示在这里，30 天内都能恢复。': 'Deleted threads show up here and can be restored within 30 days.',
+  '分区': 'Section',
+  '空白处': 'blank area',
+  '按空格键拿起条目，用方向键移动，再按空格放下；按 Esc 取消。':
+    'Press Space to pick up an item, use the arrow keys to move it, press Space again to drop, or Esc to cancel.',
+  '已拿起「{text}」，方向键移动，空格放下，Esc 取消。':
+    'Picked up "{text}". Arrow keys to move, Space to drop, Esc to cancel.',
+  '「{text}」已拿起，方向键选择位置。': '"{text}" picked up. Use the arrow keys to choose a position.',
+  '「{text}」移到{target}上方。': '"{text}" moved over {target}.',
+  '「{text}」不在可放置区域。': '"{text}" is not over a droppable area.',
+  '「{text}」放到{target}。': '"{text}" dropped on {target}.',
+  '「{text}」已放下，位置未变。': '"{text}" dropped, position unchanged.',
+  '已取消拖拽「{text}」。': 'Drag of "{text}" cancelled.',
 }
 
 /** 由 settings.language 推导当前语言。 */

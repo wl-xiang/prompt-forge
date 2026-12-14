@@ -146,7 +146,7 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
                   }}
                   aria-label={t('删除草稿批次')}
                   title={t('删除草稿批次')}
-                  className="absolute right-1 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded-r-[var(--radius-tab-close)] rounded-l-md text-muted-foreground opacity-0 transition-all duration-150 hover:bg-destructive/15 hover:text-destructive focus-visible:opacity-100 group-hover/tab:opacity-100"
+                  className="absolute right-1 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded-r-[var(--radius-tab-close)] rounded-l-md text-muted-foreground transition-[opacity,background-color,color] duration-150 opacity-0 hover:bg-destructive/15 hover:text-destructive focus-visible:opacity-100 group-hover/tab:opacity-100"
                 >
                   <X className="size-3" strokeWidth={2.4} />
                 </button>
@@ -369,7 +369,7 @@ function BatchContent({
         <div
           ref={setNodeRef}
           className={cn(
-            'pf-ungrouped pf-nest-card mt-1.5 border border-dashed border-border bg-card/35 transition-all',
+            'pf-ungrouped pf-nest-card mt-1.5 border border-dashed border-border bg-card/35 transition-[border-color,background-color,box-shadow]',
             isOver && 'border-primary/60 bg-primary-muted/40 shadow-[0_0_0_3px_hsl(var(--primary)/0.07)]',
           )}
         >

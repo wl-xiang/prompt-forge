@@ -337,7 +337,7 @@ export function Sidebar() {
               {/* 折叠动画：展开时子项保持挂载，用 grid-rows 0fr↔1fr 过渡高度 */}
               <div
                 className={cn(
-                  'grid transition-all duration-200 ease-out',
+                  'grid transition-[grid-template-rows] duration-200 ease-out',
                   isCollapsed ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100',
                 )}
                 aria-hidden={isCollapsed}
@@ -352,7 +352,7 @@ export function Sidebar() {
                         <div
                           key={t.id}
                           className={cn(
-                            'pf-island-row pf-thread-row group relative flex min-h-9 cursor-pointer items-center gap-1.5 px-1.5 text-caption transition-all duration-150',
+                            'pf-island-row pf-thread-row group relative flex min-h-9 cursor-pointer items-center gap-1.5 px-1.5 text-caption transition-[background-color,border-color,box-shadow,color] duration-150',
                             active && 'pf-thread-active',
                             active
                               ? 'bg-primary-muted font-medium text-primary-soft shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.08)]'

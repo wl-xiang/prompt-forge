@@ -172,7 +172,7 @@ export function TopBar({
             aria-controls="pf-search-results"
             aria-autocomplete="list"
             aria-activedescendant={active >= 0 ? `pf-search-hit-${active}` : undefined}
-            className="h-9 w-full rounded-lg border border-border/70 bg-muted/50 pl-9 pr-9 text-body-sm outline-none transition-all placeholder:text-muted-foreground/80 hover:border-input hover:bg-muted/80 focus:border-ring focus:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="h-9 w-full rounded-lg border border-border/70 bg-muted/50 pl-9 pr-9 text-body-sm outline-none transition-[border-color,background-color,box-shadow] placeholder:text-muted-foreground/80 hover:border-input hover:bg-muted/80 focus:border-ring focus:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           />
           {searching && (
             <span className="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 animate-spin rounded-full border-[1.5px] border-muted-foreground/30 border-t-muted-foreground" />

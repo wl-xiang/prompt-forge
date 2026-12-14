@@ -180,7 +180,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
                 key={mode.value}
                 onClick={() => void saveSettings({ themeMode: mode.value })}
                 className={cn(
-                  'flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-1 py-2 text-micro transition-all',
+                  'flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-1 py-2 text-micro transition-[border-color,background-color,color]',
                   settings.themeMode === mode.value ? segActiveClass : segIdleClass,
                 )}
               >
@@ -288,7 +288,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
                 key={opt.value}
                 onClick={() => void saveSettings({ uiScale: opt.value })}
                 className={cn(
-                  'min-w-[64px] rounded-lg border px-2 py-2 text-micro transition-all',
+                  'min-w-[64px] rounded-lg border px-2 py-2 text-micro transition-[border-color,background-color,color]',
                   (settings.uiScale || 100) === opt.value ? segActiveClass : segIdleClass,
                 )}
               >
