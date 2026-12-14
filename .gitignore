@@ -24,3 +24,5 @@ prompt-forge-data/
 .dev.pid
 .DS_Store
 Thumbs.db
+
+.openidea
