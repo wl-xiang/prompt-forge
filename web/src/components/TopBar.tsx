@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Download, Layers3, Moon, Search, Settings, Sun, Trash2, Upload } from 'lucide-react'
+import { ChevronsUp, Download, Layers3, Moon, Search, Settings, Sun, Trash2, Upload } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { saveSettings } from '@/lib/prefs'
@@ -12,7 +12,7 @@ import { useUi } from '@/components/ui-context'
 
 const statusLabel: Record<string, string> = { draft: '草稿', sent: '历史' }
 
-export function TopBar({ onOpenTrash }: { onOpenTrash: () => void }) {
+export function TopBar({ onOpenTrash, onCollapseTopBar }: { onOpenTrash: () => void; onCollapseTopBar: () => void }) {
   const app = useStore((s) => s.app)
   const thread = useStore((s) => s.thread)
   const busy = useStore((s) => s.busy)
@@ -229,6 +229,11 @@ export function TopBar({ onOpenTrash }: { onOpenTrash: () => void }) {
         <Tooltip content={t('设置')}>
           <Button variant="ghost" size="icon" onClick={ui.openSettings} aria-label={t('设置')}>
             <Settings />
+          </Button>
+        </Tooltip>
+        <Tooltip content={t('收起顶栏')}>
+          <Button variant="ghost" size="icon" onClick={onCollapseTopBar} aria-label={t('收起顶栏')}>
+            <ChevronsUp />
           </Button>
         </Tooltip>
       </div>

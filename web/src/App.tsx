@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, FileText, Plus, RefreshCw } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, FileText, Plus, RefreshCw } from 'lucide-react'
 import { api, onUnauthorized } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { generatedThreadTitle } from '@/lib/naming'
@@ -274,7 +274,7 @@ export default function App() {
             )}
             style={{ height: topBarCollapsed ? 0 : 46 }}
           >
-            <TopBar onOpenTrash={() => setTrashOpen(true)} />
+            <TopBar onOpenTrash={() => setTrashOpen(true)} onCollapseTopBar={() => setTopBarOpen(false)} />
           </div>
 
           <div
@@ -330,9 +330,9 @@ export default function App() {
               )}
             </main>
 
-            {/* 侧栏折叠/展开：整条边线都能触发，按钮出现在垂直中部 */}
+            {/* 侧栏折叠/展开：只在边线中段留一小块热区，其余边线交给拖动分隔条 */}
             <div
-              className="group absolute inset-y-0 z-40 flex w-1.5 items-center justify-center"
+              className="group absolute top-1/2 z-40 flex h-10 w-1.5 -translate-y-1/2 items-center justify-center"
               style={{ left: sidebarCollapsed ? -3 : sidebarWidth - 6 }}
             >
               <button
@@ -350,24 +350,20 @@ export default function App() {
             </div>
           </div>
 
-          {/* 顶栏折叠/展开：沿顶栏下沿整条边线都能触发 */}
-          <div
-            className="group absolute inset-x-0 z-40 flex h-1.5 items-center justify-center"
-            style={{ top: topBarCollapsed ? 5 : 51 }}
-          >
-            <button
-              type="button"
-              onClick={() => setTopBarOpen(topBarCollapsed)}
-              title={topBarCollapsed ? t('展开顶栏') : t('收起顶栏')}
-              aria-label={topBarCollapsed ? t('展开顶栏') : t('收起顶栏')}
-              className={cn(
-                'pointer-events-none absolute left-1/2 top-1/2 flex size-[22px] shrink-0 -translate-x-1/2 items-center justify-center rounded-full border border-primary/35 bg-card text-primary-soft opacity-0 shadow-[inset_0_1px_0_hsl(0_0%_100%/0.10),0_0_0_3px_hsl(var(--primary)/0.10),0_6px_16px_-6px_hsl(var(--primary)/0.55)] transition-all duration-150 group-hover:pointer-events-auto group-hover:opacity-100 hover:border-primary/60 hover:text-primary hover:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.14),0_0_0_4px_hsl(var(--primary)/0.18),0_8px_22px_-6px_hsl(var(--primary)/0.70)] focus-visible:pointer-events-auto focus-visible:opacity-100',
-                topBarCollapsed ? 'translate-y-0' : '-translate-y-1/2',
-              )}
-            >
-              {topBarCollapsed ? <ChevronDown className="size-3.5" /> : <ChevronUp className="size-3.5" />}
-            </button>
-          </div>
+          {/* 顶栏收起后，只剩这条细边可以把它重新拉出来（收起按钮本身在顶栏右上角） */}
+          {topBarCollapsed && (
+            <div className="group absolute inset-x-0 z-40 flex h-1.5 items-center justify-center" style={{ top: 5 }}>
+              <button
+                type="button"
+                onClick={() => setTopBarOpen(true)}
+                title={t('展开顶栏')}
+                aria-label={t('展开顶栏')}
+                className="pointer-events-none absolute left-1/2 top-1/2 flex size-[22px] shrink-0 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-primary/35 bg-card text-primary-soft opacity-0 shadow-[inset_0_1px_0_hsl(0_0%_100%/0.10),0_0_0_3px_hsl(var(--primary)/0.10),0_6px_16px_-6px_hsl(var(--primary)/0.55)] transition-all duration-150 group-hover:pointer-events-auto group-hover:opacity-100 hover:border-primary/60 hover:text-primary hover:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.14),0_0_0_4px_hsl(var(--primary)/0.18),0_8px_22px_-6px_hsl(var(--primary)/0.70)] focus-visible:pointer-events-auto focus-visible:opacity-100"
+              >
+                <ChevronDown className="size-3.5" />
+              </button>
+            </div>
+          )}
         </div>
 
         {promptBatch && <PromptDialog batchId={promptBatch} onClose={() => setPromptBatch(null)} />}

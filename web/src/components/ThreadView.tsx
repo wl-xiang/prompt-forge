@@ -461,7 +461,8 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
       minSize={20}
       /* 上限按分组宽度的 65% 设置：默认侧栏宽度下待编排区最宽约占屏幕一半 */
       maxSize={65}
-      className="pf-island flex min-h-0 flex-col bg-card"
+      /* 岛由 Inbox 内部的「编排区 + 输入区」两块各自承担，Panel 只负责分栏 */
+      className="flex min-h-0 flex-col"
     >
       <Inbox
         thread={thread}

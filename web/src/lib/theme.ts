@@ -413,12 +413,12 @@ export function applyTheme(
   root.style.setProperty('--radius-tab-close', px(cap(nestedRadius(lg, 4, md), 20)))
   // Ungrouped well chip: well R = paneCard, 1px border + 6px inset = 7.
   root.style.setProperty('--radius-well-chip', px(nestedRadius(paneCard, 7, lg)))
-  // Island header corner controls: R = xl2, d = 1px border + 5px inset = x.
-  root.style.setProperty('--radius-island-corner', px(nestedRadius(xl2, x, lg)))
+  // Island header / footer corner controls: R = xl2, d = 1px border + 5px inset = x on both axes
+  // (the footer row is height-aligned to 36px so vertical and horizontal distances match).
+  const islandCorner = nestedRadius(xl2, x, lg)
+  root.style.setProperty('--radius-island-corner', px(islandCorner))
   // Sidebar header button: 12px inset lands in the 0.5R..1.25R band.
   root.style.setProperty('--radius-island-corner-loose', px(cap(nestedRadius(xl2, 12, lg), 24)))
-  // Footer icon button in the island's bottom-left corner: 5px footer pad + 3px row offset.
-  root.style.setProperty('--radius-island-corner-bottom', px(cap(nestedRadius(xl2, 8, lg), 24)))
 
   // 界面字体缩放：档位与后端 validUiScales 一致（90/100/110/125），默认档清掉内联值。
   const validScales = [90, 100, 110, 125]

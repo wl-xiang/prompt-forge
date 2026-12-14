@@ -216,114 +216,117 @@ export function Inbox({
   }
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col bg-card">
-      <header className="pf-pane-header pf-strip">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="pf-corner-tl flex size-7 items-center justify-center rounded-lg bg-primary-muted text-primary-soft">
-            <InboxIcon className="size-4" />
-          </span>
-          <h2 className="text-[14px] font-semibold tracking-[-0.01em]">{t('待编排')}</h2>
-          <span className="pf-count">{t('{n} 条', { n: ids.length })}</span>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {ids.length > 0 && (
-            <button
-              className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              onClick={toggleAll}
-            >
-              {allSelected ? <X className="size-3.5" /> : <ListChecks className="size-3.5" />}
-              {allSelected ? t('取消全选') : t('全选')}
-            </button>
+    <section className="flex min-h-0 flex-1 flex-col gap-[var(--pf-gap)]">
+      {/* 编排区与输入区拆成两个 island：宽度共用同一条分隔条（纵向绑定），横向各留 x 间距 */}
+      <div className="pf-island flex min-h-0 flex-1 flex-col bg-card">
+        <header className="pf-pane-header pf-strip">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="pf-corner-tl flex size-7 items-center justify-center rounded-lg bg-primary-muted text-primary-soft">
+              <InboxIcon className="size-4" />
+            </span>
+            <h2 className="text-[14px] font-semibold tracking-[-0.01em]">{t('待编排')}</h2>
+            <span className="pf-count">{t('{n} 条', { n: ids.length })}</span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            {ids.length > 0 && (
+              <button
+                className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                onClick={toggleAll}
+              >
+                {allSelected ? <X className="size-3.5" /> : <ListChecks className="size-3.5" />}
+                {allSelected ? t('取消全选') : t('全选')}
+              </button>
+            )}
+          </div>
+        </header>
+
+        {selectedInbox.length > 0 && (
+          <div className="flex items-center gap-2 border-b border-border/70 bg-primary-muted/40 px-[5px] py-2">
+            <span className="shrink-0 text-[11.5px] font-medium tabular-nums text-primary-soft">{t('已选 {n}', { n: selectedInbox.length })}</span>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-border/80 bg-card px-2 text-left text-[12px] shadow-xs transition-colors hover:border-input">
+                  <span className={cn('min-w-0 flex-1 truncate', target ? 'text-foreground' : 'text-muted-foreground')}>
+                    {target ? target.title : t('选择批次')}
+                  </span>
+                  <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+                </button>
+              </DropdownMenuTrigger>
+              {/* 弹层与上方触发框等宽（radix 提供 trigger 宽度变量） */}
+              <DropdownMenuContent
+                align="end"
+                style={{ width: 'var(--radix-dropdown-menu-trigger-width)', minWidth: 0 }}
+              >
+                <DropdownMenuLabel>{t('加入哪个批次')}</DropdownMenuLabel>
+                {drafts.length === 0 ? (
+                  <p className="px-2.5 py-2 text-2xs text-muted-foreground">{t('还没有草稿批次')}</p>
+                ) : (
+                  drafts.map((d) => (
+                    <DropdownMenuItem key={d.id} onSelect={() => setTargetId(d.id)} className="gap-1.5">
+                      <Check
+                        className={cn(
+                          'size-3.5 shrink-0',
+                          d.id === targetId ? 'text-primary opacity-100' : 'opacity-0',
+                        )}
+                      />
+                      <span className="truncate">{d.title}</span>
+                    </DropdownMenuItem>
+                  ))
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => void onAddToNewBatch([...selectedInbox])}>
+                  <Plus />
+                  {t('新建草稿批次并加入')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button size="sm" onClick={addSelected} disabled={saving}>
+              <ListPlus />
+              {t('加入')}
+            </Button>
+          </div>
+        )}
+
+        <div
+          ref={setNodeRef}
+          className={cn(
+            'pf-pane-scroll min-h-0 flex-1 py-[5px]',
+            isOver && 'bg-primary-muted/35 ring-2 ring-inset ring-primary/35',
+          )}
+        >
+          {items.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-xs text-muted-foreground">
+              <InboxIcon className="size-5 opacity-40" />
+              {keyword ? <p>{t('没有匹配「{kw}」的条目', { kw: filter })}</p> : <p>{t('待编排区是空的，在下面直接输入即可新增')}</p>}
+            </div>
+          ) : (
+            <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+              <div className="space-y-1.5">
+                {items.map((item) => (
+                  <ItemRow
+                    key={item.id}
+                    item={item}
+                    index={numbers.get(item.id)}
+                    /* 待编排区条目不显示勾选框：整行点击/Shift 范围选中，选中只靠外框着色 + 边线高亮 */
+                    showCheckbox={false}
+                    clickToSelect
+                    containerId="inbox"
+                    selected={selected.includes(item.id)}
+                    onToggleSelect={(e) => onToggleSelect(item.id, e, ids)}
+                    onQuickAdd={() => onQuickAdd(item.id)}
+                    originLabel={locateOrigin(thread, item, t)}
+                  />
+                ))}
+              </div>
+            </SortableContext>
           )}
         </div>
-      </header>
-
-      {selectedInbox.length > 0 && (
-        <div className="flex items-center gap-2 border-b border-border/70 bg-primary-muted/40 px-[5px] py-2">
-          <span className="shrink-0 text-[11.5px] font-medium tabular-nums text-primary-soft">{t('已选 {n}', { n: selectedInbox.length })}</span>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-border/80 bg-card px-2 text-left text-[12px] shadow-xs transition-colors hover:border-input">
-                <span className={cn('min-w-0 flex-1 truncate', target ? 'text-foreground' : 'text-muted-foreground')}>
-                  {target ? target.title : t('选择批次')}
-                </span>
-                <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-              </button>
-            </DropdownMenuTrigger>
-            {/* 弹层与上方触发框等宽（radix 提供 trigger 宽度变量） */}
-            <DropdownMenuContent
-              align="end"
-              style={{ width: 'var(--radix-dropdown-menu-trigger-width)', minWidth: 0 }}
-            >
-              <DropdownMenuLabel>{t('加入哪个批次')}</DropdownMenuLabel>
-              {drafts.length === 0 ? (
-                <p className="px-2.5 py-2 text-2xs text-muted-foreground">{t('还没有草稿批次')}</p>
-              ) : (
-                drafts.map((d) => (
-                  <DropdownMenuItem key={d.id} onSelect={() => setTargetId(d.id)} className="gap-1.5">
-                    <Check
-                      className={cn(
-                        'size-3.5 shrink-0',
-                        d.id === targetId ? 'text-primary opacity-100' : 'opacity-0',
-                      )}
-                    />
-                    <span className="truncate">{d.title}</span>
-                  </DropdownMenuItem>
-                ))
-              )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => void onAddToNewBatch([...selectedInbox])}>
-                <Plus />
-                {t('新建草稿批次并加入')}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <Button size="sm" onClick={addSelected} disabled={saving}>
-            <ListPlus />
-            {t('加入')}
-          </Button>
-        </div>
-      )}
-
-      <div
-        ref={setNodeRef}
-        className={cn(
-          'pf-pane-scroll min-h-0 flex-1 py-[5px]',
-          isOver && 'bg-primary-muted/35 ring-2 ring-inset ring-primary/35',
-        )}
-      >
-        {items.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-xs text-muted-foreground">
-            <InboxIcon className="size-5 opacity-40" />
-            {keyword ? <p>{t('没有匹配「{kw}」的条目', { kw: filter })}</p> : <p>{t('待编排区是空的，在下面直接输入即可新增')}</p>}
-          </div>
-        ) : (
-          <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-            <div className="space-y-1.5">
-              {items.map((item) => (
-                <ItemRow
-                  key={item.id}
-                  item={item}
-                  index={numbers.get(item.id)}
-                  /* 待编排区条目不显示勾选框：整行点击/Shift 范围选中，选中只靠外框着色 + 边线高亮 */
-                  showCheckbox={false}
-                  clickToSelect
-                  containerId="inbox"
-                  selected={selected.includes(item.id)}
-                  onToggleSelect={(e) => onToggleSelect(item.id, e, ids)}
-                  onQuickAdd={() => onQuickAdd(item.id)}
-                  originLabel={locateOrigin(thread, item, t)}
-                />
-              ))}
-            </div>
-          </SortableContext>
-        )}
       </div>
 
-      {/* footer 内距 5px + island 描边 1px = d = x；composer 内距同样 5px，
+      {/* 输入区自成 island：内距 5px + island 描边 1px = d = x；composer 内距同样 5px，
           textarea 与 composer 弧同心，与 island 卡片走同一套同心链 20 → 14 → 8 */}
-      <footer className="pf-strip shrink-0 border-t border-border/65 p-[5px] shadow-[0_-8px_24px_-20px_hsl(var(--shadow-color)/0.28)]">
-        <div className="pf-composer border border-border/70 bg-background/55 p-[5px] shadow-xs transition-within">
+      <footer className="pf-island flex shrink-0 flex-col bg-card p-[5px]">
+        <div className="pf-composer border border-border/70 bg-background/80 p-[5px] shadow-xs transition-within">
           <div className="relative">
             <div
               role="separator"
@@ -357,7 +360,7 @@ export function Inbox({
                   ? t('写下一条需求…  回车保存，Shift + Enter 换行')
                   : t('写下一条需求…  Ctrl + Enter 保存，Enter 换行')
               }
-              className="pf-input block w-full resize-none border-transparent bg-card px-2.5 py-2 text-[13.5px] leading-6 shadow-none transition-colors"
+              className="pf-input block w-full resize-none border-transparent bg-transparent px-2.5 py-2 text-[13.5px] leading-6 shadow-none transition-colors"
               title={t('拖动输入框上沿可调整高度')}
             />
           </div>
@@ -367,7 +370,7 @@ export function Inbox({
             <DropdownMenu>
               <Tooltip content={t('待编排区选项')}>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="icon-sm" aria-label={t('待编排区选项')} className="pf-nest-bl">
+                  <Button variant="outline" size="icon-sm" aria-label={t('待编排区选项')} className="pf-nest-bl h-9 w-9">
                     <Menu />
                   </Button>
                 </DropdownMenuTrigger>
@@ -410,6 +413,7 @@ export function Inbox({
               <Button
                 variant="outline"
                 size="icon-sm"
+                className="h-9 w-9"
                 onClick={() => setDraft('')}
                 disabled={!draft.trim() || saving}
                 aria-label={t('清空')}
@@ -423,6 +427,7 @@ export function Inbox({
               <Button
                 variant="outline"
                 size="icon-sm"
+                className="h-9 w-9"
                 onClick={() => setOptimizeOpen(true)}
                 disabled={!draft.trim() || saving}
                 aria-label={t('优化')}

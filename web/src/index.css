@@ -69,8 +69,6 @@
     --radius-island-corner: 14px;
     /* 侧栏表头按钮：R=20, d≈12 落在 0.5R<d≤1.25R 档 -> r=10。 */
     --radius-island-corner-loose: 10px;
-    /* 岛左下角的页脚按钮：R=20, d=8 -> r=12（比右侧主按钮低 2px）。 */
-    --radius-island-corner-bottom: 12px;
     --shadow-color: 222 28% 24%;
     /* 深色模式把这三档调大，浅色模式几乎不叠加（白底上看不出来），
        同一套组件在两种模式下都有合理的层次。 */
@@ -312,13 +310,13 @@
     border-radius: var(--radius-pane-card);
   }
 
-  /* 收在 island 右下/左下角里的按钮，对应角跟着 island 的弧走。 */
+  /* 收在 island 右下/左下角里的按钮，对应角跟着 island 的弧走（两角距离同为 d=x）。 */
   .pf-nest-br {
     border-bottom-right-radius: var(--radius-pane-card) !important;
   }
 
   .pf-nest-bl {
-    border-bottom-left-radius: var(--radius-island-corner-bottom) !important;
+    border-bottom-left-radius: var(--radius-island-corner) !important;
   }
 
   .pf-scroll {
@@ -359,7 +357,8 @@
 
   /* 透明留白式分隔条：island 之间只留 x（6px）间距，悬停才出现细线 */
   .pf-resize-handle {
-    @apply relative w-1.5 shrink-0 bg-transparent;
+    @apply relative w-1.5 shrink-0 cursor-col-resize bg-transparent;
+    touch-action: none;
   }
 
   .pf-resize-handle::after {
