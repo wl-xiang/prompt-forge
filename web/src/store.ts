@@ -190,22 +190,26 @@ export const useStore = create<Store>((set, get) => {
   },
 
   notify: (message, tone = 'info', action) => {
+    const ttl = action ? toastActionTtl : toastTtl
+    // 被挤出队列的条目要连同计时器与冻结记录一起丢掉，否则残留 id 会留下空转的定时器。
+    const commit = (next: Toast[]) => {
+      for (const prev of get().toasts) {
+        if (!next.some((t) => t.id === prev.id)) forgetToast(prev.id)
+      }
+      set({ toasts: next })
+    }
     const duplicates = get().toasts.find((t) => t.message === message && t.tone === tone)
     // 同一句话连续触发（连点两次保存、批量失败）只留一条，用 ×N 计数。
     if (duplicates) {
       const merged: Toast = { ...duplicates, count: (duplicates.count ?? 1) + 1 }
       const rest = get().toasts.filter((t) => t.id !== duplicates.id)
-      set({ toasts: [...rest, merged].slice(-toastLimit) })
-      armToastTimer(merged.id, action ? toastActionTtl : toastTtl)
+      commit([...rest, merged].slice(-toastLimit))
+      armToastTimer(merged.id, ttl)
       return
     }
     const toast: Toast = { id: ++toastId, message, tone, action, count: 1 }
-    const next = [...get().toasts, toast].slice(-toastLimit)
-    for (const dropped of get().toasts) {
-      if (!next.includes(dropped)) stopToastTimer(dropped.id)
-    }
-    set({ toasts: next })
-    armToastTimer(toast.id, action ? toastActionTtl : toastTtl)
+    commit([...get().toasts, toast].slice(-toastLimit))
+    armToastTimer(toast.id, ttl)
   },
 
   dismissToast: (id) => {
