@@ -6,23 +6,18 @@
 
 单个可执行文件，页面全部内联在程序里，数据存在本机 SQLite，不联网、不需要账号。
 
-![PromptForge 主界面](images/screenshot-main.png)
+![PromptForge 界面：浅色模式与深色模式](images/screenshot.png)
 
-历史批次视图，支持按 Section 分组、完成度追踪与完成度标记：
-
-![历史批次](images/screenshot-history.png)
-
-深色模式：
-
-![深色模式](images/screenshot-dark.png)
+同一份内容的浅色与深色两套界面。主题、配色方案、圆角、字体大小都在设置里切换，不需要重启。
 
 ## 功能
 
 - **Thread / Workspace 两级归档**：一个 Thread 对应一个项目或一个阶段，Workspace 用来分组。
 - **待编排区**：随手记录条目，回车即保存，支持一次粘贴多段自动拆成多条。
-- **批次编排**：把条目拖进批次，按 Section 分组并排序，支持批量标记状态、批量删除。
+- **批次编排**：把条目拖进批次，按 Section 分组并排序，支持批量标记状态、批量删除；草稿批次数量有上限，可在设置里调整。
 - **生成 Prompt**：一键把整个批次渲染成 Markdown，复制后标记已发送。
 - **状态追踪**：条目状态为待处理 / 进行中 / 已完成，已发送批次显示完成度。
+- **撤销**：`Ctrl+Z` 撤销上一步编排。
 - **返工条目**：从已发送批次把条目拖回待编排区，并记录原因（未实现 / Bug 修复 / 关联功能），与原条目保持关联。
 - **提示词优化**：按专业化、精简化、Grill-me、重复需求整合、顺序建议等模式生成优化用 Prompt；把模型返回的内容粘贴回来可对比差异并回填。
 - **Markdown 协议**：导入导出使用同一套文档格式，导出文件可以再次导入而不产生重复条目。
@@ -33,6 +28,19 @@
 - **配色方案**：内置 Default、One Dark、GitHub、Nord、VS Code 等多套方案，均适配浅色 / 深色模式。
 - **界面语言**：简体中文 / English 一键切换。
 - **界面细节**：全局字体大小调节、快捷键统一为 Windows / Linux 风格、重命名默认全选、多选批量拖拽编排。
+- **状态完整**：空态、加载骨架屏、错误态（可一键复制错误详情）、Toast 提示都有对应界面，不是白屏或整页转圈。
+- **键盘可达**：条目可以只用键盘拖拽（空格拾起 → 方向键移动 → 空格放下 → Esc 取消），焦点环统一 2px 实心，错误提示与 Toast 走 `role="alert"` / `aria-live`，并适配 `prefers-reduced-motion`。
+
+### 键盘
+
+| 操作 | 快捷键 |
+| --- | --- |
+| 撤销上一步 | `Ctrl+Z` |
+| 待编排区保存条目 | `Enter`（可在待编排区底部切换为 `Ctrl+Enter`） |
+| 待编排区换行 | `Shift+Enter` |
+| 编辑条目保存 / 取消 | `Ctrl+Enter` / `Esc` |
+| 移动条目（键盘） | 聚焦条目后 `空格` 拾起、`↑` `↓` 移动、`空格` 放下 |
+| 关闭弹窗 | `Esc` |
 
 ## 快速开始
 
@@ -146,10 +154,20 @@ internal/exporter    导出落盘与外部修改检测
 internal/optimize    优化 Prompt 生成与结果解析
 internal/api         HTTP 接口
 web/                 前端源码（React + Vite），web/dist 为构建产物
-images/              README 截图
+images/              README 截图（浅色 / 深色两套界面）
 scripts/             构建辅助脚本（如 ci 的产物一致性校验）
 docs/                需求、技术选型、执行计划、协议文档
+docs/design/         设计系统：UI 审计、Design Tokens、组件规范、页面改造与验收清单
 ```
+
+## 设计
+
+界面不是随手堆的样式，而是一套有令牌约束的系统，文档在 [docs/design/05-UI设计系统与改造方案.md](docs/design/05-UI设计系统与改造方案.md)：
+
+- **Design Tokens**：颜色（HSL 四层表面 + 语义色）、字号阶梯、4/8px 间距节奏、四级圆角、多层阴影与 z-index 层级，全部落在 `web/src/index.css` 与 `web/tailwind.config.js`。
+- **组件规范**：按钮、输入框、选择器、卡片、表格、弹窗、Toast、Tooltip、标签、进度条、空态、骨架屏的状态与尺寸约定。
+- **可访问性**：正文与状态色达到 WCAG AA，焦点环 2px 实心且不依赖颜色传达状态，动效尊重 `prefers-reduced-motion`。
+- **暗色**：与浅色共用同一套令牌，只切换表面与前景层，配色方案（Default / One Dark / GitHub / Nord / VS Code）各自提供深浅两版。
 
 ## 许可
 

@@ -6,23 +6,18 @@ A local-first prompt orchestration workspace for Vibe Coding. Collect scattered 
 
 Ships as a single executable with the whole UI embedded, data stored in a local SQLite file. No network, no accounts.
 
-![PromptForge main view](images/screenshot-main.png)
+![PromptForge UI in light and dark mode](images/screenshot.png)
 
-The history view keeps sent batches grouped by section, with progress tracking:
-
-![Batch history](images/screenshot-history.png)
-
-Dark mode:
-
-![Dark mode](images/screenshot-dark.png)
+The same content in both themes. Theme, color scheme, corner radius and font size are switched in settings, no restart needed.
 
 ## Features
 
 - **Thread / Workspace archiving**: one Thread per project or phase, Workspaces for grouping.
 - **Inbox**: jot items down, Enter to save; paste multiple paragraphs and they split into separate items automatically.
-- **Batch orchestration**: drag items into batches, group and reorder them by section, bulk status changes and bulk delete.
+- **Batch orchestration**: drag items into batches, group and reorder them by section, bulk status changes and bulk delete; the number of draft batches is capped and configurable.
 - **Prompt generation**: render a whole batch as Markdown with one click; copying marks it as sent.
 - **Progress tracking**: items are pending / in progress / done; sent batches show completion.
+- **Undo**: `Ctrl+Z` reverts the last layout change.
 - **Rework loop**: drag an item from a sent batch back to the inbox with a reason (not implemented / bug fix / related feature), keeping the link to the original.
 - **Prompt optimization**: generate optimization prompts in modes such as professional, concise, grill-me, dedup and reorder; paste the model's reply back to diff and apply.
 - **Markdown protocol**: import and export share one document format; exported files can be re-imported without duplicating items.
@@ -33,6 +28,19 @@ Dark mode:
 - **Color schemes**: Default, One Dark, GitHub, Nord, VS Code — all adapted to light and dark modes.
 - **UI language**: switch between 简体中文 and English.
 - **UI details**: global font size, Windows/Linux-style shortcuts, select-all on rename, multi-select batch dragging.
+- **Every state covered**: empty states, loading skeletons, an error screen with one-click copy of the error details, and stacked toasts — no blank page and no full-page spinner.
+- **Keyboard accessible**: items can be moved with the keyboard alone (Space to pick up → arrows to move → Space to drop → Esc to cancel), focus rings are a solid 2px, errors and toasts use `role="alert"` / `aria-live`, and motion respects `prefers-reduced-motion`.
+
+### Keyboard
+
+| Action | Shortcut |
+| --- | --- |
+| Undo | `Ctrl+Z` |
+| Save an inbox item | `Enter` (switchable to `Ctrl+Enter` at the bottom of the inbox) |
+| New line in the inbox | `Shift+Enter` |
+| Save / cancel when editing an item | `Ctrl+Enter` / `Esc` |
+| Move an item with the keyboard | Focus it, `Space` to pick up, `↑` `↓` to move, `Space` to drop |
+| Close a dialog | `Esc` |
 
 ## Quick start
 
@@ -146,10 +154,20 @@ internal/exporter    export to disk with external-change detection
 internal/optimize    optimization prompt generation and result parsing
 internal/api         HTTP API
 web/                 frontend source (React + Vite), web/dist is the build artifact
-images/              screenshots used by this README
+images/              screenshots used by this README (light and dark)
 scripts/             build helpers (e.g. the artifact consistency check for ci)
 docs/                requirements, tech choices, plan and protocol docs
+docs/design/         design system: UI audit, tokens, component specs, page plans, acceptance list
 ```
+
+## Design
+
+The UI follows a tokenized system rather than ad-hoc styles; the full document is [docs/design/05-UI设计系统与改造方案.md](docs/design/05-UI设计系统与改造方案.md):
+
+- **Design tokens**: colors (HSL surface layers plus semantic colors), a type scale, a 4/8px spacing rhythm, four corner-radius levels, layered shadows and a z-index scale — all in `web/src/index.css` and `web/tailwind.config.js`.
+- **Component specs**: states and sizes for buttons, inputs, selects, cards, tables, dialogs, toasts, tooltips, badges, progress bars, empty states and skeletons.
+- **Accessibility**: body text and status colors meet WCAG AA, the focus ring is a solid 2px ring that does not rely on color alone, and motion respects `prefers-reduced-motion`.
+- **Dark mode**: shares one token set with light mode and only swaps surface and foreground layers; each color scheme (Default / One Dark / GitHub / Nord / VS Code) ships both variants.
 
 ## License
 
