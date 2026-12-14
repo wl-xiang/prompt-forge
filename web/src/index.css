@@ -142,12 +142,14 @@
     --pf-move-sm: 4px;
     --pf-move-md: 8px;
 
-    /* 层级：浮层顺序由这里唯一决定 */
+    /* 层级：浮层顺序由这里唯一决定。
+       menu 必须高于 dialog：弹窗里的 Select / Dropdown 是再开一层浮层，
+       低于弹窗就会被遮罩和 content 盖住，看得见选项却点不到。 */
     --pf-z-sticky: 10;
     --pf-z-panel: 20;
     --pf-z-float: 30;
-    --pf-z-menu: 40;
     --pf-z-dialog: 50;
+    --pf-z-menu: 55;
     --pf-z-toast: 60;
     --pf-z-tooltip: 70;
 

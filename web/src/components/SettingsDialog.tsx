@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Archive,
   Check,
@@ -84,13 +84,23 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
   const [section, setSection] = useState<SectionKey>('appearance')
   const [draftLimit, setDraftLimit] = useState(app?.settings.draftLimit ?? 4)
   const [confirm, setConfirm] = useState<{ title: string; description: string; run: () => Promise<void> } | null>(null)
+  /** 取色器拖动时会连发 change，攒 350ms 再落库；只靠 onBlur 的话用键盘确认颜色的场景存不下来。 */
+  const colorSaveTimer = useRef<number | undefined>(undefined)
 
   const settings = app?.settings
 
   useEffect(() => {
     void loadBackups()
+    return () => {
+      if (colorSaveTimer.current) window.clearTimeout(colorSaveTimer.current)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  const queueColorSave = (color: string) => {
+    if (colorSaveTimer.current) window.clearTimeout(colorSaveTimer.current)
+    colorSaveTimer.current = window.setTimeout(() => void saveSettings({ themeColor: color }), 350)
+  }
 
   async function loadBackups() {
     try {
@@ -165,6 +175,20 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
     void saveSettings({ radius: Math.max(4, radius) })
   }
 
+  /**
+   * 取色器：value 是受控的，必须先把新颜色写回 store 再 applyTheme，
+   * 否则 React 会用旧 props 把用户刚选的颜色"弹回去"。
+   * 落库走 350ms 防抖，拖动取色时不至于每动一格都发一次请求。
+   */
+  const previewColor = (color: string) => {
+    const current = useStore.getState().app
+    if (!current) return
+    const next = { ...current.settings, themeColor: color }
+    useStore.getState().setApp({ ...current, settings: next })
+    applyTheme(next)
+    queueColorSave(color)
+  }
+
   if (!settings || !app) return null
 
   const current = sections.find((s) => s.key === section) ?? sections[0]
@@ -208,9 +232,8 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
             <input
               type="color"
               value={settings.themeColor || '#2563eb'}
-              onChange={(e) => {
-                applyTheme({ ...settings, themeColor: e.target.value })
-              }}
+              onInput={(e) => previewColor((e.target as HTMLInputElement).value)}
+              onChange={(e) => previewColor(e.target.value)}
               onBlur={(e) => void saveSettings({ themeColor: e.target.value })}
               className="size-7 cursor-pointer rounded-full border border-border bg-transparent p-0.5 shadow-sm"
               aria-label={t('自定义主题色')}
@@ -333,6 +356,9 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
           }
           onMouseUp={(e) => void saveSettings({ splitRatio: Number((e.target as HTMLInputElement).value) })}
           onTouchEnd={(e) => void saveSettings({ splitRatio: Number((e.target as HTMLInputElement).value) })}
+          /* 方向键调滑块不触发 pointer 事件，补一条键盘/失焦的落库路径，否则键盘用户改了不算数。 */
+          onKeyUp={() => void saveSettings({ splitRatio: useStore.getState().app?.settings.splitRatio ?? settings.splitRatio })}
+          onBlur={() => void saveSettings({ splitRatio: useStore.getState().app?.settings.splitRatio ?? settings.splitRatio })}
           className="pf-range"
         />
         <p className="text-micro text-muted-foreground">{t('也可以直接拖动中间的分隔条。')}</p>
@@ -369,6 +395,8 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
           onChange={(e) => setDraftLimit(Number(e.target.value))}
           onMouseUp={(e) => void saveSettings({ draftLimit: Number((e.target as HTMLInputElement).value) })}
           onTouchEnd={(e) => void saveSettings({ draftLimit: Number((e.target as HTMLInputElement).value) })}
+          onKeyUp={() => void saveSettings({ draftLimit })}
+          onBlur={() => void saveSettings({ draftLimit })}
           className="pf-range"
         />
         <p className="text-micro text-muted-foreground">{t('超过上限后需要先发送或删除草稿批次。')}</p>
