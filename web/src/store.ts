@@ -13,6 +13,8 @@ export interface Toast {
   message: string
   tone: 'info' | 'success' | 'error'
   action?: ToastAction
+  /** 同文案被连续触发时的合并计数，1 表示只出现过一次。 */
+  count?: number
 }
 
 export type BoardView = 'draft' | 'history'
@@ -32,7 +34,7 @@ interface Store {
   ready: boolean
   fatalError: string | null
   busy: number
-  toast: Toast | null
+  toasts: Toast[]
   selected: string[]
   activeBatchId: string | null
   view: BoardView
@@ -46,7 +48,9 @@ interface Store {
   applyThread: (thread: ThreadDetail) => void
   reloadThread: () => Promise<void>
   notify: (message: string, tone?: Toast['tone'], action?: ToastAction) => void
-  dismissToast: () => void
+  dismissToast: (id?: number) => void
+  /** 鼠标停在提示上时暂停倒计时，否则带"撤销"的长提示还没读完就消失了。 */
+  holdToast: (id: number, hold: boolean) => void
   setBusy: (delta: number) => void
   select: (id: string, mode: 'toggle' | 'only' | 'range', all?: string[]) => void
   setSelected: (ids: string[]) => void
@@ -60,17 +64,39 @@ interface Store {
 }
 
 let toastId = 0
-let toastTimer: number | undefined
+/** 同时最多显示 3 条；再多就把最旧的挤掉，避免连续报错互相覆盖。 */
+const toastLimit = 3
+const toastTtl = 4000
+const toastActionTtl = 9000
+const toastTimers = new Map<number, number>()
 
 const lastThreadKey = 'promptforge.lastThread'
 
-export const useStore = create<Store>((set, get) => ({
+export const useStore = create<Store>((set, get) => {
+  const stopToastTimer = (id: number) => {
+    const handle = toastTimers.get(id)
+    if (handle) window.clearTimeout(handle)
+    toastTimers.delete(id)
+  }
+
+  const armToastTimer = (id: number, ttl: number) => {
+    stopToastTimer(id)
+    toastTimers.set(
+      id,
+      window.setTimeout(() => {
+        toastTimers.delete(id)
+        set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) }))
+      }, ttl),
+    )
+  }
+
+  return {
   app: null,
   thread: null,
   ready: false,
   fatalError: null,
   busy: 0,
-  toast: null,
+  toasts: [],
   selected: [],
   activeBatchId: null,
   view: 'draft',
@@ -153,13 +179,42 @@ export const useStore = create<Store>((set, get) => ({
   },
 
   notify: (message, tone = 'info', action) => {
-    if (toastTimer) window.clearTimeout(toastTimer)
-    const toast: Toast = { id: ++toastId, message, tone, action }
-    set({ toast })
-    toastTimer = window.setTimeout(() => set({ toast: null }), action ? 9000 : 4000)
+    const duplicates = get().toasts.find((t) => t.message === message && t.tone === tone)
+    // 同一句话连续触发（连点两次保存、批量失败）只留一条，用 ×N 计数。
+    if (duplicates) {
+      const merged: Toast = { ...duplicates, count: (duplicates.count ?? 1) + 1 }
+      const rest = get().toasts.filter((t) => t.id !== duplicates.id)
+      set({ toasts: [...rest, merged].slice(-toastLimit) })
+      armToastTimer(merged.id, action ? toastActionTtl : toastTtl)
+      return
+    }
+    const toast: Toast = { id: ++toastId, message, tone, action, count: 1 }
+    const next = [...get().toasts, toast].slice(-toastLimit)
+    for (const dropped of get().toasts) {
+      if (!next.includes(dropped)) stopToastTimer(dropped.id)
+    }
+    set({ toasts: next })
+    armToastTimer(toast.id, action ? toastActionTtl : toastTtl)
   },
 
-  dismissToast: () => set({ toast: null }),
+  dismissToast: (id) => {
+    if (id === undefined) {
+      get().toasts.forEach((t) => stopToastTimer(t.id))
+      set({ toasts: [] })
+      return
+    }
+    stopToastTimer(id)
+    set({ toasts: get().toasts.filter((t) => t.id !== id) })
+  },
+
+  holdToast: (id, hold) => {
+    if (hold) {
+      stopToastTimer(id)
+      return
+    }
+    const toast = get().toasts.find((t) => t.id === id)
+    if (toast) armToastTimer(id, toast.action ? toastActionTtl : toastTtl)
+  },
 
   setBusy: (delta) => set({ busy: Math.max(0, get().busy + delta) }),
 
@@ -193,7 +248,8 @@ export const useStore = create<Store>((set, get) => ({
       focus: { itemId, batchId: batchId ?? null, threadId, seq: (state.focus?.seq ?? 0) + 1 },
     })),
   setApp: (app) => set({ app }),
-}))
+  }
+})
 
 function threadHolds(thread: ThreadDetail, itemId: string): boolean {
   if (thread.inbox.some((i) => i.id === itemId)) return true

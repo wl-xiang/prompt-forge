@@ -574,6 +574,9 @@ const en: EnDict = {
   '「{text}」放到{target}。': '"{text}" dropped on {target}.',
   '「{text}」已放下，位置未变。': '"{text}" dropped, position unchanged.',
   '已取消拖拽「{text}」。': 'Drag of "{text}" cancelled.',
+  '相同提示出现了 {n} 次': 'Shown {n} times',
+  '复制错误详情': 'Copy error details',
+  '复制失败': 'Copy failed',
 }
 
 /** 由 settings.language 推导当前语言。 */

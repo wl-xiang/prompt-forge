@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, ChevronLeft, ChevronRight, FileText, Plus, RefreshCw } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, FileText, Plus, RefreshCw } from 'lucide-react'
 import { api, onUnauthorized } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { generatedThreadTitle } from '@/lib/naming'
@@ -76,6 +76,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [trashOpen, setTrashOpen] = useState(false)
   const [authRequired, setAuthRequired] = useState(false)
+  const [errorCopy, setErrorCopy] = useState<'idle' | 'ok' | 'fail'>('idle')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => readFlag(sidebarCollapsedKey))
   const [topBarCollapsed, setTopBarCollapsed] = useState(() => readFlag(topBarCollapsedKey))
   const [topBarAnimating, setTopBarAnimating] = useState(false)
@@ -150,7 +151,7 @@ export default function App() {
   }, [init])
 
   const retryAuth = async () => {
-    useStore.setState({ ready: false, app: null, thread: null, toast: null, fatalError: null })
+    useStore.setState({ ready: false, app: null, thread: null, toasts: [], fatalError: null })
     setAuthRequired(false)
     await init()
   }
@@ -267,6 +268,27 @@ export default function App() {
     await refreshState()
   }
 
+  /**
+   * 打不开工作区时用户唯一能做的是把错误原文发给开发者，
+   * 所以这里给一键复制；这个分支还没渲染 ToastViewport，反馈只能落在按钮文案上。
+   */
+  const copyErrorDetail = async () => {
+    const detail = [
+      `time: ${new Date().toISOString()}`,
+      `url: ${window.location.href}`,
+      `ua: ${navigator.userAgent}`,
+      `error: ${fatalError ?? ''}`,
+    ].join('\n')
+    try {
+      await navigator.clipboard.writeText(detail)
+      setErrorCopy('ok')
+      window.setTimeout(() => setErrorCopy('idle'), 2400)
+    } catch {
+      setErrorCopy('fail')
+      window.setTimeout(() => setErrorCopy('idle'), 2400)
+    }
+  }
+
   if (authRequired || (ready && !app && fatalError === '需要登录密码')) {
     return <LoginScreen onSuccess={() => void retryAuth()} />
   }
@@ -277,10 +299,16 @@ export default function App() {
         <div className="max-w-md rounded-2xl border border-destructive/25 bg-card p-6 text-center shadow-overlay">
           <p className="text-base font-semibold">{t('无法连接工作区')}</p>
           <p className="mt-2 break-words text-body-sm leading-6 text-muted-foreground">{fatalError}</p>
-          <Button className="mt-5" onClick={() => void retryAuth()}>
-            <RefreshCw />
-            {t('重新连接')}
-          </Button>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            <Button onClick={() => void retryAuth()}>
+              <RefreshCw />
+              {t('重新连接')}
+            </Button>
+            <Button variant="ghost" onClick={() => void copyErrorDetail()}>
+              {errorCopy === 'ok' ? <Check /> : <Copy />}
+              {errorCopy === 'ok' ? t('已复制') : errorCopy === 'fail' ? t('复制失败') : t('复制错误详情')}
+            </Button>
+          </div>
         </div>
       </div>
     )
