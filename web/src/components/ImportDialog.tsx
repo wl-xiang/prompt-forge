@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertCircle, Check, ClipboardPaste, Eye, FileText, FileUp, FolderOpen, Layers, Loader2, MessageSquare, Upload, X } from 'lucide-react'
+import { AlertCircle, Check, ClipboardPaste, Eye, FileText, FileUp, FolderOpen, Layers, MessageSquare, Upload, X } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -137,7 +137,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                 setPreview(null)
               }}
               placeholder={t('粘贴 Markdown 内容，支持从 docs 里的协议样例直接复制')}
-              className="pf-scroll h-[220px] resize-none rounded-lg border border-input bg-background p-3 font-mono text-[12px] leading-6 outline-none focus:ring-2 focus:ring-ring"
+              className="pf-scroll h-[220px] resize-none rounded-lg border border-input bg-background p-3 font-mono text-caption leading-6 outline-none focus:ring-2 focus:ring-ring"
             />
           )}
 
@@ -166,7 +166,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                   <FolderOpen />
                 </Button>
               </div>
-              <p className="text-2xs text-muted-foreground">{t('路径由后端读取，适合服务器或本机已知文件。')}</p>
+              <p className="text-micro text-muted-foreground">{t('路径由后端读取，适合服务器或本机已知文件。')}</p>
             </div>
           )}
 
@@ -193,7 +193,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                   </button>
                 ))}
               </div>
-              <p className="text-2xs text-muted-foreground">
+              <p className="text-micro text-muted-foreground">
                 {t('文档开头带协议注释时以注释为准，这里的选项只作为兜底。')}
               </p>
             </div>
@@ -249,7 +249,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
           )}
 
           {preview?.ok && (
-            <div className="space-y-1.5 pf-dialog-surface border border-border p-[5px]">
+            <div className="space-y-1.5 pf-dialog-surface border border-border p-[var(--pf-inset-1)]">
               <div className="flex items-center gap-2 text-xs">
                 <FileText className="size-3.5 text-primary-soft" />
                 <span className="font-medium">
@@ -258,7 +258,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                 <span className="text-muted-foreground">{t('共 {n} 个 Thread', { n: preview.threads.length })}</span>
               </div>
               {preview.threads.map((pt, i) => (
-                <div key={i} className="pf-inset-row rounded-md bg-muted/40 px-2 py-1.5 text-2xs">
+                <div key={i} className="pf-inset-row rounded-md bg-muted/40 px-2 py-1.5 text-micro">
                   <p className="font-medium">{pt.title || t('（未命名）')}</p>
                   <p className="text-muted-foreground">
                     {[t('{n} 个批次', { n: pt.batches.length }), t('{n} 个分区', { n: pt.sections }), t('{n} 条条目', { n: pt.items })].join(' · ')}
@@ -267,7 +267,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                 </div>
               ))}
               {preview.warnings.length > 0 && (
-                <div className="pf-inset-row rounded-md bg-warning/10 px-2 py-1.5 text-2xs text-warning">
+                <div className="pf-inset-row rounded-md bg-warning/10 px-2 py-1.5 text-micro text-warning">
                   {preview.warnings.slice(0, 5).map((w, i) => (
                     <p key={i}>
                       {t('第 {line} 行', { line: w.line })}：{w.message}
@@ -280,7 +280,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
           )}
 
           {result && (
-            <div className="space-y-1 pf-dialog-surface border border-border bg-muted/30 p-3 text-2xs">
+            <div className="space-y-1 pf-dialog-surface border border-border bg-muted/30 p-3 text-micro">
               <p className="text-xs font-medium">{t('导入结果')}</p>
               <p>
                 {[
@@ -308,8 +308,8 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
             {result ? <Check /> : <X />}
             {result ? t('完成') : t('取消')}
           </Button>
-          <Button variant="outline" onClick={runPreview} disabled={loading || !canSubmit}>
-            {loading ? <Loader2 className="animate-spin" /> : <Eye />}
+          <Button variant="outline" onClick={runPreview} loading={loading} disabled={!canSubmit}>
+            <Eye />
             {t('预览')}
           </Button>
           <Button onClick={runImport} disabled={loading || !canSubmit || (asType === 'batch' && !targetThreadId)}>

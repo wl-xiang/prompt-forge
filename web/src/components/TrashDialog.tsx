@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Loader2, RotateCcw, Trash2, X } from 'lucide-react'
+import { RotateCcw, Trash2, X } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { useStore } from '@/store'
 import type { TrashEntry } from '@/types'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
+import { SkeletonRows } from '@/components/ui/skeleton'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
@@ -67,17 +69,15 @@ export function TrashDialog({ onClose }: { onClose: () => void }) {
 
         <DialogBody className="space-y-1.5">
           {items === null ? (
-            <div className="flex h-24 items-center justify-center text-muted-foreground">
-              <Loader2 className="size-5 animate-spin" />
-            </div>
+            <SkeletonRows rows={4} />
           ) : items.length === 0 ? (
-            <p className="py-6 text-center text-xs text-muted-foreground">{t('回收站是空的')}</p>
+            <EmptyState compact icon={Trash2} title={t('回收站是空的')} description={t('删除的 Thread 会显示在这里，30 天内都能恢复。')} />
           ) : (
             items.map((entry) => (
               <div key={entry.id} className="flex items-center gap-2 pf-dialog-surface border border-border px-3 py-2">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-medium">{entry.title}</p>
-                  <p className="text-2xs text-muted-foreground">
+                  <p className="truncate text-body-sm font-medium">{entry.title}</p>
+                  <p className="text-micro text-muted-foreground">
                     {entry.workspaceName} · {t('{n} 条', { n: entry.itemCount })} · {t('还剩 {days} 天', { days: entry.daysLeft })}
                   </p>
                 </div>

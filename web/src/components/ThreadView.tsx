@@ -21,6 +21,7 @@ import type { BatchDetail, Item, Progress, ThreadDetail } from '@/types'
 import { Inbox } from '@/components/Inbox'
 import { BatchBoard } from '@/components/BatchBoard'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -501,7 +502,7 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
         </PanelGroup>
 
         {hasBatchSelection && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center">
+          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-float flex justify-center">
             <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-border/90 bg-popover px-2.5 py-2 shadow-overlay">
               <span className="px-2 text-xs font-medium text-muted-foreground">{t('已选 {n}', { n: selected.length })}</span>
               <Button variant="ghost" size="sm" onClick={bulkToDraft} disabled={busy}>
@@ -539,18 +540,18 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
 
         {isEmpty && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="pointer-events-none max-w-sm rounded-lg border border-border/85 bg-card/95 p-7 text-center shadow-float">
-              <span className="mx-auto mb-4 flex size-11 items-center justify-center rounded-lg bg-primary-muted text-primary-soft">
-                <Layers className="size-5" />
-              </span>
-              <p className="text-[15px] font-semibold">{t('先写下第一条提示词')}</p>
-              <p className="mt-2 text-xs leading-6 text-muted-foreground">
-                {t('在右下角输入框回车即可新增条目，再拖到左侧批次里编排；同一个 Thread 可以按阶段拆成多个批次。')}
-              </p>
-              <p className="mt-2 flex items-center justify-center gap-1 text-2xs text-muted-foreground">
-                <CheckCheck className="size-3" />
-                {t('也可以从 Markdown 文件导入已有记录')}
-              </p>
+            <div className="pointer-events-none max-w-sm rounded-xl border border-border/85 bg-card/95 p-6 shadow-float">
+              <EmptyState
+                icon={Layers}
+                title={t('先写下第一条提示词')}
+                description={t('在右下角输入框回车即可新增条目，再拖到左侧批次里编排；同一个 Thread 可以按阶段拆成多个批次。')}
+                hint={
+                  <>
+                    <CheckCheck className="size-3" />
+                    {t('也可以从 Markdown 文件导入已有记录')}
+                  </>
+                }
+              />
             </div>
           </div>
         )}
@@ -558,10 +559,11 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
 
       <DragOverlay dropAnimation={null}>
         {dragItem ? (
-          <div className="relative max-w-md rounded-lg border border-primary/50 bg-surface px-3 py-2 text-[13px] shadow-xl">
+          /* 只给浮层做轻微放大与旋转：给 sortable 本体加 transform 会污染 dnd-kit 的碰撞测量 */
+          <div className="relative max-w-md scale-[1.02] rotate-[0.3deg] cursor-grabbing rounded-item border border-primary/50 bg-surface px-3 py-2 text-body-sm opacity-95 shadow-float ring-2 ring-primary/15">
             <p className="line-clamp-4 whitespace-pre-wrap break-words">{dragItem.body}</p>
             {dragCount > 1 && (
-              <span className="absolute -top-2.5 -right-2 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground shadow-sm">
+              <span className="absolute -top-2.5 -right-2 inline-flex h-6 min-w-6 items-center justify-center rounded-pill bg-primary px-1.5 text-micro font-semibold text-primary-foreground shadow-sm">
                 {dragCount}
               </span>
             )}
@@ -584,13 +586,13 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
               >
                 <span className="mt-1 size-3 shrink-0 rounded-full border border-border bg-muted" />
                 <span className="min-w-0">
-                  <span className="block text-[13px] font-medium">{t(opt.label)}</span>
-                  <span className="block text-2xs text-muted-foreground">{t(opt.hint)}</span>
+                  <span className="block text-body-sm font-medium">{t(opt.label)}</span>
+                  <span className="block text-micro text-muted-foreground">{t(opt.hint)}</span>
                 </span>
               </button>
             ))}
           </div>
-          <div className="rounded-lg bg-muted px-3 py-2 text-2xs text-muted-foreground">
+          <div className="rounded-lg bg-muted px-3 py-2 text-micro text-muted-foreground">
             <p className="line-clamp-3 whitespace-pre-wrap">{pullTarget?.item.body}</p>
           </div>
           <DialogFooter>

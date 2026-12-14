@@ -18,6 +18,7 @@ import { api, copyText } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { useStore } from '@/store'
 import type { BatchDetail, Progress, ThreadDetail } from '@/types'
+import { EmptyState } from '@/components/ui/empty-state'
 import { ItemRow } from '@/components/ItemRow'
 import { Button } from '@/components/ui/button'
 import {
@@ -62,24 +63,25 @@ export function HistoryView({ thread, selected, onToggleSelect }: {
 
   if (batches.length === 0) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center text-xs text-muted-foreground">
-        <Archive className="size-6 opacity-40" />
-        <p>{onlyUnfinished || filter ? t('没有符合条件的历史批次') : t('还没有已发送的批次')}</p>
-        {!onlyUnfinished && !filter && <p className="text-2xs">{t('在草稿批次生成 Prompt 并标记已发送后，会出现在这里')}</p>}
-      </div>
+      <EmptyState
+        className="flex-1"
+        icon={Archive}
+        title={onlyUnfinished || filter ? t('没有符合条件的历史批次') : t('还没有已发送的批次')}
+        hint={!onlyUnfinished && !filter ? t('在草稿批次生成 Prompt 并标记已发送后，会出现在这里') : undefined}
+      />
     )
   }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-11 items-center justify-between border-b border-border/65 px-[5px]">
-        <label className="flex cursor-pointer items-center gap-2 text-[11.5px] text-muted-foreground">
+      <div className="flex min-h-11 items-center justify-between border-b border-border/65 px-[var(--pf-inset-1)]">
+        <label className="flex cursor-pointer items-center gap-2 text-micro text-muted-foreground">
           <Checkbox checked={onlyUnfinished} onClick={() => setOnlyUnfinished(!onlyUnfinished)} />
           {t('只看未完成')}
         </label>
-        <span className="text-2xs text-muted-foreground">{t('{n} 个批次', { n: batches.length })}</span>
+        <span className="text-micro text-muted-foreground">{t('{n} 个批次', { n: batches.length })}</span>
       </div>
-      <div className="pf-pane-scroll min-h-0 flex-1 space-y-1.5 py-[5px]">
+      <div className="pf-pane-scroll min-h-0 flex-1 space-y-1.5 py-[var(--pf-inset-1)]">
         {batches.map(({ batch, items, done, total, index }) => (
           <SentBatchCard
             key={batch.id}
@@ -177,7 +179,7 @@ function SentBatchCard({
 
   return (
     <div className="pf-section">
-      <div className="flex min-h-12 items-center gap-2 px-[5px]">
+      <div className="flex min-h-12 items-center gap-2 px-[var(--pf-inset-1)]">
         <button className="flex min-w-0 flex-1 items-center gap-2" onClick={() => setOpen(!open)}>
           {open ? (
             <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
@@ -185,11 +187,11 @@ function SentBatchCard({
             <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
           )}
           <span className="pf-seq shrink-0">{index}</span>
-          <span className="truncate text-[13px] font-semibold">{batch.title}</span>
+          <span className="truncate text-body-sm font-semibold">{batch.title}</span>
           <span className="pf-count shrink-0">{total}</span>
         </button>
         <Tooltip content={`${done}/${total} ${t('已完成')}`}>
-          <span className="flex shrink-0 items-center gap-1 text-2xs text-muted-foreground">
+          <span className="flex shrink-0 items-center gap-1 text-micro text-muted-foreground">
             <span className="h-1.5 w-14 overflow-hidden rounded-full bg-muted shadow-inner">
               <span className="block h-full rounded-full bg-success transition-all" style={{ width: `${percent}%` }} />
             </span>
@@ -197,7 +199,7 @@ function SentBatchCard({
           </span>
         </Tooltip>
         <span
-          className="hidden shrink-0 items-center gap-1.5 rounded-md bg-muted/70 px-2 py-1 text-[11px] font-medium tabular-nums text-muted-foreground sm:inline-flex"
+          className="hidden shrink-0 items-center gap-1.5 rounded-md bg-muted/70 px-2 py-1 text-micro font-medium tabular-nums text-muted-foreground sm:inline-flex"
           title={batch.sentAt ? new Date(batch.sentAt).toLocaleString() : ''}
         >
           <Clock className="size-3" />
@@ -205,7 +207,7 @@ function SentBatchCard({
         </span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="shrink-0 px-2 text-[11.5px]">
+            <Button variant="ghost" size="sm" className="shrink-0 px-2 text-micro">
               <CheckCheck />
               {t('全部标记')}
             </Button>
@@ -257,9 +259,9 @@ function SentBatchCard({
       </div>
 
       {open && (
-        <div className="space-y-1.5 border-t border-border/65 bg-background/25 px-[5px] py-[5px]">
+        <div className="space-y-1.5 border-t border-border/65 bg-background/25 px-[var(--pf-inset-1)] py-[var(--pf-inset-1)]">
           {items.length === 0 ? (
-            <p className="py-2 text-center text-2xs text-muted-foreground">{t('该批次没有条目')}</p>
+            <p className="py-2 text-center text-micro text-muted-foreground">{t('该批次没有条目')}</p>
           ) : (
             items.map((item) => (
               <ItemRow

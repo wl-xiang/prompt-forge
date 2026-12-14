@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronsUp, Download, Layers3, Moon, Search, Settings, Sun, Trash2, Upload } from 'lucide-react'
+import { ChevronsUp, Download, Layers3, Moon, PanelLeft, Search, Settings, Sun, Trash2, Upload } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { saveSettings } from '@/lib/prefs'
@@ -12,7 +12,16 @@ import { useUi } from '@/components/ui-context'
 
 const statusLabel: Record<string, string> = { draft: '草稿', sent: '历史' }
 
-export function TopBar({ onOpenTrash, onCollapseTopBar }: { onOpenTrash: () => void; onCollapseTopBar: () => void }) {
+export function TopBar({
+  onOpenTrash,
+  onCollapseTopBar,
+  onToggleSidebar,
+}: {
+  onOpenTrash: () => void
+  onCollapseTopBar: () => void
+  /** 窄窗下侧栏是抽屉，顶栏提供常驻入口；宽窗不传，保持原有布局 */
+  onToggleSidebar?: () => void
+}) {
   const app = useStore((s) => s.app)
   const thread = useStore((s) => s.thread)
   const busy = useStore((s) => s.busy)
@@ -103,21 +112,43 @@ export function TopBar({ onOpenTrash, onCollapseTopBar }: { onOpenTrash: () => v
   const open = results !== null
 
   return (
-    <header className="relative z-20 flex h-[46px] shrink-0 items-center gap-2 rounded-2xl border border-border/70 bg-card px-3 shadow-soft">
-      {busy > 0 && <div className="absolute inset-x-0 top-0 h-0.5 animate-pulse rounded-t-2xl bg-primary/70" />}
+    <header className="relative z-panel flex h-[46px] shrink-0 items-center gap-2 rounded-2xl border border-border/70 bg-card px-3 shadow-soft">
+      {busy > 0 && (
+        <div
+          role="progressbar"
+          aria-label={t('正在处理')}
+          className="pointer-events-none absolute inset-x-0 top-0 h-0.5 overflow-hidden rounded-t-2xl"
+        >
+          <div className="pf-progress h-full w-1/3 rounded-pill bg-primary/70" />
+        </div>
+      )}
 
       <div className="flex shrink-0 items-center gap-2">
+        {onToggleSidebar && (
+          <button
+            type="button"
+            onClick={onToggleSidebar}
+            className="pf-icon-btn -ml-1 size-8"
+            aria-label={t('展开侧边栏')}
+            title={t('展开侧边栏')}
+          >
+            <PanelLeft />
+          </button>
+        )}
         <span className="flex size-9 items-center justify-center rounded-[10px] bg-primary text-primary-foreground shadow-[0_5px_14px_-4px_hsl(var(--primary)/0.5),var(--primary-highlight)]">
           <Layers3 className="size-[19px]" strokeWidth={1.9} />
         </span>
         <span className="flex flex-col leading-none">
-          <span className="text-[14.5px] font-semibold tracking-[-0.025em]">PromptForge</span>
-          <span className="mt-1 hidden text-[10px] font-medium tracking-[0.08em] text-muted-foreground/80 lg:block">
+          {/* 版本号收进标题行：截图里它原来飘在副标题右侧，像贴错位置 */}
+          <span className="flex items-center gap-1.5">
+            <span className="text-heading font-semibold tracking-[-0.025em]">PromptForge</span>
+            <span className="hidden rounded bg-muted px-1 py-0.5 text-nano font-medium tabular-nums text-fg-tertiary xl:inline">
+              v{app?.version ?? ''}
+            </span>
+          </span>
+          <span className="mt-1 hidden text-nano font-medium tracking-[0.08em] text-fg-quiet lg:block">
             {t('提示词编排工作区')}
           </span>
-        </span>
-        <span className="hidden rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground xl:inline">
-          v{app?.version ?? ''}
         </span>
       </div>
 
@@ -141,7 +172,7 @@ export function TopBar({ onOpenTrash, onCollapseTopBar }: { onOpenTrash: () => v
             aria-controls="pf-search-results"
             aria-autocomplete="list"
             aria-activedescendant={active >= 0 ? `pf-search-hit-${active}` : undefined}
-            className="h-9 w-full rounded-lg border border-border/70 bg-muted/50 pl-9 pr-9 text-[13px] outline-none transition-all placeholder:text-muted-foreground/80 hover:border-input hover:bg-muted/80 focus:border-primary/45 focus:bg-card focus:ring-[3px] focus:ring-primary/10"
+            className="h-9 w-full rounded-lg border border-border/70 bg-muted/50 pl-9 pr-9 text-body-sm outline-none transition-all placeholder:text-muted-foreground/80 hover:border-input hover:bg-muted/80 focus:border-ring focus:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           />
           {searching && (
             <span className="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 animate-spin rounded-full border-[1.5px] border-muted-foreground/30 border-t-muted-foreground" />
@@ -150,7 +181,7 @@ export function TopBar({ onOpenTrash, onCollapseTopBar }: { onOpenTrash: () => v
             <div
               id="pf-search-results"
               role="listbox"
-              className="absolute left-0 top-11 z-40 max-h-[min(60vh,480px)] w-full overflow-y-auto rounded-xl border border-border/90 bg-popover p-[5px] shadow-overlay"
+              className="absolute left-0 top-11 z-menu max-h-[min(60vh,480px)] w-full overflow-y-auto rounded-xl border border-border/90 bg-popover p-[var(--pf-inset-1)] shadow-overlay"
             >
               {results.length === 0 ? (
                 <div className="px-2 py-3 text-xs text-muted-foreground">
@@ -158,7 +189,7 @@ export function TopBar({ onOpenTrash, onCollapseTopBar }: { onOpenTrash: () => v
                 </div>
               ) : (
                 <>
-                  <div className="px-2 pb-1 pt-0.5 text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted-foreground/80">
+                  <div className="px-2 pb-1 pt-0.5 text-nano font-medium uppercase tracking-[0.08em] text-muted-foreground/80">
                     {t('{n} 条结果', { n: results.length })}
                   </div>
                   {results.map((it, index) => (
@@ -177,8 +208,8 @@ export function TopBar({ onOpenTrash, onCollapseTopBar }: { onOpenTrash: () => v
                         void jumpTo(it)
                       }}
                     >
-                      <span className="line-clamp-2 text-[12.5px] leading-5 text-foreground">{highlight(it.body, query)}</span>
-                      <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[10.5px] text-muted-foreground">
+                      <span className="line-clamp-2 text-caption leading-5 text-foreground">{highlight(it.body, query)}</span>
+                      <span className="mt-1 flex min-w-0 items-center gap-1.5 text-nano text-muted-foreground">
                         <span className="truncate">
                           {it.workspaceName} · {it.threadTitle}
                         </span>
@@ -189,7 +220,7 @@ export function TopBar({ onOpenTrash, onCollapseTopBar }: { onOpenTrash: () => v
                       </span>
                     </button>
                   ))}
-                  <div className="mt-1 border-t border-border/60 px-2 pb-0.5 pt-1.5 text-[10.5px] text-muted-foreground/75">
+                  <div className="mt-1 border-t border-border/60 px-2 pb-0.5 pt-1.5 text-nano text-muted-foreground/75">
                     {t('点击跳转并展开所在批次，↑↓ 选择，Enter 打开')}
                   </div>
                 </>
@@ -204,7 +235,7 @@ export function TopBar({ onOpenTrash, onCollapseTopBar }: { onOpenTrash: () => v
           <Button variant="ghost" size="icon" onClick={onOpenTrash} className="relative" aria-label={t('回收站')}>
             <Trash2 />
             {trashCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9.5px] font-semibold leading-none tabular-nums text-primary-foreground ring-2 ring-card">
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-nano font-semibold leading-none tabular-nums text-primary-foreground ring-2 ring-card">
                 {trashCount > 99 ? '99+' : trashCount}
               </span>
             )}

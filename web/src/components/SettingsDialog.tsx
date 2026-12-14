@@ -180,7 +180,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
                 key={mode.value}
                 onClick={() => void saveSettings({ themeMode: mode.value })}
                 className={cn(
-                  'flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-1 py-2 text-[11.5px] transition-all',
+                  'flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-1 py-2 text-micro transition-all',
                   settings.themeMode === mode.value ? segActiveClass : segIdleClass,
                 )}
               >
@@ -234,7 +234,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
               ))}
             </SelectContent>
           </Select>
-          <p className="text-2xs leading-5 text-muted-foreground">
+          <p className="text-micro leading-5 text-muted-foreground">
             {t('选择后整套界面配色以方案为准（含深浅两种模式）；自定义主题色仅对「默认」方案生效。')}
           </p>
         </div>
@@ -252,7 +252,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
               ))}
             </SelectContent>
           </Select>
-          <p className="text-2xs leading-5 text-muted-foreground">{t('界面显示语言。')}</p>
+          <p className="text-micro leading-5 text-muted-foreground">{t('界面显示语言。')}</p>
         </div>
       </div>
 
@@ -260,7 +260,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
         <div className="space-y-1">
           <div className="flex items-center justify-between">
             <Label>{t('圆角')}</Label>
-            <span className="text-2xs tabular-nums text-muted-foreground">{Math.max(4, settings.radius)}px</span>
+            <span className="text-micro tabular-nums text-muted-foreground">{Math.max(4, settings.radius)}px</span>
           </div>
           <input
             type="range"
@@ -275,12 +275,12 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
             onBlur={() => commitRadius()}
             className="pf-range"
           />
-          <p className="text-2xs text-muted-foreground">{t('最小 4px，不支持改成直角。')}</p>
+          <p className="text-micro text-muted-foreground">{t('最小 4px，不支持改成直角。')}</p>
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-border/60 pt-3">
           <div className="min-w-0">
             <Label>{t('字体大小')}</Label>
-            <p className="mt-0.5 text-2xs text-muted-foreground">{t('整体界面的文字与控件缩放。')}</p>
+            <p className="mt-0.5 text-micro text-muted-foreground">{t('整体界面的文字与控件缩放。')}</p>
           </div>
           <div className="flex gap-1">
             {uiScaleOptions.map((opt) => (
@@ -288,7 +288,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
                 key={opt.value}
                 onClick={() => void saveSettings({ uiScale: opt.value })}
                 className={cn(
-                  'min-w-[64px] rounded-lg border px-2 py-2 text-[11.5px] transition-all',
+                  'min-w-[64px] rounded-lg border px-2 py-2 text-micro transition-all',
                   (settings.uiScale || 100) === opt.value ? segActiveClass : segIdleClass,
                 )}
               >
@@ -306,7 +306,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
       <div className={cn(cardClass, 'flex items-center justify-between gap-4')}>
         <div className="min-w-0">
           <Label htmlFor="pane-order">{t('待编排区放在左侧')}</Label>
-          <p className="mt-0.5 text-2xs leading-5 text-muted-foreground">
+          <p className="mt-0.5 text-micro leading-5 text-muted-foreground">
             {t('关闭时 Batch 编辑区在左、待编排区在右；打开后左右互换，各自宽度会保留。')}
           </p>
         </div>
@@ -320,7 +320,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
       <div className={cn(cardClass, 'space-y-1')}>
         <div className="flex items-center justify-between">
           <Label>{t('待编排区宽度')}</Label>
-          <span className="text-2xs tabular-nums text-muted-foreground">{Math.round(settings.splitRatio * 100)}%</span>
+          <span className="text-micro tabular-nums text-muted-foreground">{Math.round(settings.splitRatio * 100)}%</span>
         </div>
         <input
           type="range"
@@ -335,13 +335,13 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
           onTouchEnd={(e) => void saveSettings({ splitRatio: Number((e.target as HTMLInputElement).value) })}
           className="pf-range"
         />
-        <p className="text-2xs text-muted-foreground">{t('也可以直接拖动中间的分隔条。')}</p>
+        <p className="text-micro text-muted-foreground">{t('也可以直接拖动中间的分隔条。')}</p>
       </div>
 
       <div className={cn(cardClass, 'flex items-center justify-between gap-4')}>
         <div className="min-w-0">
           <Label htmlFor="show-thread-add">{t('每个 Workspace 显示“新建 Thread”按钮')}</Label>
-          <p className="mt-0.5 text-2xs leading-5 text-muted-foreground">
+          <p className="mt-0.5 text-micro leading-5 text-muted-foreground">
             {t('关闭后列表更简洁，统一从侧边栏顶部的 + 或 Workspace 菜单新建 Thread。')}
           </p>
         </div>
@@ -359,7 +359,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
       <div className={cn(cardClass, 'space-y-1')}>
         <div className="flex items-center justify-between">
           <Label>{t('草稿批次上限')}</Label>
-          <span className="text-2xs tabular-nums text-muted-foreground">{draftLimit}</span>
+          <span className="text-micro tabular-nums text-muted-foreground">{draftLimit}</span>
         </div>
         <input
           type="range"
@@ -371,13 +371,13 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
           onTouchEnd={(e) => void saveSettings({ draftLimit: Number((e.target as HTMLInputElement).value) })}
           className="pf-range"
         />
-        <p className="text-2xs text-muted-foreground">{t('超过上限后需要先发送或删除草稿批次。')}</p>
+        <p className="text-micro text-muted-foreground">{t('超过上限后需要先发送或删除草稿批次。')}</p>
       </div>
 
       <div className={cn(cardClass, 'flex items-center justify-between gap-4')}>
         <div className="min-w-0 flex-1">
           <Label htmlFor="auto-name-format">{t('自动命名格式')}</Label>
-          <p className="mt-0.5 text-2xs leading-5 text-muted-foreground">
+          <p className="mt-0.5 text-micro leading-5 text-muted-foreground">
             {t('Thread 与 Batch 的默认命名：自增序号为 thread_3、batch_4…（重名自动顺延）；时间戳为 {ts}。', {
               ts: generatedTimestampTitle(),
             })}
@@ -400,7 +400,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
       <div className={cn(cardClass, 'flex items-center justify-between gap-4')}>
         <div className="min-w-0">
           <Label htmlFor="auto-name-thread">{t('新建 Thread 自动命名')}</Label>
-          <p className="mt-0.5 text-2xs leading-5 text-muted-foreground">
+          <p className="mt-0.5 text-micro leading-5 text-muted-foreground">
             {t('开启后点击“新建 Thread”会直接按上面的格式创建，不再手动填写标题。')}
           </p>
         </div>
@@ -415,7 +415,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
 
   const data = (
     <>
-      <div className="space-y-1 rounded-[var(--radius-dialog-child)] bg-muted/40 px-3 py-2.5 text-2xs leading-5 text-muted-foreground">
+      <div className="space-y-1 rounded-[var(--radius-dialog-child)] bg-muted/40 px-3 py-2.5 text-micro leading-5 text-muted-foreground">
         <p className="break-all">{t('数据目录')}：{app.dataDir}</p>
         <p className="break-all">{t('默认导出目录')}：{app.defaultExportDir}</p>
         <p className="break-all">{t('备份目录')}：{backupDir || '—'}</p>
@@ -436,12 +436,12 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
       </div>
       <div className="max-h-[230px] space-y-1 overflow-y-auto">
         {backups.length === 0 ? (
-          <p className="px-1 py-2 text-2xs text-muted-foreground">{t('还没有备份')}</p>
+          <p className="px-1 py-2 text-micro text-muted-foreground">{t('还没有备份')}</p>
         ) : (
           backups.map((b) => (
             <div
               key={b.name}
-              className="flex items-center gap-2 rounded-[var(--radius-inset-row)] border border-border px-2 py-1.5 text-2xs"
+              className="flex items-center gap-2 rounded-[var(--radius-inset-row)] border border-border px-2 py-1.5 text-micro"
             >
               <span className="min-w-0 flex-1 truncate">{b.name}</span>
               <span className="shrink-0 text-muted-foreground">{(b.size / 1024 / 1024).toFixed(2)} MB</span>
@@ -468,7 +468,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
           <ShieldCheck className="size-5 shrink-0 text-primary-soft" />
           <div className="min-w-0 flex-1">
             <h3 className="text-xs font-semibold text-foreground">{t('远程访问已保护')}</h3>
-            <p className="mt-0.5 text-2xs leading-5 text-muted-foreground">{t('当前会话通过启动时设置的 Password 登录。')}</p>
+            <p className="mt-0.5 text-micro leading-5 text-muted-foreground">{t('当前会话通过启动时设置的 Password 登录。')}</p>
           </div>
           <Button variant="outline" size="sm" onClick={() => void logout()}>
             <LogOut />
@@ -476,7 +476,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
           </Button>
         </section>
       )}
-      <div className={cn(cardClass, 'space-y-1 text-2xs leading-5 text-muted-foreground')}>
+      <div className={cn(cardClass, 'space-y-1 text-micro leading-5 text-muted-foreground')}>
         <p className="text-xs font-semibold text-foreground">
           {t('PromptForge v{v} · 本地优先，数据只存在这台电脑上。', { v: app.version })}
         </p>
@@ -519,8 +519,8 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
           <DialogBody className="w-0 flex-1 space-y-3 px-5 py-5">
             <div className="flex items-center gap-2">
               <current.icon className="size-4 text-primary-soft" />
-              <h3 className="text-[13px] font-semibold">{t(current.label)}</h3>
-              <span className="text-2xs text-muted-foreground">{t(current.hint)}</span>
+              <h3 className="text-body-sm font-semibold">{t(current.label)}</h3>
+              <span className="text-micro text-muted-foreground">{t(current.hint)}</span>
             </div>
             {panels[section]}
           </DialogBody>

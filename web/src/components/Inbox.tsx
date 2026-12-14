@@ -22,6 +22,7 @@ import type { BatchDetail, ThreadDetail } from '@/types'
 import { ItemRow } from '@/components/ItemRow'
 import { ComposerOptimizeDialog } from '@/components/ComposerOptimizeDialog'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Switch } from '@/components/ui/switch'
 import { Tooltip } from '@/components/ui/checkbox'
 import {
@@ -224,13 +225,13 @@ export function Inbox({
             <span className="pf-corner-tl flex size-7 items-center justify-center rounded-lg bg-primary-muted text-primary-soft">
               <InboxIcon className="size-4" />
             </span>
-            <h2 className="text-[14px] font-semibold tracking-[-0.01em]">{t('待编排')}</h2>
+            <h2 className="text-body font-semibold tracking-[-0.01em]">{t('待编排')}</h2>
             <span className="pf-count">{t('{n} 条', { n: ids.length })}</span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
             {ids.length > 0 && (
               <button
-                className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="flex items-center gap-1 rounded-lg px-2 py-1 text-micro font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 onClick={toggleAll}
               >
                 {allSelected ? <X className="size-3.5" /> : <ListChecks className="size-3.5" />}
@@ -241,11 +242,11 @@ export function Inbox({
         </header>
 
         {selectedInbox.length > 0 && (
-          <div className="flex items-center gap-2 border-b border-border/70 bg-primary-muted/40 px-[5px] py-2">
-            <span className="shrink-0 text-[11.5px] font-medium tabular-nums text-primary-soft">{t('已选 {n}', { n: selectedInbox.length })}</span>
+          <div className="flex items-center gap-2 border-b border-border/70 bg-primary-muted/40 px-[var(--pf-inset-1)] py-2">
+            <span className="shrink-0 text-micro font-medium tabular-nums text-primary-soft">{t('已选 {n}', { n: selectedInbox.length })}</span>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-border/80 bg-card px-2 text-left text-[12px] shadow-xs transition-colors hover:border-input">
+                <button className="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-border/80 bg-card px-2 text-left text-caption shadow-xs transition-colors hover:border-input">
                   <span className={cn('min-w-0 flex-1 truncate', target ? 'text-foreground' : 'text-muted-foreground')}>
                     {target ? target.title : t('选择批次')}
                   </span>
@@ -259,7 +260,7 @@ export function Inbox({
               >
                 <DropdownMenuLabel>{t('加入哪个批次')}</DropdownMenuLabel>
                 {drafts.length === 0 ? (
-                  <p className="px-2.5 py-2 text-2xs text-muted-foreground">{t('还没有草稿批次')}</p>
+                  <p className="px-2.5 py-2 text-micro text-muted-foreground">{t('还没有草稿批次')}</p>
                 ) : (
                   drafts.map((d) => (
                     <DropdownMenuItem key={d.id} onSelect={() => setTargetId(d.id)} className="gap-1.5">
@@ -290,15 +291,18 @@ export function Inbox({
         <div
           ref={setNodeRef}
           className={cn(
-            'pf-pane-scroll min-h-0 flex-1 py-[5px]',
+            'pf-pane-scroll min-h-0 flex-1 py-[var(--pf-inset-1)]',
             isOver && 'bg-primary-muted/35 ring-2 ring-inset ring-primary/35',
           )}
         >
           {items.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-xs text-muted-foreground">
-              <InboxIcon className="size-5 opacity-40" />
-              {keyword ? <p>{t('没有匹配「{kw}」的条目', { kw: filter })}</p> : <p>{t('待编排区是空的，在下面直接输入即可新增')}</p>}
-            </div>
+            <EmptyState
+              compact
+              className="h-full"
+              icon={InboxIcon}
+              title={keyword ? t('没有匹配「{kw}」的条目', { kw: filter }) : t('待编排区是空的')}
+              description={keyword ? undefined : t('在下面的输入框写完一条，回车即可新增。')}
+            />
           ) : (
             <SortableContext items={ids} strategy={verticalListSortingStrategy}>
               <div className="space-y-1.5">
@@ -325,8 +329,8 @@ export function Inbox({
 
       {/* 输入区自成 island：内距 5px + island 描边 1px = d = x；composer 内距同样 5px，
           textarea 与 composer 弧同心，与 island 卡片走同一套同心链 20 → 14 → 8 */}
-      <footer className="pf-island flex shrink-0 flex-col bg-card p-[5px]">
-        <div className="pf-composer border border-border/70 bg-background/80 p-[5px] shadow-xs transition-within">
+      <footer className="pf-island flex shrink-0 flex-col bg-card p-[var(--pf-inset-1)]">
+        <div className="pf-composer border border-border/70 bg-background/80 p-[var(--pf-inset-1)] shadow-xs transition-within">
           <div className="relative">
             <div
               role="separator"
@@ -360,7 +364,7 @@ export function Inbox({
                   ? t('写下一条需求…  回车保存，Shift + Enter 换行')
                   : t('写下一条需求…  Ctrl + Enter 保存，Enter 换行')
               }
-              className="pf-input block w-full resize-none border-transparent bg-transparent px-2.5 py-2 text-[13.5px] leading-6 shadow-none transition-colors"
+              className="pf-input block w-full resize-none border-transparent bg-transparent px-2.5 py-2 text-body leading-6 shadow-none transition-colors"
               title={t('拖动输入框上沿可调整高度')}
             />
           </div>
@@ -384,7 +388,7 @@ export function Inbox({
                 >
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="text-xs">{t('回车发送')}</span>
-                    <span className="text-2xs leading-4 text-muted-foreground">
+                    <span className="text-micro leading-4 text-muted-foreground">
                       {enterSend ? t('回车发送，Shift + Enter 换行') : t('Ctrl + Enter 发送，回车换行')}
                     </span>
                   </span>
@@ -399,7 +403,7 @@ export function Inbox({
                 >
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="text-xs">{t('直接加入批次')}</span>
-                    <span className="text-2xs leading-4 text-muted-foreground">
+                    <span className="text-micro leading-4 text-muted-foreground">
                       {t('直接进入当前 Thread 的未分区')}
                     </span>
                   </span>

@@ -558,6 +558,10 @@ const en: EnDict = {
   '网络错误，请重试': 'Network error, please retry',
   '操作失败': 'Operation failed',
   '本地优先，数据只存在这台电脑上': 'Local-first — data stays on this machine',
+  '正在处理': 'Working…',
+  '待编排区是空的': 'Nothing queued yet',
+  '在下面的输入框写完一条，回车即可新增。': 'Type a line in the box below and press Enter to add it.',
+  '删除的 Thread 会显示在这里，30 天内都能恢复。': 'Deleted threads show up here and can be restored within 30 days.',
 }
 
 /** 由 settings.language 推导当前语言。 */

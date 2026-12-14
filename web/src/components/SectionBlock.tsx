@@ -87,7 +87,7 @@ export function SectionBlock({
       style={{ transform: CSS.Translate.toString(sortable.transform), transition: sortable.transition }}
       className={cn('pf-section', isOver && 'border-primary/60 bg-primary-muted/25 shadow-[0_0_0_3px_hsl(var(--primary)/0.07)]', sortable.isDragging && 'opacity-70 shadow-float')}
     >
-      <div className="flex min-h-10 items-center gap-1.5 border-b border-border/65 bg-muted/25 px-[5px]">
+      <div className="flex min-h-10 items-center gap-1.5 border-b border-border/65 bg-muted/25 px-[var(--pf-inset-1)]">
         <span
           className="cursor-grab text-muted-foreground/50 hover:text-muted-foreground active:cursor-grabbing"
           {...sortable.attributes}
@@ -110,11 +110,11 @@ export function SectionBlock({
                 setTitle(section.title)
               }
             }}
-            className="pf-input h-8 flex-1 px-2 text-[12.5px] font-medium"
+            className="pf-input h-8 flex-1 px-2 text-caption font-medium"
           />
         ) : (
           <button
-            className="min-w-0 flex-1 truncate text-left text-[12.5px] font-semibold tracking-[-0.005em]"
+            className="min-w-0 flex-1 truncate text-left text-caption font-semibold tracking-[-0.005em]"
             onDoubleClick={() => setEditing(true)}
             title={t('双击重命名分区')}
           >
@@ -142,13 +142,13 @@ export function SectionBlock({
       </div>
 
       {/* 条目与分区卡边缘留 5px（+1px 描边 = d = x），条目弧与卡片弧同心 */}
-      <div className="px-[5px] py-[5px]">
+      <div className="px-[var(--pf-inset-1)] py-[var(--pf-inset-1)]">
         {(() => {
           const slot = dropHint && dropHint.key === `section:${section.id}` ? Math.min(dropHint.index, ids.length) : null
           if (ids.length === 0) {
             // 拖拽悬停时显示空位占位，替代“拖条目到这里”的纯文本提示
             if (slot === 0) return <DropSlot />
-            return <p className="py-2 text-center text-[12.5px] font-medium text-muted-foreground">{t('拖条目到这里')}</p>
+            return <p className="py-2 text-center text-caption font-medium text-muted-foreground">{t('拖条目到这里')}</p>
           }
           return (
             <SortableContext items={ids} strategy={verticalListSortingStrategy}>

@@ -69,7 +69,7 @@ export function PromptDialog({ batchId, onClose }: { batchId: string; onClose: (
           ) : (
             <>
               {info.long && (
-                <p className="flex items-start gap-1.5 pf-dialog-surface bg-warning/10 px-3 py-2 text-2xs text-warning">
+                <p className="flex items-start gap-1.5 pf-dialog-surface bg-warning/10 px-3 py-2 text-micro text-warning">
                   <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                   {t('内容超过 12000 字，建议拆成多个批次，或按分区逐段发送。')}
                 </p>
@@ -77,7 +77,7 @@ export function PromptDialog({ batchId, onClose }: { batchId: string; onClose: (
               <textarea
                 readOnly
                 value={info.text}
-                className="pf-scroll min-h-0 flex-1 resize-none rounded-lg border border-border bg-muted/30 p-3 font-mono text-[12.5px] leading-6 outline-none"
+                className="pf-scroll min-h-0 flex-1 resize-none rounded-lg border border-border bg-muted/30 p-3 font-mono text-caption leading-6 outline-none"
               />
             </>
           )}

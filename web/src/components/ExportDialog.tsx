@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Download, Loader2, X } from 'lucide-react'
+import { Check, Download, X } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { useStore } from '@/store'
@@ -85,7 +85,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
               />
               <span>
                 <span className="font-medium">{t('按批次拆分文件')}</span>
-                <span className="mt-0.5 block text-2xs text-muted-foreground">
+                <span className="mt-0.5 block text-micro text-muted-foreground">
                   {t('每个批次单独一个文件，放在目录下的子文件夹中。')}
                 </span>
               </span>
@@ -99,7 +99,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
               />
               <span>
                 <span className="font-medium">{t('自动同步到该文件')}</span>
-                <span className="mt-0.5 block text-2xs text-muted-foreground">
+                <span className="mt-0.5 block text-micro text-muted-foreground">
                   {t('每次修改后自动写回；若文件被外部修改，会先备份为 .bak-时间戳。')}
                 </span>
               </span>
@@ -107,7 +107,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           </div>
 
           {files && (
-            <div className="space-y-1 pf-dialog-surface bg-muted/40 p-3 text-2xs">
+            <div className="space-y-1 pf-dialog-surface bg-muted/40 p-3 text-micro">
               {files.map((f) => (
                 <p key={f.path} className="flex items-start gap-1.5">
                   <Check className={f.written ? 'mt-0.5 size-3 shrink-0 text-success' : 'mt-0.5 size-3 shrink-0 text-muted-foreground'} />
@@ -120,7 +120,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
             </div>
           )}
 
-          <p className="text-2xs leading-5 text-muted-foreground">
+          <p className="text-micro leading-5 text-muted-foreground">
             {t('默认写入数据目录下的 export 文件夹，导出目录会被记住；「设置」里可以查看默认位置。')}
           </p>
         </DialogBody>
@@ -130,8 +130,8 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
             {files ? <Check /> : <X />}
             {files ? t('完成') : t('取消')}
           </Button>
-          <Button onClick={run} disabled={loading || !dir.trim()}>
-            {loading ? <Loader2 className="animate-spin" /> : <Download />}
+          <Button onClick={run} loading={loading} disabled={!dir.trim()}>
+            <Download />
             {t('导出')}
           </Button>
         </DialogFooter>

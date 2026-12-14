@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Copy, Loader2, Sparkles, Wand2, X } from 'lucide-react'
+import { Copy, Sparkles, Wand2, X } from 'lucide-react'
 import { api, copyText } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -98,18 +98,18 @@ export function ComposerOptimizeDialog({
           <section className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-medium">{t('当前输入')}</h3>
-              <span className="text-2xs tabular-nums text-muted-foreground">{t('{n} 字', { n: source.trim().length })}</span>
+              <span className="text-micro tabular-nums text-muted-foreground">{t('{n} 字', { n: source.trim().length })}</span>
             </div>
             <textarea
               autoFocus
               value={source}
               onChange={(e) => setSource(e.target.value)}
-              className="pf-scroll h-[100px] resize-none rounded-lg border border-border bg-background p-3 text-[12.5px] leading-6 outline-none focus:ring-2 focus:ring-ring"
+              className="pf-scroll h-[100px] resize-none rounded-lg border border-border bg-background p-3 text-caption leading-6 outline-none focus:ring-2 focus:ring-ring"
             />
           </section>
 
           <section className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-2xs text-muted-foreground">{t('优化侧重')}</span>
+            <span className="mr-1 text-micro text-muted-foreground">{t('优化侧重')}</span>
             {modes.map((mode) => (
               <button
                 key={mode.id}
@@ -117,7 +117,7 @@ export function ComposerOptimizeDialog({
                 onClick={() => toggleMode(mode.id)}
                 title={t(mode.hint)}
                 className={cn(
-                  'rounded-full border px-2.5 py-1 text-2xs font-medium transition-colors',
+                  'rounded-full border px-2.5 py-1 text-micro font-medium transition-colors',
                   picked.includes(mode.id)
                     ? 'border-primary/55 bg-primary-muted text-primary-soft'
                     : 'border-border/80 text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -129,9 +129,9 @@ export function ComposerOptimizeDialog({
           </section>
 
           <div className="flex items-center justify-between gap-3">
-            <p className="text-2xs leading-5 text-muted-foreground">{t('生成本地完成，不会自动调用模型。')}</p>
-            <Button size="sm" onClick={generate} disabled={loading || !source.trim() || picked.length === 0}>
-              {loading ? <Loader2 className="animate-spin" /> : <Wand2 />}
+            <p className="text-micro leading-5 text-muted-foreground">{t('生成本地完成，不会自动调用模型。')}</p>
+            <Button size="sm" onClick={generate} loading={loading} disabled={!source.trim() || picked.length === 0}>
+              <Wand2 />
               {t('生成优化 Prompt')}
             </Button>
           </div>
@@ -148,7 +148,7 @@ export function ComposerOptimizeDialog({
               <textarea
                 readOnly
                 value={prompt}
-                className="pf-scroll h-[140px] resize-none rounded-lg border border-border bg-muted/30 p-3 font-mono text-[11.5px] leading-6 outline-none"
+                className="pf-scroll h-[140px] resize-none rounded-lg border border-border bg-muted/30 p-3 font-mono text-micro leading-6 outline-none"
               />
             </section>
           )}
@@ -156,13 +156,13 @@ export function ComposerOptimizeDialog({
           <section className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-medium">{t('AI 返回的优化结果')}</h3>
-              <span className="text-2xs text-muted-foreground">{t('粘贴后可直接替换')}</span>
+              <span className="text-micro text-muted-foreground">{t('粘贴后可直接替换')}</span>
             </div>
             <textarea
               value={pasted}
               onChange={(e) => setPasted(e.target.value)}
               placeholder={t('把其他 AI 优化后的提示词粘贴到这里')}
-              className="pf-scroll h-[100px] resize-none rounded-lg border border-border bg-background p-3 text-[12.5px] leading-6 outline-none focus:ring-2 focus:ring-ring"
+              className="pf-scroll h-[100px] resize-none rounded-lg border border-border bg-background p-3 text-caption leading-6 outline-none focus:ring-2 focus:ring-ring"
             />
           </section>
         </DialogBody>

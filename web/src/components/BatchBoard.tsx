@@ -105,8 +105,8 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
 
   return (
     <section className="flex min-h-0 flex-1 flex-col">
-      <div className="pf-strip flex items-center gap-1 border-b border-border/65 px-[5px]">
-        <div className="pf-scroll flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-[5px]">
+      <div className="pf-strip flex items-center gap-1 border-b border-border/65 px-[var(--pf-inset-1)]">
+        <div className="pf-scroll flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-[var(--pf-inset-1)]">
           {drafts.map((d, index) => {
             const active = d.id === batch?.id && view === 'draft'
             return renaming === d.id ? (
@@ -120,7 +120,7 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
                   if (e.key === 'Enter') void renameBatch(d, (e.target as HTMLInputElement).value)
                   if (e.key === 'Escape') setRenaming(null)
                 }}
-                className="pf-input h-8 w-44 shrink-0 px-2 text-[12.5px] font-medium"
+                className="pf-input h-8 w-44 shrink-0 px-2 text-caption font-medium"
               />
             ) : (
               /* 尾部常留 28px 给关闭按钮：悬停时按钮在原地淡入，Tab 宽度不跳 */
@@ -194,8 +194,8 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
       )}
 
       {batch && view === 'draft' && (
-        <footer className="pf-strip flex shrink-0 items-center justify-between gap-3 border-t border-border/65 py-[5px] pl-3 pr-[5px]">
-          <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
+        <footer className="pf-strip flex shrink-0 items-center justify-between gap-3 border-t border-border/65 py-[var(--pf-inset-1)] pl-3 pr-[5px]">
+          <span className="flex items-center gap-2 text-body-sm text-muted-foreground">
             <span className="inline-flex size-2 rounded-full bg-primary/70" />
             {t('{n} 条 · 草稿上限 {limit}', { n: batchItemIds(batch).length, limit: thread.draftLimit })}
           </span>
@@ -281,13 +281,13 @@ function BatchContent({
 
   return (
     <>
-      <div className="pf-strip flex min-h-11 items-center justify-between gap-2 border-b border-border/65 px-[5px]">
+      <div className="pf-strip flex min-h-11 items-center justify-between gap-2 border-b border-border/65 px-[var(--pf-inset-1)]">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-[11px] font-medium leading-none tabular-nums text-muted-foreground">
+          <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-micro font-medium leading-none tabular-nums text-muted-foreground">
             {t('批次 {n}', { n: index })}
           </span>
           <button
-            className="flex items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="flex items-center gap-1.5 text-micro font-medium text-muted-foreground transition-colors hover:text-foreground"
             onClick={() => setIntroOpen(!introOpen)}
           >
             {introOpen ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
@@ -339,7 +339,7 @@ function BatchContent({
       </div>
 
       {introOpen && (
-        <div className="border-b border-border px-[5px] py-2">
+        <div className="border-b border-border px-[var(--pf-inset-1)] py-2">
           <Textarea
             value={intro}
             onChange={(e) => setIntro(e.target.value)}
@@ -351,7 +351,7 @@ function BatchContent({
       )}
 
       {/* pane 卡片与 island 边缘只留 5px（+1px 描边 = d = x），同心弧贴着走 */}
-      <div className="pf-pane-scroll min-h-0 flex-1 py-[5px]">
+      <div className="pf-pane-scroll min-h-0 flex-1 py-[var(--pf-inset-1)]">
         <SortableContext items={batch.sections.map((s) => `sec:${s.id}`)} strategy={verticalListSortingStrategy}>
           <div className="space-y-1.5">
             {batch.sections.map((section) => (
@@ -378,21 +378,21 @@ function BatchContent({
             <span className="mt-1.5 flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-well-chip)] bg-primary-muted text-primary-soft">
               <Layers className="size-4" />
             </span>
-            <span className="min-w-0 flex-1 self-center truncate text-left text-[12.5px] font-semibold tracking-[-0.005em]">
+            <span className="min-w-0 flex-1 self-center truncate text-left text-caption font-semibold tracking-[-0.005em]">
               {t('未分区')}
             </span>
             <span className="self-center pf-count">{t('{n} 条', { n: ungroupedIds.length })}</span>
           </div>
-          <div className="px-[5px] py-[5px]">
+          <div className="px-[var(--pf-inset-1)] py-[var(--pf-inset-1)]">
             {(() => {
               const slot = dropHint && dropHint.key === `batch:${batch.id}` ? Math.min(dropHint.index, ungroupedIds.length) : null
               if (ungroupedIds.length === 0) {
                 if (slot === 0) return <DropSlot />
-                /* 空态加高到约三倍，拖放目标更醒目 */
+                /* 空态加高到约三倍，虚线框比纯文字更能说明"这里可以放东西" */
                 return (
-                  <p className="flex min-h-[96px] items-center justify-center text-center text-[12.5px] font-medium text-muted-foreground">
-                    {t('从左侧拖入条目')}
-                  </p>
+                  <div className="flex min-h-[96px] items-center justify-center rounded-[var(--radius-item-nested)] border border-dashed border-border/80 bg-background/40 text-center">
+                    <p className="text-caption font-medium text-fg-tertiary">{t('从左侧拖入条目')}</p>
+                  </div>
                 )
               }
               return (

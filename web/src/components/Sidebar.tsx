@@ -218,7 +218,7 @@ export function Sidebar() {
 
   return (
     <aside className="flex h-full w-full flex-col bg-card">
-      <div className="pf-sidebar-head flex h-12 shrink-0 items-center gap-1 border-b border-border/55 px-3 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+      <div className="pf-sidebar-head flex h-12 shrink-0 items-center gap-1 border-b border-border/55 px-3 text-nano font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         <span className="flex-1">Workspaces</span>
         <Tooltip content={allExpanded ? tr('全部折叠') : tr('全部展开')}>
           <button className="pf-icon-btn size-7" onClick={toggleAll} aria-label={tr('展开或折叠全部')}>
@@ -251,7 +251,7 @@ export function Sidebar() {
       </div>
 
       {/* 列表左右留 5px：行外缘距 island 边 5px + 1px 描边 = d = x，行弧与 island 弧同心 */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-[5px] py-2.5">
+      <div className="min-h-0 flex-1 overflow-y-auto px-[var(--pf-inset-1)] py-2.5">
         {app.workspaces.map((ws) => {
           const isCollapsed = collapsed[ws.id]
           const threadCount = ws.threads.filter((t) => !t.archived).length
@@ -281,11 +281,11 @@ export function Sidebar() {
                       if (e.key === 'Enter') void commitRename()
                       if (e.key === 'Escape') setEditing(null)
                     }}
-                    className="h-7 min-w-0 flex-1 rounded-md border border-primary/50 bg-card px-2 text-[12.5px] font-semibold shadow-xs outline-none transition-shadow focus:ring-[3px] focus:ring-primary/12"
+                    className="h-7 min-w-0 flex-1 rounded-md border border-primary/50 bg-card px-2 text-caption font-semibold shadow-xs outline-none transition-shadow focus:ring-[3px] focus:ring-primary/12"
                   />
                 ) : (
                   <span
-                    className="min-w-0 flex-1 truncate text-[12.5px] font-semibold tracking-[-0.005em]"
+                    className="min-w-0 flex-1 truncate text-caption font-semibold tracking-[-0.005em]"
                     onDoubleClick={(e) => {
                       e.stopPropagation()
                       if (pendingToggle.current) {
@@ -300,10 +300,11 @@ export function Sidebar() {
                   </span>
                 )}
                 <span
-                  className="inline-flex min-w-[60px] shrink-0 items-center justify-end whitespace-nowrap rounded-md bg-muted/70 px-1.5 text-[10px] tabular-nums text-muted-foreground/85"
+                  className="inline-flex min-w-[60px] shrink-0 items-center justify-end gap-1 whitespace-nowrap rounded-md bg-muted/70 px-1.5 text-nano tabular-nums text-muted-foreground/85"
                   title={tr('该 Workspace 内的 Thread 数量')}
                 >
-                  {threadCount} {threadCount === 1 ? 'Thread' : 'Threads'}
+                  <span className="font-medium text-fg-secondary">{threadCount}</span>
+                  <span>{threadCount === 1 ? 'Thread' : 'Threads'}</span>
                 </span>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -351,7 +352,7 @@ export function Sidebar() {
                         <div
                           key={t.id}
                           className={cn(
-                            'pf-island-row pf-thread-row group relative flex min-h-9 cursor-pointer items-center gap-1.5 px-1.5 text-[12.5px] transition-all duration-150',
+                            'pf-island-row pf-thread-row group relative flex min-h-9 cursor-pointer items-center gap-1.5 px-1.5 text-caption transition-all duration-150',
                             active && 'pf-thread-active',
                             active
                               ? 'bg-primary-muted font-medium text-primary-soft shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.08)]'
@@ -377,7 +378,7 @@ export function Sidebar() {
                                 if (e.key === 'Enter') void commitRename()
                                 if (e.key === 'Escape') setEditing(null)
                               }}
-                              className="h-7 min-w-0 flex-1 rounded-md border border-primary/50 bg-card px-2 text-[12.5px] font-medium shadow-xs outline-none transition-shadow focus:ring-[3px] focus:ring-primary/12"
+                              className="h-7 min-w-0 flex-1 rounded-md border border-primary/50 bg-card px-2 text-caption font-medium shadow-xs outline-none transition-shadow focus:ring-[3px] focus:ring-primary/12"
                             />
                           ) : (
                             <span
@@ -394,10 +395,11 @@ export function Sidebar() {
                           {/* 只显示批次数量，完成进度不在侧栏展示。
                               与 Workspace 行同款固定宽度胶囊，内容右对齐：两列胶囊右缘在同一竖线上 */}
                           <span
-                            className="inline-flex min-w-[60px] shrink-0 items-center justify-end whitespace-nowrap rounded-md bg-muted/70 px-1.5 text-[10px] tabular-nums text-muted-foreground/85"
+                            className="inline-flex min-w-[60px] shrink-0 items-center justify-end gap-1 whitespace-nowrap rounded-md bg-muted/70 px-1.5 text-nano tabular-nums text-muted-foreground/85"
                             title={tr('已发送 {n} 个历史批次', { n: t.sentBatches })}
                           >
-                            {t.sentBatches} {t.sentBatches <= 1 ? 'Batch' : 'Batches'}
+                            <span className="font-medium text-fg-secondary">{t.sentBatches}</span>
+                            <span>{t.sentBatches <= 1 ? 'Batch' : 'Batches'}</span>
                           </span>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -460,7 +462,7 @@ export function Sidebar() {
                       </div>
                     ) : showAddButton ? (
                       <button
-                        className="pf-island-row mt-0.5 flex h-8 w-full items-center gap-1.5 px-1.5 text-[11.5px] font-medium text-muted-foreground/80 transition-colors hover:bg-accent/65 hover:text-foreground"
+                        className="pf-island-row mt-0.5 flex h-8 w-full items-center gap-1.5 px-1.5 text-micro font-medium text-muted-foreground/80 transition-colors hover:bg-accent/65 hover:text-foreground"
                         onClick={() => startAdd(ws.id, ws.threads.map((item) => item.title))}
                       >
                         <Plus className="size-3.5" />

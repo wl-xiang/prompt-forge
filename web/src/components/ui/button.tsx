@@ -1,9 +1,10 @@
 import * as React from 'react'
+import { Loader2 } from 'lucide-react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg text-[13px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/20 focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-px disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[17px] [&_svg]:shrink-0 [&_svg]:stroke-[1.8]',
+  'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg text-body-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[17px] [&_svg]:shrink-0 [&_svg]:stroke-[1.8]',
   {
     variants: {
       variant: {
@@ -33,11 +34,26 @@ const buttonVariants = cva(
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {}
+    VariantProps<typeof buttonVariants> {
+  /** 提交中：文案保留原宽度（只做透明度），spinner 绝对居中，避免按钮宽度跳动 */
+  loading?: boolean
+}
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, type = 'button', ...props }, ref) => (
-    <button ref={ref} type={type} className={cn(buttonVariants({ variant, size }), className)} {...props} />
+  ({ className, variant, size, type = 'button', loading, disabled, children, ...props }, ref) => (
+    <button
+      ref={ref}
+      type={type}
+      aria-busy={loading || undefined}
+      disabled={disabled || loading}
+      className={cn('relative', buttonVariants({ variant, size }), className)}
+      {...props}
+    >
+      <span className={cn('inline-flex items-center gap-2', loading && 'opacity-0')}>{children}</span>
+      {loading && (
+        <Loader2 aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 animate-spin" />
+      )}
+    </button>
   ),
 )
 Button.displayName = 'Button'

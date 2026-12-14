@@ -87,6 +87,72 @@
     --highlight: inset 0 1px 0 hsl(0 0% 100% / 0.72);
     --primary-highlight: inset 0 1px 0 hsl(0 0% 100% / 0.18);
     --scrim: 222 32% 8%;
+
+    /* ============ 设计令牌（详见 docs/design/05-UI设计系统与改造方案.md） ============
+       下面四组令牌与亮度无关，深色模式不重复定义；颜色类令牌在 .dark 里单独覆盖。
+       新代码只允许用语义令牌，不要再写 text-body、z-[60] 这类裸值。 */
+
+    /* 前景层级：替代 muted-foreground/80 这类随手透明度 */
+    --fg-primary: 222 26% 17%;
+    --fg-secondary: 222 18% 32%;
+    --fg-tertiary: 220 11% 44%;
+    /* 占位符与禁用态专用，承载信息的文本不允许使用 */
+    --fg-quiet: 220 10% 55%;
+
+    /* 状态色补位：底色用 *-muted，文字用 *-strong（保证 4.5:1） */
+    --success-muted: 152 58% 95%;
+    --success-strong: 152 62% 28%;
+    --warning-muted: 38 92% 94%;
+    --warning-strong: 30 90% 30%;
+    --danger-muted: 0 68% 96%;
+
+    /* 字体阶梯：7 档封顶 + nano 兜底，替代 9.5~22px 之间的 14 种裸字号 */
+    --pf-text-display: 20px;
+    --pf-leading-display: 28px;
+    --pf-text-title: 17px;
+    --pf-leading-title: 24px;
+    --pf-text-heading: 15px;
+    --pf-leading-heading: 22px;
+    --pf-text-body: 13.5px;
+    --pf-leading-body: 21px;
+    --pf-text-body-sm: 13px;
+    --pf-leading-body-sm: 20px;
+    --pf-text-caption: 12px;
+    --pf-leading-caption: 18px;
+    --pf-text-micro: 11px;
+    --pf-leading-micro: 15px;
+    --pf-text-nano: 10.5px;
+    --pf-leading-nano: 14px;
+
+    /* 动效：时长 5 档、缓动 4 条、错峰 24ms */
+    --pf-dur-1: 90ms;
+    --pf-dur-2: 150ms;
+    --pf-dur-3: 200ms;
+    --pf-dur-4: 300ms;
+    --pf-dur-5: 420ms;
+    --pf-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --pf-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+    --pf-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+    --pf-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --pf-stagger: 24ms;
+    --pf-move-sm: 4px;
+    --pf-move-md: 8px;
+
+    /* 层级：浮层顺序由这里唯一决定 */
+    --pf-z-sticky: 10;
+    --pf-z-panel: 20;
+    --pf-z-float: 30;
+    --pf-z-menu: 40;
+    --pf-z-dialog: 50;
+    --pf-z-toast: 60;
+    --pf-z-tooltip: 70;
+
+    /* 光学内距：1px 描边 + 5px 内距 = --pf-gap，两段弧共圆心。不参与 4/8 节奏。 */
+    --pf-inset-1: 5px;
+
+    /* 焦点：2px 实心环 + 2px 间隙，对比度 ≥ 3:1（WCAG 1.4.11） */
+    --pf-ring-w: 2px;
+    --pf-ring-offset: 2px;
   }
 
   .dark {
@@ -132,6 +198,18 @@
     --highlight: inset 0 1px 0 hsl(0 0% 100% / 0.07);
     --primary-highlight: inset 0 1px 0 hsl(0 0% 100% / 0.12);
     --scrim: 222 40% 3%;
+
+    /* 深色下的前景层级：每一级都比浅色高 6~8 个亮度点，避免"一片灰" */
+    --fg-primary: 214 24% 94%;
+    --fg-secondary: 216 14% 78%;
+    --fg-tertiary: 218 11% 64%;
+    --fg-quiet: 218 9% 52%;
+
+    --success-muted: 152 40% 18%;
+    --success-strong: 152 45% 62%;
+    --warning-muted: 38 45% 20%;
+    --warning-strong: 38 84% 66%;
+    --danger-muted: 0 40% 20%;
   }
 
   * {
@@ -160,6 +238,14 @@
 
   button {
     user-select: none;
+  }
+
+  /* 焦点兜底：任何没有自带焦点样式的按钮/链接都拿到 2px 实心环。
+     否则 Chrome 的默认环在深色下是近黑色，等于没有焦点提示（WCAG 2.4.7 / 1.4.11）。
+     组件里显式写 focus-visible:outline-* 的会覆盖这里。 */
+  :where(button, a, [role='button'], [tabindex]:not([tabindex='-1'])):focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
   }
 
   ::selection {
@@ -205,7 +291,7 @@
      落在分区/未分区卡片内时由 .pf-section/.pf-nest-card 的覆盖规则收窄。
      深色下条目要能从岛和分区里浮出来：叠一层很浅的白色高光，浅色模式下强度接近 0。 */
   .pf-item {
-    @apply rounded-item border border-border/80 bg-card px-3 py-2.5 text-[13.5px] leading-6 transition-all duration-150;
+    @apply rounded-item border border-border/80 bg-card px-3 py-2.5 text-body leading-6 transition-all duration-150;
     background-image: linear-gradient(
       180deg,
       hsl(0 0% 100% / var(--raise-top)),
@@ -230,7 +316,7 @@
   }
 
   .pf-icon-btn {
-    @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-all duration-150 hover:bg-accent hover:text-foreground active:scale-95 disabled:pointer-events-none disabled:opacity-40;
+    @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-all duration-150 hover:bg-accent hover:text-foreground active:scale-95 disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
   }
 
   .pf-icon-btn svg {
@@ -239,13 +325,16 @@
     stroke-width: 1.8;
   }
 
+  /* 焦点指示统一走「2px 实心 --ring + 2px 间隙」：半透明环在浅色卡片上只有 1.6~2.2:1，
+     达不到 WCAG 1.4.11 的 3:1。用 outline 而非 ring，是因为间隙会透出元素背后的真实表面，
+     同一个按钮放进岛、弹窗、浮动条都不会露出错误底色。 */
   .pf-input {
-    @apply w-full rounded-lg border border-input bg-card px-3 py-2 text-[13.5px] leading-6 text-foreground outline-none transition-all duration-150 placeholder:text-muted-foreground/80 hover:border-muted-foreground/35 focus:border-primary/60 focus:bg-card focus:ring-[3px] focus:ring-primary/12;
+    @apply w-full rounded-lg border border-input bg-card px-3 py-2 text-body leading-6 text-foreground outline-none transition-all duration-150 placeholder:text-muted-foreground/80 hover:border-muted-foreground/35 focus:border-ring focus:bg-card focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
     box-shadow: var(--shadow-xs);
   }
 
   .pf-select {
-    @apply h-9 w-full rounded-lg border border-input bg-card px-2.5 text-[13px] text-foreground outline-none transition-all focus:border-primary/60 focus:ring-[3px] focus:ring-primary/12;
+    @apply h-9 w-full rounded-lg border border-input bg-card px-2.5 text-body-sm text-foreground outline-none transition-all focus:border-ring focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
   }
 
   .pf-tab {
@@ -260,7 +349,7 @@
   }
 
   .pf-count {
-    @apply inline-flex min-w-[20px] items-center justify-center rounded-full bg-muted px-1.5 py-0.5 text-[10.5px] font-medium leading-none tabular-nums text-muted-foreground;
+    @apply inline-flex min-w-[20px] items-center justify-center rounded-full bg-muted px-1.5 py-0.5 text-nano font-medium leading-none tabular-nums text-muted-foreground;
   }
 
   .pf-tab-active .pf-count {
@@ -268,12 +357,12 @@
   }
 
   .pf-seq {
-    @apply inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-md bg-muted px-1 text-[10.5px] font-semibold leading-none tabular-nums text-muted-foreground/85;
+    @apply inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-md bg-muted px-1 text-nano font-semibold leading-none tabular-nums text-muted-foreground/85;
   }
 
   /* 条目序号数字胶囊：弧形外框包住数字，与首行文本垂直居中 */
   .pf-num {
-    @apply inline-flex h-[20px] min-w-[26px] shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted px-1.5 text-[12px] font-semibold leading-none tabular-nums text-muted-foreground/80;
+    @apply inline-flex h-[20px] min-w-[26px] shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted px-1.5 text-caption font-semibold leading-none tabular-nums text-muted-foreground/80;
   }
 
   .pf-item.pf-selected .pf-num {
@@ -285,7 +374,7 @@
   }
 
   .pf-pane-header {
-    @apply flex h-[38px] shrink-0 items-center justify-between border-b border-border/80 px-[5px];
+    @apply flex h-[38px] shrink-0 items-center justify-between border-b border-border/80 px-[var(--pf-inset-1)];
   }
 
   /* 分区卡片比岛略沉一档，里面的条目再浮起来，层级才读得出来 */
@@ -388,7 +477,7 @@
   }
 
   .pf-focus-ring {
-    @apply outline-none focus-visible:ring-[3px] focus-visible:ring-primary/15;
+    @apply outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
   }
 
   .transition-within:focus-within {
@@ -615,15 +704,91 @@
 }
 
 .animate-fade-in {
-  animation: fade-in 160ms ease-out;
+  animation: fade-in var(--pf-dur-2) var(--pf-ease-standard);
 }
 
 .animate-dialog-in {
-  animation: dialog-in 190ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: dialog-in var(--pf-dur-3) var(--pf-ease-enter);
 }
 
 .animate-toast-in {
-  animation: toast-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: toast-in var(--pf-dur-3) var(--pf-ease-enter);
+}
+
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* 退出比进入快一档，位移取 --pf-move-sm：工具型产品不做大幅飞入飞出 */
+@keyframes dialog-out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 6px)) scale(0.99);
+  }
+}
+
+.animate-fade-out {
+  animation: fade-out var(--pf-dur-2) var(--pf-ease-exit);
+}
+
+.animate-dialog-out {
+  animation: dialog-out var(--pf-dur-3) var(--pf-ease-exit);
+}
+
+@keyframes pf-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* 不确定态进度：定速位移代替忽明忽暗的 pulse，减少"心跳感" */
+@keyframes pf-progress {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(310%);
+  }
+}
+
+.pf-progress {
+  animation: pf-progress 1.4s var(--pf-ease-standard) infinite;
+}
+
+/* 骨架：形状必须与真实内容同构；扫光对比度控制在 10% 以内，避免加载时抢注意力 */
+.pf-skeleton {
+  @apply relative overflow-hidden rounded-md bg-muted;
+}
+
+.pf-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, hsl(var(--muted-foreground) / 0.1), transparent);
+  animation: pf-shimmer 1.2s var(--pf-ease-standard) infinite;
+}
+
+/* 列表错峰暂不启用：条目的可见性不能依赖动画播放（动画被冻结或降级时内容会短暂消失），
+   实测截图就能拍到半透明的列表。列表改为整体 animate-fade-in，内容始终可见。 */
+
+@media (prefers-reduced-motion: reduce) {
+  /* 全局兜底已把时长压到 0.01ms；扫光与错峰在这里直接关掉，避免高频重绘 */
+  .pf-skeleton::after {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

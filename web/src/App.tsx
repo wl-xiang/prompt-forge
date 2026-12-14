@@ -21,9 +21,30 @@ import { SettingsDialog } from '@/components/SettingsDialog'
 import { TrashDialog } from '@/components/TrashDialog'
 import { LoginScreen } from '@/components/LoginScreen'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Skeleton } from '@/components/ui/skeleton'
 
 const sidebarCollapsedKey = 'promptforge.sidebarCollapsed'
 const topBarCollapsedKey = 'promptforge.topBarCollapsed'
+
+/** 窄窗阈值：低于 1024px 三栏会被压成三条窄缝，侧栏降级为抽屉。 */
+const compactQuery = '(max-width: 1023px)'
+
+function useCompactLayout(): boolean {
+  const [compact, setCompact] = useState(() => window.matchMedia(compactQuery).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(compactQuery)
+    const sync = () => setCompact(mq.matches)
+    sync()
+    if (mq.addEventListener) mq.addEventListener('change', sync)
+    else mq.addListener(sync)
+    return () => {
+      if (mq.removeEventListener) mq.removeEventListener('change', sync)
+      else mq.removeListener(sync)
+    }
+  }, [])
+  return compact
+}
 
 function readFlag(key: string): boolean {
   try {
@@ -60,6 +81,8 @@ export default function App() {
   const [topBarAnimating, setTopBarAnimating] = useState(false)
   const [sidebarWidth, setSidebarWidth] = useState(260)
   const [resizingSidebar, setResizingSidebar] = useState(false)
+  const compact = useCompactLayout()
+  const [drawerOpen, setDrawerOpen] = useState(false)
   const sidebarDrag = useRef<{ id: number; startX: number; startWidth: number; latest: number } | null>(null)
   const topBarTimer = useRef<number | undefined>(undefined)
   const saveTimer = useRef<number | undefined>(undefined)
@@ -73,6 +96,12 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem(topBarCollapsedKey, topBarCollapsed ? '1' : '0')
   }, [topBarCollapsed])
+
+  /** 窄窗下切换 Thread 或从宽窗缩回来时收起抽屉，避免盖住正文。 */
+  const activeThreadId = thread?.thread.id
+  useEffect(() => {
+    if (compact) setDrawerOpen(false)
+  }, [compact, activeThreadId])
 
   /**
    * 顶栏收起时用 overflow-hidden 裁掉内容；展开后必须放开，
@@ -181,9 +210,9 @@ export default function App() {
     }, 420)
   }, [])
 
-  /** 侧边栏的分隔条自己拖动；比 Panel 更容易和折叠动画共存。 */
+  /** 侧边栏的分隔条自己拖动；比 Panel 更容易和折叠动画共存。窄窗走抽屉，不参与拖拽。 */
   const startSidebarResize = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (sidebarCollapsed) return
+    if (sidebarCollapsed || compact) return
     event.preventDefault()
     sidebarDrag.current = {
       id: event.pointerId,
@@ -247,7 +276,7 @@ export default function App() {
       <div className="flex h-full items-center justify-center bg-background px-6">
         <div className="max-w-md rounded-2xl border border-destructive/25 bg-card p-6 text-center shadow-overlay">
           <p className="text-base font-semibold">{t('无法连接工作区')}</p>
-          <p className="mt-2 break-words text-[13px] leading-6 text-muted-foreground">{fatalError}</p>
+          <p className="mt-2 break-words text-body-sm leading-6 text-muted-foreground">{fatalError}</p>
           <Button className="mt-5" onClick={() => void retryAuth()}>
             <RefreshCw />
             {t('重新连接')}
@@ -257,16 +286,45 @@ export default function App() {
     )
   }
 
+  /* 首屏骨架复用真实外壳的网格与间距，只替换内容节点：加载完成时不会二次跳动。 */
   if (!ready || !app) {
     return (
-      <div className="flex h-full items-center justify-center bg-background text-xs text-muted-foreground">
-        <div className="flex items-center gap-3 rounded-xl border border-border/70 bg-card px-4 py-3 shadow-soft">
-          <span className="size-2 animate-pulse rounded-full bg-primary" />
-          <span>{t('正在打开工作区…')}</span>
+      <div aria-busy="true" className="flex h-full flex-col gap-[var(--pf-gap)] bg-[hsl(var(--shell))] p-[var(--pf-gap)]">
+        <div className="flex h-[46px] shrink-0 items-center gap-2.5 rounded-2xl border border-border/70 bg-card px-3 shadow-soft">
+          <Skeleton className="size-9 rounded-[10px]" />
+          <Skeleton className="h-3 w-24 rounded-pill" />
+          <div className="ml-auto flex items-center gap-1.5">
+            <Skeleton className="size-8 rounded-lg" />
+            <Skeleton className="size-8 rounded-lg" />
+            <Skeleton className="size-8 rounded-lg" />
+          </div>
         </div>
+        <div className="flex min-h-0 flex-1 gap-[var(--pf-gap)]">
+          <div className="hidden w-[260px] shrink-0 space-y-2 rounded-2xl border border-border/70 bg-card p-3 shadow-soft sm:block">
+            <Skeleton className="mb-1 h-3 w-20 rounded-pill" />
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-8 rounded-item" />
+            ))}
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-[var(--pf-gap)]">
+            <div className="flex-1 space-y-2 rounded-2xl border border-border/70 bg-card p-3 shadow-soft">
+              <div className="flex items-center gap-2 px-1 pb-1">
+                <Skeleton className="size-4 rounded" />
+                <Skeleton className="h-3 w-16 rounded-pill" />
+              </div>
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Skeleton key={i} className="h-12 rounded-item" />
+              ))}
+            </div>
+          </div>
+        </div>
+        <span className="sr-only">{t('正在打开工作区…')}</span>
       </div>
     )
   }
+
+  // 窄窗看抽屉开合，宽窗看折叠状态；两者共用一个把手
+  const sidebarVisible = compact ? drawerOpen : !sidebarCollapsed
 
   return (
     <UiContext.Provider value={ui}>
@@ -276,27 +334,51 @@ export default function App() {
           {/* 顶栏：高度收起到 0，内容保持固定高度被裁切，展开时有滑出的感觉 */}
           <div
             className={cn(
-              'relative z-20 shrink-0 transition-[height] duration-200 ease-out',
+              'relative z-panel shrink-0 transition-[height] duration-200 ease-out',
               topBarCollapsed || topBarAnimating ? 'overflow-hidden' : 'overflow-visible',
             )}
             style={{ height: topBarCollapsed ? 0 : 46 }}
           >
-            <TopBar onOpenTrash={() => setTrashOpen(true)} onCollapseTopBar={() => setTopBarOpen(false)} />
+            <TopBar
+              onOpenTrash={() => setTrashOpen(true)}
+              onCollapseTopBar={() => setTopBarOpen(false)}
+              onToggleSidebar={compact ? () => setDrawerOpen(!drawerOpen) : undefined}
+            />
           </div>
 
           <div
             className="relative flex min-h-0 flex-1 transition-[margin] duration-200 ease-out"
             style={{ marginTop: topBarCollapsed ? 0 : 'var(--pf-gap)' }}
           >
+            {/* 窄窗（<1024px）侧栏降级为抽屉：叠一层 scrim，点空白处收起 */}
+            {compact && drawerOpen && (
+              <div
+                aria-hidden
+                onClick={() => setDrawerOpen(false)}
+                className="absolute inset-0 z-panel rounded-2xl bg-[hsl(var(--scrim)/0.42)] data-[state=open]:animate-fade-in"
+              />
+            )}
             <div
               className={cn(
-                'relative z-20 shrink-0 overflow-hidden transition-[width] duration-200 ease-out',
-                !sidebarCollapsed && 'pf-island',
-                resizingSidebar && 'transition-none',
+                'shrink-0',
+                compact
+                  ? cn(
+                      'absolute inset-y-0 left-0 z-panel w-[260px] motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out',
+                      drawerOpen ? 'translate-x-0' : 'pointer-events-none -translate-x-[calc(100%+12px)]',
+                      drawerOpen && 'pf-island shadow-overlay',
+                    )
+                  : cn(
+                      'relative z-panel overflow-hidden transition-[width] duration-200 ease-out',
+                      !sidebarCollapsed && 'pf-island',
+                      resizingSidebar && 'transition-none',
+                    ),
               )}
-              style={{ width: sidebarCollapsed ? 0 : sidebarWidth }}
+              style={compact ? undefined : { width: sidebarCollapsed ? 0 : sidebarWidth }}
+              /* 抽屉收起时不能只靠 translate 移出屏幕：那样整棵侧栏仍在无障碍树和 Tab 序里 */
+              aria-hidden={compact && !drawerOpen ? true : undefined}
+              {...(compact && !drawerOpen ? ({ inert: '' } as Record<string, string>) : {})}
             >
-              <div className="h-full" style={{ width: Math.max(0, sidebarWidth - 2) }}>
+              <div className="h-full" style={compact ? undefined : { width: Math.max(0, sidebarWidth - 2) }}>
                 <Sidebar />
               </div>
             </div>
@@ -310,7 +392,7 @@ export default function App() {
               onPointerUp={endSidebarResize}
               onPointerCancel={endSidebarResize}
               onLostPointerCapture={endSidebarResize}
-              className={cn('pf-resize-handle z-10 shrink-0', sidebarCollapsed && 'pointer-events-none w-0')}
+              className={cn('pf-resize-handle z-sticky shrink-0', (sidebarCollapsed || compact) && 'pointer-events-none w-0')}
             />
 
             <main className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -320,18 +402,18 @@ export default function App() {
                 <div className="pf-island relative flex flex-1 flex-col items-center justify-center overflow-hidden text-center">
                   <div className="pointer-events-none absolute h-80 w-80 rounded-full bg-primary/[0.055] blur-3xl" />
                   {/* 居中的装饰卡离 island 边缘很远（d ≥ 2R），半径收敛回独立值 B */}
-                  <div className="relative flex flex-col items-center rounded-lg border border-border/70 bg-card/80 px-10 py-9 shadow-soft">
-                    <span className="mb-5 flex size-14 items-center justify-center rounded-lg bg-primary-muted text-primary-soft">
-                      <FileText className="size-7" strokeWidth={1.6} />
-                    </span>
-                    <p className="text-[17px] font-semibold tracking-[-0.025em]">{t('开始一个新的 Thread')}</p>
-                    <p className="mt-2 max-w-[360px] text-[13px] leading-6 text-muted-foreground">
-                      {t('按项目或阶段归档提示词，把零散条目编排成下一次高质量对话。')}
-                    </p>
-                    <Button size="lg" className="mt-6" onClick={createFirstThread} disabled={!app?.workspaces.length}>
-                      <Plus />
-                      {t('新建 Thread')}
-                    </Button>
+                  <div className="relative max-w-sm rounded-xl border border-border/70 bg-card/85 px-8 py-8 shadow-soft">
+                    <EmptyState
+                      icon={FileText}
+                      title={t('开始一个新的 Thread')}
+                      description={t('按项目或阶段归档提示词，把零散条目编排成下一次高质量对话。')}
+                      action={
+                        <Button size="lg" onClick={createFirstThread} disabled={!app?.workspaces.length}>
+                          <Plus />
+                          {t('新建 Thread')}
+                        </Button>
+                      }
+                    />
                   </div>
                 </div>
               )}
@@ -339,33 +421,40 @@ export default function App() {
 
             {/* 侧栏折叠/展开：只在边线中段留一小块热区，其余边线交给拖动分隔条 */}
             <div
-              className="group absolute top-1/2 z-40 flex h-10 w-1.5 -translate-y-1/2 items-center justify-center"
-              style={{ left: sidebarCollapsed ? -3 : sidebarWidth - 6 }}
+              className={cn(
+                'group absolute top-1/2 z-float h-10 w-1.5 -translate-y-1/2 items-center justify-center',
+                /* 窄窗的入口在顶栏，边线把手只在宽窗出现 */
+                compact ? 'hidden' : 'flex',
+              )}
+              style={{ left: sidebarVisible ? sidebarWidth - 6 : -3 }}
             >
               <button
                 type="button"
-                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-                title={sidebarCollapsed ? t('展开侧边栏') : t('收起侧边栏')}
-                aria-label={sidebarCollapsed ? t('展开侧边栏') : t('收起侧边栏')}
+                onClick={() => (compact ? setDrawerOpen(!drawerOpen) : setSidebarCollapsed(!sidebarCollapsed))}
+                title={sidebarVisible ? t('收起侧边栏') : t('展开侧边栏')}
+                aria-label={sidebarVisible ? t('收起侧边栏') : t('展开侧边栏')}
+                aria-expanded={sidebarVisible}
                 className={cn(
-                  'pointer-events-none absolute left-1/2 top-1/2 flex size-[22px] shrink-0 -translate-y-1/2 items-center justify-center rounded-full border border-primary/35 bg-card text-primary-soft opacity-0 shadow-[inset_0_1px_0_hsl(0_0%_100%/0.10),0_0_0_3px_hsl(var(--primary)/0.10),0_6px_16px_-6px_hsl(var(--primary)/0.55)] transition-all duration-150 group-hover:pointer-events-auto group-hover:opacity-100 hover:border-primary/60 hover:text-primary hover:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.14),0_0_0_4px_hsl(var(--primary)/0.18),0_8px_22px_-6px_hsl(var(--primary)/0.70)] focus-visible:pointer-events-auto focus-visible:opacity-100',
-                  sidebarCollapsed ? 'translate-x-0' : '-translate-x-1/2',
+                  'pointer-events-none absolute left-1/2 top-1/2 flex size-6 shrink-0 -translate-y-1/2 items-center justify-center rounded-full border border-primary/35 bg-card text-primary-soft opacity-0 shadow-[inset_0_1px_0_hsl(0_0%_100%/0.10),0_0_0_3px_hsl(var(--primary)/0.10),0_6px_16px_-6px_hsl(var(--primary)/0.55)] transition-all duration-150 group-hover:pointer-events-auto group-hover:opacity-100 hover:border-primary/60 hover:text-primary hover:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.14),0_0_0_4px_hsl(var(--primary)/0.18),0_8px_22px_-6px_hsl(var(--primary)/0.70)] focus-visible:pointer-events-auto focus-visible:opacity-100',
+                  /* 窄窗没有"边线"可悬停，把手常驻，否则用户找不到侧栏 */
+                  compact && 'pointer-events-auto opacity-100',
+                  sidebarVisible ? '-translate-x-1/2' : 'translate-x-0',
                 )}
               >
-                {sidebarCollapsed ? <ChevronRight className="size-3.5" /> : <ChevronLeft className="size-3.5" />}
+                {sidebarVisible ? <ChevronLeft className="size-3.5" /> : <ChevronRight className="size-3.5" />}
               </button>
             </div>
           </div>
 
           {/* 顶栏收起后，只剩这条细边可以把它重新拉出来（收起按钮本身在顶栏右上角） */}
           {topBarCollapsed && (
-            <div className="group absolute inset-x-0 z-40 flex h-1.5 items-center justify-center" style={{ top: 5 }}>
+            <div className="group absolute inset-x-0 z-float flex h-1.5 items-center justify-center" style={{ top: 5 }}>
               <button
                 type="button"
                 onClick={() => setTopBarOpen(true)}
                 title={t('展开顶栏')}
                 aria-label={t('展开顶栏')}
-                className="pointer-events-none absolute left-1/2 top-1/2 flex size-[22px] shrink-0 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-primary/35 bg-card text-primary-soft opacity-0 shadow-[inset_0_1px_0_hsl(0_0%_100%/0.10),0_0_0_3px_hsl(var(--primary)/0.10),0_6px_16px_-6px_hsl(var(--primary)/0.55)] transition-all duration-150 group-hover:pointer-events-auto group-hover:opacity-100 hover:border-primary/60 hover:text-primary hover:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.14),0_0_0_4px_hsl(var(--primary)/0.18),0_8px_22px_-6px_hsl(var(--primary)/0.70)] focus-visible:pointer-events-auto focus-visible:opacity-100"
+                className="pointer-events-none absolute left-1/2 top-1/2 flex size-6 shrink-0 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-primary/35 bg-card text-primary-soft opacity-0 shadow-[inset_0_1px_0_hsl(0_0%_100%/0.10),0_0_0_3px_hsl(var(--primary)/0.10),0_6px_16px_-6px_hsl(var(--primary)/0.55)] transition-all duration-150 group-hover:pointer-events-auto group-hover:opacity-100 hover:border-primary/60 hover:text-primary hover:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.14),0_0_0_4px_hsl(var(--primary)/0.18),0_8px_22px_-6px_hsl(var(--primary)/0.70)] focus-visible:pointer-events-auto focus-visible:opacity-100"
               >
                 <ChevronDown className="size-3.5" />
               </button>

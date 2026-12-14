@@ -17,7 +17,7 @@ export const DropdownMenuContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
-        'z-50 min-w-[180px] overflow-hidden rounded-xl border border-border/90 bg-popover p-[5px] text-popover-foreground shadow-overlay data-[state=open]:animate-fade-in',
+        'z-menu min-w-[180px] overflow-hidden rounded-xl border border-border/90 bg-popover p-[var(--pf-inset-1)] text-popover-foreground shadow-overlay data-[state=open]:animate-fade-in',
         className,
       )}
       {...props}
@@ -33,7 +33,7 @@ export const DropdownMenuItem = React.forwardRef<
   <DropdownPrimitive.Item
     ref={ref}
     className={cn(
-      'pf-menu-item relative flex min-h-9 cursor-pointer select-none items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] outline-none transition-colors focus:bg-accent data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:text-muted-foreground',
+      'pf-menu-item relative flex min-h-9 cursor-pointer select-none items-center gap-2.5 rounded-lg px-2.5 py-2 text-body-sm outline-none transition-colors focus:bg-accent data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:text-muted-foreground',
       danger && 'text-destructive focus:bg-destructive/10',
       className,
     )}
@@ -43,7 +43,7 @@ export const DropdownMenuItem = React.forwardRef<
 DropdownMenuItem.displayName = 'DropdownMenuItem'
 
 export const DropdownMenuLabel = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn('px-2 py-1.5 text-2xs font-medium uppercase tracking-wide text-muted-foreground', className)} {...props} />
+  <div className={cn('px-2 py-1.5 text-micro font-medium uppercase tracking-wide text-muted-foreground', className)} {...props} />
 )
 
 export const DropdownMenuCheckboxItem = React.forwardRef<
@@ -53,7 +53,7 @@ export const DropdownMenuCheckboxItem = React.forwardRef<
   <DropdownPrimitive.CheckboxItem
     ref={ref}
     className={cn(
-      'pf-menu-item-compact relative flex cursor-pointer select-none items-center gap-2 rounded-md py-1.5 pl-7 pr-2 text-[13px] outline-none transition-colors focus:bg-accent data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'pf-menu-item-compact relative flex cursor-pointer select-none items-center gap-2 rounded-md py-1.5 pl-7 pr-2 text-body-sm outline-none transition-colors focus:bg-accent data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       className,
     )}
     {...props}

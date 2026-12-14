@@ -134,13 +134,13 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
                       className="mt-0.5"
                     />
                     <span className="min-w-0">
-                      <span className="block text-[13px] font-medium">{t(mode.label)}</span>
-                      <span className="block text-2xs text-muted-foreground">{t(mode.hint)}</span>
+                      <span className="block text-body-sm font-medium">{t(mode.label)}</span>
+                      <span className="block text-micro text-muted-foreground">{t(mode.hint)}</span>
                     </span>
                   </label>
                 ))}
               </div>
-              <p className="text-2xs leading-5 text-muted-foreground">
+              <p className="text-micro leading-5 text-muted-foreground">
                 {t('优化过程不会自动调用模型：先把生成的 Prompt 复制给模型，再把模型返回的 Markdown 粘贴回来对比，确认后再回填。')}
               </p>
             </>
@@ -161,20 +161,20 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
                 <textarea
                   readOnly
                   value={info?.text ?? ''}
-                  className="pf-scroll min-h-[140px] flex-1 resize-none rounded-lg border border-border bg-muted/30 p-3 font-mono text-[12px] leading-6 outline-none"
+                  className="pf-scroll min-h-[140px] flex-1 resize-none rounded-lg border border-border bg-muted/30 p-3 font-mono text-caption leading-6 outline-none"
                 />
               </section>
 
               <section className="flex shrink-0 flex-col gap-1.5">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-medium">{t('模型返回结果')}</h3>
-                  <span className="text-2xs text-muted-foreground">{t('支持粘贴完整 Markdown 文档')}</span>
+                  <span className="text-micro text-muted-foreground">{t('支持粘贴完整 Markdown 文档')}</span>
                 </div>
                 <textarea
                   value={pasted}
                   onChange={(e) => setPasted(e.target.value)}
                   placeholder={t('把模型改写后的内容粘贴到这里，然后点击「对比差异」')}
-                  className="pf-scroll h-[130px] resize-none rounded-lg border border-border bg-background p-3 font-mono text-[12px] leading-6 outline-none focus:ring-2 focus:ring-ring"
+                  className="pf-scroll h-[130px] resize-none rounded-lg border border-border bg-background p-3 font-mono text-caption leading-6 outline-none focus:ring-2 focus:ring-ring"
                 />
               </section>
 
@@ -182,29 +182,29 @@ export function OptimizeDialog({ target, onClose }: { target: OptimizeTarget; on
                 <section className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <h3 className="text-xs font-medium">{t('差异预览')}</h3>
-                    <span className="text-2xs text-muted-foreground">
+                    <span className="text-micro text-muted-foreground">
                       {t('变更 {n} 条', { n: diff.entries.filter((e) => e.after !== e.before).length })}
                       {diff.missing.length > 0 && ` · ${t('缺少 {n} 条', { n: diff.missing.length })}`}
                       {diff.extra.length > 0 && ` · ${t('多出 {n} 条', { n: diff.extra.length })}`}
                     </span>
                   </div>
-                  <div className="pf-scroll max-h-[220px] space-y-1.5 overflow-y-auto pf-dialog-surface border border-border p-[5px]">
+                  <div className="pf-scroll max-h-[220px] space-y-1.5 overflow-y-auto pf-dialog-surface border border-border p-[var(--pf-inset-1)]">
                     {diff.entries.map((entry) => (
                       <div key={`${entry.itemId}-${entry.number}`} className="pf-diff-entry rounded-md bg-muted/40 p-2">
-                        <div className="mb-1 flex items-center gap-1.5 text-2xs text-muted-foreground">
+                        <div className="mb-1 flex items-center gap-1.5 text-micro text-muted-foreground">
                           <Diamond className="size-2.5" />#{entry.number}
                         </div>
-                        <p className="whitespace-pre-wrap break-words text-2xs text-muted-foreground line-through">
+                        <p className="whitespace-pre-wrap break-words text-micro text-muted-foreground line-through">
                           {entry.before}
                         </p>
-                        <p className="mt-1 whitespace-pre-wrap break-words text-[12.5px] leading-5">{entry.after}</p>
+                        <p className="mt-1 whitespace-pre-wrap break-words text-caption leading-5">{entry.after}</p>
                       </div>
                     ))}
                     {diff.entries.length === 0 && (
-                      <p className="py-3 text-center text-2xs text-muted-foreground">{t('没有解析出条目')}</p>
+                      <p className="py-3 text-center text-micro text-muted-foreground">{t('没有解析出条目')}</p>
                     )}
                   </div>
-                  {diff.ordering && <p className="text-2xs text-warning">{diff.ordering}</p>}
+                  {diff.ordering && <p className="text-micro text-warning">{diff.ordering}</p>}
                 </section>
               )}
             </>

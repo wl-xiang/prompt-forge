@@ -25,7 +25,7 @@ export function ConfirmDialog({
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="w-[min(94vw,400px)]">
         <DialogTitle className="px-5 py-4 text-sm font-semibold">{title}</DialogTitle>
-        {description && <DialogBody className="pt-0 text-[13px] leading-6 text-muted-foreground">{description}</DialogBody>}
+        {description && <DialogBody className="pt-0 text-body-sm leading-6 text-muted-foreground">{description}</DialogBody>}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             <X />

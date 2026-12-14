@@ -104,7 +104,7 @@ export function ItemRow(props: ItemRowProps) {
   }
 
   return (
-    <div ref={state.setNodeRef} style={style} className={cn(state.isDragging && 'relative z-30')}>
+    <div ref={state.setNodeRef} style={style} className={cn(state.isDragging && 'relative z-float')}>
       <ItemView {...props} dragging={state.isDragging} handleProps={handleProps} />
     </div>
   )
@@ -318,7 +318,7 @@ function ItemView({
                 <X />
                 {t('取消')}
               </Button>
-              <span className="text-2xs text-muted-foreground">{t('Ctrl + Enter 保存')}</span>
+              <span className="text-micro text-muted-foreground">{t('Ctrl + Enter 保存')}</span>
             </div>
           </div>
         ) : (
@@ -335,7 +335,7 @@ function ItemView({
         )}
 
         {(originLabel || item.pullReason) && (
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-2xs text-muted-foreground">
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-micro text-muted-foreground">
             {item.pullReason && (
               <span className="rounded-md bg-primary-muted px-2 py-0.5 font-medium text-primary-soft">{reasonLabels[item.pullReason] ?? item.pullReason}</span>
             )}
