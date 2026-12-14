@@ -199,7 +199,7 @@ export function TopBar({ onOpenTrash }: { onOpenTrash: () => void }) {
         </div>
       </div>
 
-      <div className="relative ml-auto flex shrink-0 items-center gap-1">
+      <div className="pf-topbar-actions relative ml-auto flex shrink-0 items-center gap-1">
         <Tooltip content={trashCount > 0 ? t('回收站（{n}）', { n: trashCount }) : t('回收站')}>
           <Button variant="ghost" size="icon" onClick={onOpenTrash} className="relative" aria-label={t('回收站')}>
             <Trash2 />

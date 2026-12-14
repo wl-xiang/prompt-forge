@@ -106,8 +106,8 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
   return (
     <section className="flex min-h-0 flex-1 flex-col">
       <div className="pf-strip flex items-center gap-1 border-b border-border/65 px-[5px]">
-        <div className="pf-scroll flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-2.5">
-          {drafts.map((d) => {
+        <div className="pf-scroll flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-[5px]">
+          {drafts.map((d, index) => {
             const active = d.id === batch?.id && view === 'draft'
             return renaming === d.id ? (
               <input
@@ -131,7 +131,7 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
                     setView('draft')
                   }}
                   onDoubleClick={() => setRenaming(d.id)}
-                  className={cn('pf-tab pr-7', active && 'pf-tab-active')}
+                  className={cn('pf-tab pr-7', active && 'pf-tab-active', index === 0 && 'pf-corner-tl')}
                   title={t('第 {n} 个批次 · {title}（双击重命名）', { n: orderOf.get(d.id) ?? 0, title: d.title })}
                 >
                   <span className="pf-seq">{orderOf.get(d.id)}</span>
@@ -159,7 +159,7 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
         </div>
         <button
           onClick={() => setView(view === 'history' ? 'draft' : 'history')}
-          className={cn('pf-tab shrink-0', view === 'history' && 'pf-tab-active')}
+          className={cn('pf-tab pf-corner-tr shrink-0', view === 'history' && 'pf-tab-active')}
           title={t('历史批次')}
         >
           <History className="size-3.5" />

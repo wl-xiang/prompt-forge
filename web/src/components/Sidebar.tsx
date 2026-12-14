@@ -218,7 +218,7 @@ export function Sidebar() {
 
   return (
     <aside className="flex h-full w-full flex-col bg-card">
-      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border/55 px-3 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+      <div className="pf-sidebar-head flex h-12 shrink-0 items-center gap-1 border-b border-border/55 px-3 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         <span className="flex-1">Workspaces</span>
         <Tooltip content={allExpanded ? tr('全部折叠') : tr('全部展开')}>
           <button className="pf-icon-btn size-7" onClick={toggleAll} aria-label={tr('展开或折叠全部')}>
@@ -308,7 +308,7 @@ export function Sidebar() {
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button
-                      className="pf-icon-btn size-6 opacity-0 group-hover:opacity-100"
+                      className="pf-icon-btn pf-row-menu size-6 opacity-0 group-hover:opacity-100"
                       onClick={(e) => e.stopPropagation()}
                       aria-label={tr('Workspace 菜单')}
                     >

@@ -219,7 +219,7 @@ export function Inbox({
     <section className="flex min-h-0 flex-1 flex-col bg-card">
       <header className="pf-pane-header pf-strip">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex size-7 items-center justify-center rounded-lg bg-primary-muted text-primary-soft">
+          <span className="pf-corner-tl flex size-7 items-center justify-center rounded-lg bg-primary-muted text-primary-soft">
             <InboxIcon className="size-4" />
           </span>
           <h2 className="text-[14px] font-semibold tracking-[-0.01em]">{t('待编排')}</h2>

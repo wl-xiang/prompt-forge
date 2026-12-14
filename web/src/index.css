@@ -65,6 +65,12 @@
     --radius-tab-close: 8px;
     /* 未分区井左上角的小图标块：R=14, d=7 -> r=7。 */
     --radius-well-chip: 7px;
+    /* 岛角上的控件（首个 Tab / 历史按钮 / 表头图标）：R=20, d=1 描边 + 5 内距 = 6 -> r=14。 */
+    --radius-island-corner: 14px;
+    /* 侧栏表头按钮：R=20, d≈12 落在 0.5R<d≤1.25R 档 -> r=10。 */
+    --radius-island-corner-loose: 10px;
+    /* 岛左下角的页脚按钮：R=20, d=8 -> r=12（比右侧主按钮低 2px）。 */
+    --radius-island-corner-bottom: 12px;
     --shadow-color: 222 28% 24%;
     /* 深色模式把这三档调大，浅色模式几乎不叠加（白底上看不出来），
        同一套组件在两种模式下都有合理的层次。 */
@@ -277,7 +283,7 @@
   }
 
   .pf-pane-header {
-    @apply flex h-12 shrink-0 items-center justify-between border-b border-border/80 px-[5px];
+    @apply flex h-[38px] shrink-0 items-center justify-between border-b border-border/80 px-[5px];
   }
 
   /* 分区卡片比岛略沉一档，里面的条目再浮起来，层级才读得出来 */
@@ -312,7 +318,7 @@
   }
 
   .pf-nest-bl {
-    border-bottom-left-radius: var(--radius-pane-card) !important;
+    border-bottom-left-radius: var(--radius-island-corner-bottom) !important;
   }
 
   .pf-scroll {
@@ -502,6 +508,21 @@
   /* 弹窗外框 R=20、正文内距 24（+1 描边）→ 面用 10，与弹窗弧同心。 */
   .pf-dialog-surface {
     border-radius: var(--radius-dialog-child);
+  }
+
+  /* 收在岛左上/右上角里的控件：与岛的弧同心（R=20, d=6 -> r=14）。 */
+  .pf-corner-tl {
+    border-top-left-radius: var(--radius-island-corner) !important;
+  }
+
+  .pf-corner-tr {
+    border-top-right-radius: var(--radius-island-corner) !important;
+  }
+
+  /* 侧栏表头最右侧按钮：左 12 / 上 10 都落在中段，取 0.5R。 */
+  .pf-sidebar-head > :last-child,
+  .pf-topbar-actions > :last-child {
+    border-top-right-radius: var(--radius-island-corner-loose);
   }
 
   /* 收在分区/卡片右上角里的图标按钮：与卡片弧同心（R=14, d=6 -> r=8）。 */
