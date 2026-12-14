@@ -373,6 +373,19 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
                 onCheckedChange={(checked) => void saveSettings({ autoNameThread: checked })}
               />
             </div>
+            <div className="flex items-center justify-between gap-4 rounded-lg border border-border/75 bg-card/55 px-3 py-2.5">
+              <div className="min-w-0">
+                <Label htmlFor="show-thread-add">{t('每个 Workspace 显示“新建 Thread”按钮')}</Label>
+                <p className="mt-0.5 text-2xs leading-5 text-muted-foreground">
+                  {t('关闭后列表更简洁，统一从侧边栏顶部的 + 或 Workspace 菜单新建 Thread。')}
+                </p>
+              </div>
+              <Switch
+                id="show-thread-add"
+                checked={settings.showThreadAddButton}
+                onCheckedChange={(checked) => void saveSettings({ showThreadAddButton: checked })}
+              />
+            </div>
           </section>
 
           <section className="space-y-2.5 border-t border-border pt-4">

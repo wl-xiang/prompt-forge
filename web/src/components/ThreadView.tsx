@@ -20,6 +20,7 @@ import { useStore } from '@/store'
 import type { BatchDetail, Item, Progress, ThreadDetail } from '@/types'
 import { Inbox } from '@/components/Inbox'
 import { BatchBoard } from '@/components/BatchBoard'
+import { PaneSwapHandle } from '@/components/PaneSwapHandle'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -41,6 +42,7 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
   const selected = useStore((s) => s.selected)
   const activeBatchId = useStore((s) => s.activeBatchId)
   const splitRatio = useStore((s) => s.app?.settings.splitRatio ?? 0.34)
+  const paneOrder = useStore((s) => s.app?.settings.paneOrder ?? 'batch-left')
   const setActiveBatch = useStore((s) => s.setActiveBatch)
   const applyThread = useStore((s) => s.applyThread)
   const notify = useStore((s) => s.notify)
@@ -78,15 +80,24 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
   }, [])
 
   // 直接拖动中间分隔条时，记住新的比例。
-  const rememberSplit = (sizes: number[]) => {
-    if (sizes.length < 2) return
-    const ratio = sizes[1] / 100
+  // 左右位置可以互换，所以比例按待编排区自身的尺寸算，而不是数组下标。
+  const rememberSplit = () => {
+    const size = inboxPanel.current?.getSize()
+    if (size === undefined) return
+    const ratio = size / 100
     // 和已保存的比例一致就不用再写一遍（挂载和程序设置联动都会触发 onLayout）。
     if (Math.abs(ratio - (useStore.getState().app?.settings.splitRatio ?? ratio)) < 0.005) return
     if (splitTimer.current) window.clearTimeout(splitTimer.current)
     splitTimer.current = window.setTimeout(() => {
       void saveSettings({ splitRatio: Math.min(0.45, Math.max(0.15, ratio)) })
     }, 400)
+  }
+
+  /** 拖动分栏按钮后交换 Batch 编辑栏与待编排区的左右位置。 */
+  const swapPanes = () => {
+    // 取 store 里的最新值：拖动过程中可能连续触发多次交换，闭包里的值会落后一轮。
+    const current = useStore.getState().app?.settings.paneOrder ?? 'batch-left'
+    void saveSettings({ paneOrder: current === 'batch-left' ? 'inbox-left' : 'batch-left' })
   }
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
@@ -308,6 +319,29 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     if (ok) notify(t('已加入草稿「{title}」', { title: draftInfo.draft.title }), 'success')
   }
 
+  /**
+   * 待编排区打开“直接加入批次”时走这条路：新条目跳过 inbox，
+   * 直接写进当前 Thread 草稿批次的未分区；没有打开的 Thread 只提示不落库。
+   */
+  const addDirect = async (body: string): Promise<boolean> => {
+    const current = useStore.getState().thread
+    if (!current) {
+      notify(t('请先打开一个 Thread'), 'info')
+      return false
+    }
+    const draftInfo = await ensureDraft()
+    if (!draftInfo) return false
+    try {
+      const res = await api.addItems(current.thread.id, [body], draftInfo.draft.id)
+      applyThread(res.thread)
+      notify(t('已加入草稿「{title}」', { title: draftInfo.draft.title }), 'success')
+      return true
+    } catch (err) {
+      notify((err as Error).message, 'error')
+      return false
+    }
+  }
+
   const bulkStatus = async (progress: Progress) => {
     // 只有批次里的条目有状态；待编排区的条目即使被一起勾上也不提交。
     const ids = selected.filter((id) => batchItemIds.has(id))
@@ -406,6 +440,59 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     }
   }
 
+  const swapHandle = <PaneSwapHandle label={t('拖动或点击交换左右位置')} onSwap={swapPanes} />
+
+  const batchPane = (
+    <Panel
+      key="batch"
+      id="batch"
+      defaultSize={(1 - splitRatio) * 100}
+      minSize={30}
+      className="pf-island flex min-h-0 flex-col bg-card"
+    >
+      <BatchBoard
+        thread={thread}
+        batch={batch}
+        selected={selected}
+        onToggleSelect={handleSelect}
+        onSelectBatch={setActiveBatch}
+        dropHint={dropHint}
+        swapHandle={swapHandle}
+      />
+    </Panel>
+  )
+
+  const inboxPane = (
+    <Panel
+      key="inbox"
+      id="inbox"
+      ref={inboxPanel}
+      defaultSize={splitRatio * 100}
+      minSize={20}
+      /* 上限按分组宽度的 65% 设置：默认侧栏宽度下待编排区最宽约占屏幕一半 */
+      maxSize={65}
+      className="pf-island flex min-h-0 flex-col bg-card"
+    >
+      <Inbox
+        thread={thread}
+        drafts={draftBatches}
+        selected={selected}
+        onToggleSelect={handleSelect}
+        onQuickAdd={quickAdd}
+        onAdd={addItem}
+        onAddDirect={addDirect}
+        onAddToBatch={addToBatch}
+        onAddToNewBatch={addToNewBatch}
+        swapHandle={swapHandle}
+      />
+    </Panel>
+  )
+
+  const divider = <PanelResizeHandle key="divider" className="pf-resize-handle" />
+
+  // 只换 DOM 顺序：两个 Panel 的 id / 尺寸各自保留，待编排区宽度不会跟着位置翻。
+  const panes = paneOrder === 'inbox-left' ? [inboxPane, divider, batchPane] : [batchPane, divider, inboxPane]
+
   return (
     <DndContext
       sensors={sensors}
@@ -420,36 +507,7 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     >
       <div className="relative flex min-h-0 flex-1 flex-col">
         <PanelGroup direction="horizontal" className="min-h-0 flex-1" onLayout={rememberSplit}>
-          <Panel defaultSize={(1 - splitRatio) * 100} minSize={30} className="pf-island flex min-h-0 flex-col bg-card">
-            <BatchBoard
-              thread={thread}
-              batch={batch}
-              selected={selected}
-              onToggleSelect={handleSelect}
-              onSelectBatch={setActiveBatch}
-              dropHint={dropHint}
-            />
-          </Panel>
-          <PanelResizeHandle className="pf-resize-handle" />
-          <Panel
-            ref={inboxPanel}
-            defaultSize={splitRatio * 100}
-            minSize={20}
-            /* 上限按分组宽度的 65% 设置：默认侧栏宽度下待编排区最宽约占屏幕一半 */
-            maxSize={65}
-            className="pf-island flex min-h-0 flex-col bg-card"
-          >
-            <Inbox
-              thread={thread}
-              drafts={draftBatches}
-              selected={selected}
-              onToggleSelect={handleSelect}
-              onQuickAdd={quickAdd}
-              onAdd={addItem}
-              onAddToBatch={addToBatch}
-              onAddToNewBatch={addToNewBatch}
-            />
-          </Panel>
+          {panes}
         </PanelGroup>
 
         {hasBatchSelection && (

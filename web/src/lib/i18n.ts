@@ -91,6 +91,9 @@ const en: EnDict = {
   '新建 Thread 自动命名': 'Auto-name new threads',
   '开启后点击“新建 Thread”会直接按上面的格式创建，不再手动填写标题。':
     'When on, “New Thread” creates directly using the format above instead of asking for a title.',
+  '每个 Workspace 显示“新建 Thread”按钮': 'Show “New Thread” under each workspace',
+  '关闭后列表更简洁，统一从侧边栏顶部的 + 或 Workspace 菜单新建 Thread。':
+    'Turn off to keep the list compact — create threads from the + in the sidebar header or the workspace menu instead.',
   '数据目录': 'Data directory',
   '默认导出目录': 'Default export directory',
   '备份目录': 'Backup directory',
@@ -209,6 +212,12 @@ const en: EnDict = {
   '回车发送': 'Enter to send',
   '清空当前输入': 'Clear current input',
   '清空': 'Clear',
+  '直接加入批次': 'Add straight to batch',
+  '切换直接加入批次': 'Toggle add straight to batch',
+  '加入批次': 'Add to batch',
+  '开启后，新条目直接进入当前 Thread 的未分区，不再经过待编排区。':
+    'When on, new items go straight into the current thread’s Ungrouped area instead of the inbox.',
+  '请先打开一个 Thread': 'Open a thread first',
   '生成优化 Prompt，交给其他 AI 改写': 'Generate an optimized prompt for other AI to rewrite',
   '正在添加…': 'Adding…',
   '添加条目': 'Add item',
@@ -305,6 +314,7 @@ const en: EnDict = {
   '全部收起': 'Collapse all',
   '优化': 'Optimize',
   '一键优化': 'Optimize',
+  '拖动或点击交换左右位置': 'Drag or click to swap sides',
   '优化中…': 'Optimizing…',
   '预览': 'Preview',
   '应用': 'Apply',

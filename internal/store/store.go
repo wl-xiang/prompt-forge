@@ -288,6 +288,12 @@ func (s *Store) GetSettings() (Settings, error) {
 			if v == "zh" || v == "en" {
 				out.Language = v
 			}
+		case "paneOrder":
+			if validPaneOrders[v] {
+				out.PaneOrder = v
+			}
+		case "showThreadAddButton":
+			out.ShowThreadAddButton = v == "1" || v == "true"
 		case "settingsVersion":
 			if n, err := strconv.Atoi(v); err == nil {
 				version = n
@@ -328,6 +334,9 @@ var validNameFormats = map[string]bool{"increment": true, "timestamp": true}
 // validLanguages 与前端 i18n.ts 支持的语言一致。
 var validLanguages = map[string]bool{"zh": true, "en": true}
 
+// validPaneOrders 与前端 ThreadView 的分栏顺序一致：batch 在左，或待编排区在左。
+var validPaneOrders = map[string]bool{"batch-left": true, "inbox-left": true}
+
 // SaveSettings validates and persists settings.
 func (s *Store) SaveSettings(in Settings) (Settings, error) {
 	if strings.TrimSpace(in.ThemeColor) == "" {
@@ -355,24 +364,29 @@ func (s *Store) SaveSettings(in Settings) (Settings, error) {
 	if !validLanguages[in.Language] {
 		in.Language = DefaultSettings().Language
 	}
+	if !validPaneOrders[in.PaneOrder] {
+		in.PaneOrder = DefaultSettings().PaneOrder
+	}
 	if in.DraftLimit == 0 {
 		in.DraftLimit = DefaultSettings().DraftLimit
 	}
 	pairs := map[string]string{
-		"themeMode":       in.ThemeMode,
-		"themeColor":      in.ThemeColor,
-		"colorScheme":     in.ColorScheme,
-		"radius":          strconv.Itoa(in.Radius),
-		"draftLimit":      strconv.Itoa(in.DraftLimit),
-		"sidebarWidth":    strconv.Itoa(in.SidebarWidth),
-		"splitRatio":      strconv.FormatFloat(in.SplitRatio, 'f', 3, 64),
-		"lastWorkspaceId": in.LastWorkspaceID,
-		"lastThreadId":    in.LastThreadID,
-		"autoNameThread":  strconv.Itoa(boolToInt(in.AutoNameThread)),
-		"nameFormat":      in.NameFormat,
-		"uiScale":         strconv.Itoa(in.UiScale),
-		"language":        in.Language,
-		"settingsVersion": strconv.Itoa(currentSettingsVersion),
+		"themeMode":           in.ThemeMode,
+		"themeColor":          in.ThemeColor,
+		"colorScheme":         in.ColorScheme,
+		"radius":              strconv.Itoa(in.Radius),
+		"draftLimit":          strconv.Itoa(in.DraftLimit),
+		"sidebarWidth":        strconv.Itoa(in.SidebarWidth),
+		"splitRatio":          strconv.FormatFloat(in.SplitRatio, 'f', 3, 64),
+		"lastWorkspaceId":     in.LastWorkspaceID,
+		"lastThreadId":        in.LastThreadID,
+		"autoNameThread":      strconv.Itoa(boolToInt(in.AutoNameThread)),
+		"nameFormat":          in.NameFormat,
+		"uiScale":             strconv.Itoa(in.UiScale),
+		"language":            in.Language,
+		"paneOrder":           in.PaneOrder,
+		"showThreadAddButton": strconv.Itoa(boolToInt(in.ShowThreadAddButton)),
+		"settingsVersion":     strconv.Itoa(currentSettingsVersion),
 	}
 	err := s.Transaction(func(tx *sql.Tx) error {
 		for k, v := range pairs {

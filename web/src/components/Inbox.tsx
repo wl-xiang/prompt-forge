@@ -22,6 +22,7 @@ import { ItemRow } from '@/components/ItemRow'
 import { ComposerOptimizeDialog } from '@/components/ComposerOptimizeDialog'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
+import { Tooltip } from '@/components/ui/checkbox'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,12 +34,18 @@ import {
 
 const composerHeightKey = 'promptforge.composerHeight'
 const enterSendKey = 'promptforge.enterSend'
+const directAddKey = 'promptforge.directAdd'
 const minComposerHeight = 64
 const defaultComposerHeight = 96
 
 /** 回车发送默认开：Enter 提交、Shift+Enter 换行；关闭后 Enter 换行、Ctrl+Enter 提交。 */
 function readEnterSend(): boolean {
   return localStorage.getItem(enterSendKey) !== '0'
+}
+
+/** 直接加入批次默认关：开时新条目跳过待编排区，直接进入当前草稿的未分区。 */
+function readDirectAdd(): boolean {
+  return localStorage.getItem(directAddKey) === '1'
 }
 
 /** 输入框高度按设备记住；超过窗口高度的 46% 时收回来。 */
@@ -56,8 +63,12 @@ export interface InboxProps {
   onToggleSelect: (id: string, event: React.MouseEvent, all: string[]) => void
   onQuickAdd: (itemId: string) => void
   onAdd: (body: string) => Promise<void>
+  /** 直接写进当前草稿的未分区；返回是否成功，失败时保留输入内容。 */
+  onAddDirect: (body: string) => Promise<boolean>
   onAddToBatch: (batchId: string, ids: string[]) => void | Promise<void>
   onAddToNewBatch: (ids: string[]) => void | Promise<void>
+  /** 由 ThreadView 传下来的拖动换边按钮（放在表头最左侧）。 */
+  swapHandle?: React.ReactNode
 }
 
 export function Inbox({
@@ -67,8 +78,10 @@ export function Inbox({
   onToggleSelect,
   onQuickAdd,
   onAdd,
+  onAddDirect,
   onAddToBatch,
   onAddToNewBatch,
+  swapHandle,
 }: InboxProps) {
   const filter = useStore((s) => s.filter)
   const notify = useStore((s) => s.notify)
@@ -79,6 +92,7 @@ export function Inbox({
   const [targetId, setTargetId] = useState<string | null>(null)
   const [composerHeight, setComposerHeight] = useState(readComposerHeight)
   const [enterSend, setEnterSend] = useState(readEnterSend)
+  const [directAdd, setDirectAdd] = useState(readDirectAdd)
   const [optimizeOpen, setOptimizeOpen] = useState(false)
   const areaRef = useRef<HTMLTextAreaElement>(null)
   const dragRef = useRef<{ id: number; startY: number; startHeight: number; latest: number } | null>(null)
@@ -111,13 +125,27 @@ export function Inbox({
     localStorage.setItem(enterSendKey, next ? '1' : '0')
   }
 
+  const toggleDirectAdd = (next: boolean) => {
+    setDirectAdd(next)
+    localStorage.setItem(directAddKey, next ? '1' : '0')
+  }
+
   const submit = async () => {
     const body = draft.trim()
     if (!body || saving) return
+    if (directAdd && !useStore.getState().thread) {
+      notify(t('请先打开一个 Thread'), 'info')
+      return
+    }
     setSaving(true)
     try {
-      await onAdd(body)
-      setDraft('')
+      if (directAdd) {
+        // 失败时不清空输入，方便直接重试。
+        if (await onAddDirect(body)) setDraft('')
+      } else {
+        await onAdd(body)
+        setDraft('')
+      }
     } finally {
       setSaving(false)
     }
@@ -191,8 +219,9 @@ export function Inbox({
 
   return (
     <section className="flex min-h-0 flex-1 flex-col bg-card">
-      <header className="pf-pane-header">
+      <header className="pf-pane-header pf-strip">
         <div className="flex min-w-0 items-center gap-2.5">
+          {swapHandle}
           <span className="flex size-7 items-center justify-center rounded-lg bg-primary-muted text-primary-soft">
             <InboxIcon className="size-4" />
           </span>
@@ -296,7 +325,7 @@ export function Inbox({
 
       {/* footer 内距 5px + island 描边 1px = d = x；composer 内距同样 5px，
           textarea 与 composer 弧同心，与 island 卡片走同一套同心链 20 → 14 → 8 */}
-      <footer className="shrink-0 border-t border-border/65 bg-card p-[5px] shadow-[0_-8px_24px_-20px_hsl(var(--shadow-color)/0.28)]">
+      <footer className="pf-strip shrink-0 border-t border-border/65 p-[5px] shadow-[0_-8px_24px_-20px_hsl(var(--shadow-color)/0.28)]">
         <div className="pf-composer border border-border/70 bg-background/55 p-[5px] shadow-xs transition-within">
           <div className="relative">
             <div
@@ -336,10 +365,10 @@ export function Inbox({
             />
           </div>
         </div>
-        <div className="mt-1.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <label
-              className="flex cursor-pointer select-none items-center gap-1.5 text-2xs text-muted-foreground"
+              className="flex cursor-pointer select-none items-center gap-1.5 whitespace-nowrap text-2xs text-muted-foreground"
               title={
                 enterSend
                   ? t('当前：回车发送，Shift + Enter 换行')
@@ -349,30 +378,41 @@ export function Inbox({
               <Switch checked={enterSend} onCheckedChange={toggleEnterSend} aria-label={t('切换回车发送')} />
               {t('回车发送')}
             </label>
-            <Button
-              variant="ghost"
-              onClick={() => setDraft('')}
-              disabled={!draft.trim() || saving}
-              title={t('清空当前输入')}
-              className="pf-nest-bl"
+            <label
+              className="flex cursor-pointer select-none items-center gap-1.5 whitespace-nowrap text-2xs text-muted-foreground"
+              title={t('开启后，新条目直接进入当前 Thread 的未分区，不再经过待编排区。')}
             >
-              <Eraser />
-              {t('清空')}
-            </Button>
+              <Switch checked={directAdd} onCheckedChange={toggleDirectAdd} aria-label={t('切换直接加入批次')} />
+              {t('直接加入批次')}
+            </label>
+            <Tooltip content={t('清空当前输入')}>
+              <Button
+                variant="outline"
+                size="icon-sm"
+                onClick={() => setDraft('')}
+                disabled={!draft.trim() || saving}
+                aria-label={t('清空')}
+                className="pf-nest-bl"
+              >
+                <Eraser />
+              </Button>
+            </Tooltip>
           </div>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              onClick={() => setOptimizeOpen(true)}
-              disabled={!draft.trim() || saving}
-              title={t('生成优化 Prompt，交给其他 AI 改写')}
-            >
-              <Sparkles />
-              {t('优化')}
-            </Button>
+          <div className="ml-auto flex items-center gap-2">
+            <Tooltip content={t('生成优化 Prompt，交给其他 AI 改写')}>
+              <Button
+                variant="outline"
+                size="icon-sm"
+                onClick={() => setOptimizeOpen(true)}
+                disabled={!draft.trim() || saving}
+                aria-label={t('优化')}
+              >
+                <Sparkles />
+              </Button>
+            </Tooltip>
             <Button onClick={submit} disabled={!draft.trim() || saving} className="pf-nest-br">
               {saving ? <Loader2 className="animate-spin" /> : <SendHorizontal />}
-              {saving ? t('正在添加…') : t('添加条目')}
+              {saving ? t('正在添加…') : directAdd ? t('加入批次') : t('添加条目')}
             </Button>
           </div>
         </div>

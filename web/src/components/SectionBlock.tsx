@@ -142,7 +142,7 @@ export function SectionBlock({
       </div>
 
       {/* 条目与分区卡边缘留 5px（+1px 描边 = d = x），条目弧与卡片弧同心 */}
-      <div className="bg-card/35 px-[5px] py-[5px]">
+      <div className="px-[5px] py-[5px]">
         {(() => {
           const slot = dropHint && dropHint.key === `section:${section.id}` ? Math.min(dropHint.index, ids.length) : null
           if (ids.length === 0) {

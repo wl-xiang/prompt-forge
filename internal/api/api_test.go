@@ -641,6 +641,32 @@ func TestSettingsColorScheme(t *testing.T) {
 	}
 }
 
+func TestSettingsPaneOrderAndThreadAddButton(t *testing.T) {
+	e := newTestEnv(t, "")
+	state := e.do(t, "GET", "/api/state", nil)
+	settings := asMap(state["settings"])
+	if settings["paneOrder"].(string) != "batch-left" || settings["showThreadAddButton"].(bool) != true {
+		t.Fatalf("new settings defaults: %v", settings)
+	}
+	settings["paneOrder"] = "inbox-left"
+	settings["showThreadAddButton"] = false
+	e.do(t, "PUT", "/api/settings", settings)
+	again := e.do(t, "GET", "/api/settings", nil)
+	if again["paneOrder"].(string) != "inbox-left" {
+		t.Fatalf("paneOrder not saved: %v", again)
+	}
+	if again["showThreadAddButton"].(bool) {
+		t.Fatalf("showThreadAddButton not saved: %v", again)
+	}
+	// 未知的左右顺序回落默认值，不报错。
+	settings["paneOrder"] = "left-left"
+	e.do(t, "PUT", "/api/settings", settings)
+	again = e.do(t, "GET", "/api/settings", nil)
+	if again["paneOrder"].(string) != "batch-left" {
+		t.Fatalf("invalid paneOrder not reset: %v", again)
+	}
+}
+
 func TestPromptPreviewErrors(t *testing.T) {
 	e := newTestEnv(t, "")
 	bad := e.do(t, "POST", "/api/import/preview", map[string]interface{}{

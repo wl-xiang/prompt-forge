@@ -13,6 +13,7 @@ import {
   Plus,
   Sparkles,
   Trash2,
+  X,
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useT } from '@/lib/i18n'
@@ -32,6 +33,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown'
 import { Textarea } from '@/components/ui/input'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { useUi } from '@/components/ui-context'
 
 export interface BatchBoardProps {
@@ -42,9 +44,11 @@ export interface BatchBoardProps {
   onSelectBatch: (id: string) => void
   /** 拖拽悬停落位提示：key 为容器（batch:/section:），index 为插入位置。 */
   dropHint?: { key: string; index: number } | null
+  /** 由 ThreadView 传下来的拖动换边按钮（放在 Tab 栏最左侧）。 */
+  swapHandle?: React.ReactNode
 }
 
-export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBatch, dropHint }: BatchBoardProps) {
+export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBatch, dropHint, swapHandle }: BatchBoardProps) {
   const ui = useUi()
   const t = useT()
   const view = useStore((s) => s.view)
@@ -52,6 +56,7 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
   const applyThread = useStore((s) => s.applyThread)
   const notify = useStore((s) => s.notify)
   const [renaming, setRenaming] = useState<string | null>(null)
+  const [closing, setClosing] = useState<BatchDetail | null>(null)
   const drafts = thread.batches.filter((b) => b.status === 'draft')
   const sentCount = thread.batches.filter((b) => b.status === 'sent').length
   // 批次序号按 Thread 内的创建顺序固定，归档到历史后也保持不变。
@@ -82,9 +87,27 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
     }
   }
 
+  /** Tab 上的关闭按钮和批次菜单共用同一条删除路径（都先弹确认框）。 */
+  const removeBatch = async (target: BatchDetail) => {
+    try {
+      const res = await api.deleteBatch(target.id)
+      applyThread(res.thread)
+      notify(t('已删除批次'), 'success', {
+        label: t('撤销'),
+        run: async () => {
+          const res2 = await api.undo(res.thread.thread.id)
+          applyThread(res2.thread)
+        },
+      })
+    } catch (err) {
+      notify((err as Error).message, 'error')
+    }
+  }
+
   return (
     <section className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-1 border-b border-border/65 bg-card px-[5px]">
+      <div className="pf-strip flex items-center gap-1 border-b border-border/65 px-[5px]">
+        {swapHandle}
         <div className="pf-scroll flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-2.5">
           {drafts.map((d) => {
             const active = d.id === batch?.id && view === 'draft'
@@ -102,20 +125,34 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
                 className="pf-input h-8 w-44 shrink-0 px-2 text-[12.5px] font-medium"
               />
             ) : (
-              <button
-                key={d.id}
-                onClick={() => {
-                  onSelectBatch(d.id)
-                  setView('draft')
-                }}
-                onDoubleClick={() => setRenaming(d.id)}
-                className={cn('pf-tab shrink-0', active && 'pf-tab-active')}
-                title={t('第 {n} 个批次 · {title}（双击重命名）', { n: orderOf.get(d.id) ?? 0, title: d.title })}
-              >
-                <span className="pf-seq">{orderOf.get(d.id)}</span>
-                <span className="max-w-[140px] truncate">{d.title}</span>
-                <span className="pf-count">{t('{n} 条', { n: batchItemIds(d).length })}</span>
-              </button>
+              /* 尾部常留 28px 给关闭按钮：悬停时按钮在原地淡入，Tab 宽度不跳 */
+              <div key={d.id} className="group/tab relative shrink-0">
+                <button
+                  onClick={() => {
+                    onSelectBatch(d.id)
+                    setView('draft')
+                  }}
+                  onDoubleClick={() => setRenaming(d.id)}
+                  className={cn('pf-tab pr-7', active && 'pf-tab-active')}
+                  title={t('第 {n} 个批次 · {title}（双击重命名）', { n: orderOf.get(d.id) ?? 0, title: d.title })}
+                >
+                  <span className="pf-seq">{orderOf.get(d.id)}</span>
+                  <span className="max-w-[140px] truncate">{d.title}</span>
+                  <span className="pf-count">{t('{n} 条', { n: batchItemIds(d).length })}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setClosing(d)
+                  }}
+                  aria-label={t('删除草稿批次')}
+                  title={t('删除草稿批次')}
+                  className="absolute right-1 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-all duration-150 hover:bg-destructive/15 hover:text-destructive focus-visible:opacity-100 group-hover/tab:opacity-100"
+                >
+                  <X className="size-3" strokeWidth={2.4} />
+                </button>
+              </div>
             )
           })}
           <Button variant="ghost" size="icon-sm" className="shrink-0" onClick={addBatch} aria-label={t('新建批次')}>
@@ -145,7 +182,7 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
           dropHint={dropHint}
           onOpenPrompt={() => ui.openPrompt(batch.id)}
           onOpenOptimize={() => ui.openOptimize({ batchId: batch.id })}
-          onDeleted={() => onSelectBatch(drafts.find((d) => d.id !== batch.id)?.id ?? '')}
+          onRequestDelete={() => setClosing(batch)}
         />
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center text-xs text-muted-foreground">
@@ -159,7 +196,7 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
       )}
 
       {batch && view === 'draft' && (
-        <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-border/65 bg-card pl-3 pr-[5px] py-[5px]">
+        <footer className="pf-strip flex shrink-0 items-center justify-between gap-3 border-t border-border/65 py-[5px] pl-3 pr-[5px]">
           <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
             <span className="inline-flex size-2 rounded-full bg-primary/70" />
             {t('{n} 条 · 草稿上限 {limit}', { n: batchItemIds(batch).length, limit: thread.draftLimit })}
@@ -176,6 +213,18 @@ export function BatchBoard({ thread, batch, selected, onToggleSelect, onSelectBa
           </div>
         </footer>
       )}
+
+      <ConfirmDialog
+        open={!!closing}
+        title={closing ? t('删除草稿批次「{name}」？', { name: closing.title }) : ''}
+        description={t('批次删除后无法恢复。')}
+        confirmLabel={t('删除')}
+        danger
+        onConfirm={async () => {
+          if (closing) await removeBatch(closing)
+        }}
+        onClose={() => setClosing(null)}
+      />
     </section>
   )
 }
@@ -187,7 +236,7 @@ function BatchContent({
   onToggleSelect,
   onOpenPrompt,
   onOpenOptimize,
-  onDeleted,
+  onRequestDelete,
   dropHint,
 }: {
   batch: BatchDetail
@@ -196,7 +245,8 @@ function BatchContent({
   onToggleSelect: (id: string, event: React.MouseEvent, all: string[]) => void
   onOpenPrompt: () => void
   onOpenOptimize: () => void
-  onDeleted: () => void
+  /** 删除统一由 BatchBoard 弹确认框，避免两套删除路径。 */
+  onRequestDelete: () => void
   dropHint?: { key: string; index: number } | null
 }) {
   const applyThread = useStore((s) => s.applyThread)
@@ -231,26 +281,9 @@ function BatchContent({
     }
   }
 
-  const removeBatch = async () => {
-    try {
-      const res = await api.deleteBatch(batch.id)
-      applyThread(res.thread)
-      onDeleted()
-      notify(t('已删除批次'), 'success', {
-        label: t('撤销'),
-        run: async () => {
-          const res2 = await api.undo(res.thread.thread.id)
-          applyThread(res2.thread)
-        },
-      })
-    } catch (err) {
-      notify((err as Error).message, 'error')
-    }
-  }
-
   return (
     <>
-      <div className="flex min-h-11 items-center justify-between gap-2 border-b border-border/65 px-[5px]">
+      <div className="pf-strip flex min-h-11 items-center justify-between gap-2 border-b border-border/65 px-[5px]">
         <div className="flex min-w-0 items-center gap-2">
           <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-[11px] font-medium leading-none tabular-nums text-muted-foreground">
             {t('批次 {n}', { n: index })}
@@ -298,7 +331,7 @@ function BatchContent({
                 {t('优化本批次')}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem danger onSelect={removeBatch}>
+              <DropdownMenuItem danger onSelect={onRequestDelete}>
                 <Trash2 />
                 {t('删除批次')}
               </DropdownMenuItem>

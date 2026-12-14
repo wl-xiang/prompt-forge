@@ -146,22 +146,29 @@ type Settings struct {
 	UiScale int `json:"uiScale"`
 	// Language 是界面语言："zh"（简体中文）或 "en"（English）。
 	Language string `json:"language"`
+	// PaneOrder 是 Batch 编辑栏与待编排区的左右位置："batch-left" 或 "inbox-left"。
+	PaneOrder string `json:"paneOrder"`
+	// ShowThreadAddButton 控制侧边栏每个 Workspace 底部是否显示“新建 Thread”按钮；
+	// 关闭后统一从侧边栏顶部或 Workspace 菜单新建。
+	ShowThreadAddButton bool `json:"showThreadAddButton"`
 }
 
 // DefaultSettings returns the settings used on a fresh install.
 func DefaultSettings() Settings {
 	return Settings{
-		ThemeMode:    "system",
-		ThemeColor:   "#2563eb",
-		ColorScheme:  "default",
-		Radius:       12,
-		DraftLimit:     4,
-		SidebarWidth:   280,
-		SplitRatio:     0.42,
-		AutoNameThread: true,
-		NameFormat:     "increment",
-		UiScale:        100,
-		Language:       "zh",
+		ThemeMode:           "system",
+		ThemeColor:          "#2563eb",
+		ColorScheme:         "default",
+		Radius:              12,
+		DraftLimit:          4,
+		SidebarWidth:        280,
+		SplitRatio:          0.42,
+		AutoNameThread:      true,
+		NameFormat:          "increment",
+		UiScale:             100,
+		Language:            "zh",
+		PaneOrder:           "batch-left",
+		ShowThreadAddButton: true,
 	}
 }
 

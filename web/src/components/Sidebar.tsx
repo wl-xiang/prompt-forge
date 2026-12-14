@@ -43,6 +43,7 @@ export function Sidebar() {
   const notify = useStore((s) => s.notify)
   const autoName = useStore((s) => s.app?.settings.autoNameThread ?? true)
   const nameFormat = useStore((s) => s.app?.settings.nameFormat ?? 'increment')
+  const showAddButton = useStore((s) => s.app?.settings.showThreadAddButton ?? true)
 
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
     try {
@@ -146,6 +147,15 @@ export function Sidebar() {
     setNewTitle('')
   }
 
+  /** 隐藏每个 Workspace 下的新建按钮后，统一从侧边栏顶部创建到当前 Thread 所在的 Workspace。 */
+  const addThreadFromHeader = () => {
+    if (!app) return
+    const workspace =
+      app.workspaces.find((w) => w.id === thread?.thread.workspaceId) ?? app.workspaces[0]
+    if (!workspace) return
+    startAdd(workspace.id, workspace.threads.map((item) => item.title))
+  }
+
   const commitRename = async () => {
     if (!editing) return
     const value = editing.value.trim()
@@ -223,6 +233,13 @@ export function Sidebar() {
               aria-label={showArchived ? tr('隐藏已归档 Thread') : tr('显示已归档 Thread')}
             >
               {showArchived ? <ArchiveRestore /> : <Archive />}
+            </button>
+          </Tooltip>
+        )}
+        {!showAddButton && (
+          <Tooltip content={tr('新建 Thread')}>
+            <button className="pf-icon-btn size-7" onClick={addThreadFromHeader} aria-label={tr('新建 Thread')}>
+              <Plus />
             </button>
           </Tooltip>
         )}
@@ -441,15 +458,15 @@ export function Sidebar() {
                           className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs shadow-xs outline-none transition-shadow placeholder:text-muted-foreground/70 focus:border-primary/50 focus:ring-[3px] focus:ring-primary/12"
                         />
                       </div>
-                    ) : (
+                    ) : showAddButton ? (
                       <button
                         className="pf-island-row mt-0.5 flex h-8 w-full items-center gap-1.5 px-1.5 text-[11.5px] font-medium text-muted-foreground/80 transition-colors hover:bg-accent/65 hover:text-foreground"
-                        onClick={() => startAdd(ws.id, ws.threads.map((t) => t.title))}
+                        onClick={() => startAdd(ws.id, ws.threads.map((item) => item.title))}
                       >
                         <Plus className="size-3.5" />
                         {tr('新建 Thread')}
                       </button>
-                    )}
+                    ) : null}
                   </div>
                 </div>
               </div>

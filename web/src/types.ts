@@ -20,6 +20,10 @@ export interface Settings {
   uiScale: number
   /** 界面语言：简体中文或 English。 */
   language: 'zh' | 'en'
+  /** Batch 编辑栏与待编排区的左右位置。 */
+  paneOrder: 'batch-left' | 'inbox-left'
+  /** 侧边栏每个 Workspace 底部是否显示“新建 Thread”按钮。 */
+  showThreadAddButton: boolean
 }
 
 export interface ProgressCount {
