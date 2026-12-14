@@ -533,7 +533,8 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
             // 拾起瞬间 over 就是自己，别播报成"移到自己上方"。
             if (!over) return t('「{text}」不在可放置区域。', { text: dragLabel(active.data.current) })
             if (over.id === active.id) return t('「{text}」已拿起，方向键选择位置。', { text: dragLabel(active.data.current) })
-            return t('「{text}」移到{target}上方。', { text: dragLabel(active.data.current), target: dragLabel(over.data.current) })
+            // 上下方向都走这一句：说"上方"在往下移时会误导读屏用户。
+            return t('「{text}」移到{target}的位置。', { text: dragLabel(active.data.current), target: dragLabel(over.data.current) })
           },
           onDragEnd: ({ active, over }) =>
             !over || over.id === active.id

@@ -69,6 +69,9 @@ const toastLimit = 3
 const toastTtl = 4000
 const toastActionTtl = 9000
 const toastTimers = new Map<number, number>()
+/** 暂停时冻结的是"剩余时长"而不是重置成整段，否则鼠标扫过一下就能续命 4 秒。 */
+const toastRemaining = new Map<number, number>()
+const toastStartedAt = new Map<number, number>()
 
 const lastThreadKey = 'promptforge.lastThread'
 
@@ -79,12 +82,20 @@ export const useStore = create<Store>((set, get) => {
     toastTimers.delete(id)
   }
 
+  const forgetToast = (id: number) => {
+    stopToastTimer(id)
+    toastRemaining.delete(id)
+    toastStartedAt.delete(id)
+  }
+
   const armToastTimer = (id: number, ttl: number) => {
     stopToastTimer(id)
+    toastRemaining.set(id, ttl)
+    toastStartedAt.set(id, Date.now())
     toastTimers.set(
       id,
       window.setTimeout(() => {
-        toastTimers.delete(id)
+        forgetToast(id)
         set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) }))
       }, ttl),
     )
@@ -199,21 +210,27 @@ export const useStore = create<Store>((set, get) => {
 
   dismissToast: (id) => {
     if (id === undefined) {
-      get().toasts.forEach((t) => stopToastTimer(t.id))
+      get().toasts.forEach((t) => forgetToast(t.id))
       set({ toasts: [] })
       return
     }
-    stopToastTimer(id)
+    forgetToast(id)
     set({ toasts: get().toasts.filter((t) => t.id !== id) })
   },
 
   holdToast: (id, hold) => {
     if (hold) {
+      const started = toastStartedAt.get(id)
+      if (started === undefined) return // 已经在暂停状态
+      // 冻结：把"已过去的时间"从剩余时长里扣掉，停表。
+      const left = Math.max(600, (toastRemaining.get(id) ?? toastTtl) - (Date.now() - started))
       stopToastTimer(id)
+      toastRemaining.set(id, left)
+      toastStartedAt.delete(id)
       return
     }
-    const toast = get().toasts.find((t) => t.id === id)
-    if (toast) armToastTimer(id, toast.action ? toastActionTtl : toastTtl)
+    if (!toastRemaining.has(id) || toastTimers.has(id)) return
+    armToastTimer(id, toastRemaining.get(id) ?? toastTtl)
   },
 
   setBusy: (delta) => set({ busy: Math.max(0, get().busy + delta) }),

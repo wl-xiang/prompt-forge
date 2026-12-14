@@ -569,7 +569,7 @@ const en: EnDict = {
   '已拿起「{text}」，方向键移动，空格放下，Esc 取消。':
     'Picked up "{text}". Arrow keys to move, Space to drop, Esc to cancel.',
   '「{text}」已拿起，方向键选择位置。': '"{text}" picked up. Use the arrow keys to choose a position.',
-  '「{text}」移到{target}上方。': '"{text}" moved over {target}.',
+  '「{text}」移到{target}的位置。': '"{text}" now at {target}\'s position.',
   '「{text}」不在可放置区域。': '"{text}" is not over a droppable area.',
   '「{text}」放到{target}。': '"{text}" dropped on {target}.',
   '「{text}」已放下，位置未变。': '"{text}" dropped, position unchanged.',

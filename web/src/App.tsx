@@ -463,7 +463,7 @@ export default function App() {
                 aria-label={sidebarVisible ? t('收起侧边栏') : t('展开侧边栏')}
                 aria-expanded={sidebarVisible}
                 className={cn(
-                  'pointer-events-none absolute left-1/2 top-1/2 flex size-6 shrink-0 -translate-y-1/2 items-center justify-center rounded-full border border-primary/35 bg-card text-primary-soft opacity-0 shadow-[inset_0_1px_0_hsl(0_0%_100%/0.10),0_0_0_3px_hsl(var(--primary)/0.10),0_6px_16px_-6px_hsl(var(--primary)/0.55)] transition-[opacity,box-shadow,border-color,color] duration-150 group-hover:pointer-events-auto group-hover:opacity-100 hover:border-primary/60 hover:text-primary hover:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.14),0_0_0_4px_hsl(var(--primary)/0.18),0_8px_22px_-6px_hsl(var(--primary)/0.70)] focus-visible:pointer-events-auto focus-visible:opacity-100',
+                  'pointer-events-none absolute left-1/2 top-1/2 flex size-6 shrink-0 -translate-y-1/2 items-center justify-center rounded-full border border-primary/35 bg-card text-primary-soft opacity-0 shadow-[inset_0_1px_0_hsl(0_0%_100%/0.10),0_0_0_3px_hsl(var(--primary)/0.10),0_6px_16px_-6px_hsl(var(--primary)/0.55)] transition-[opacity,box-shadow,border-color,color,transform] duration-150 group-hover:pointer-events-auto group-hover:opacity-100 hover:border-primary/60 hover:text-primary hover:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.14),0_0_0_4px_hsl(var(--primary)/0.18),0_8px_22px_-6px_hsl(var(--primary)/0.70)] focus-visible:pointer-events-auto focus-visible:opacity-100',
                   /* 窄窗没有"边线"可悬停，把手常驻，否则用户找不到侧栏 */
                   compact && 'pointer-events-auto opacity-100',
                   sidebarVisible ? '-translate-x-1/2' : 'translate-x-0',
@@ -482,7 +482,7 @@ export default function App() {
                 onClick={() => setTopBarOpen(true)}
                 title={t('展开顶栏')}
                 aria-label={t('展开顶栏')}
-                className="pointer-events-none absolute left-1/2 top-1/2 flex size-6 shrink-0 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-primary/35 bg-card text-primary-soft opacity-0 shadow-[inset_0_1px_0_hsl(0_0%_100%/0.10),0_0_0_3px_hsl(var(--primary)/0.10),0_6px_16px_-6px_hsl(var(--primary)/0.55)] transition-[opacity,box-shadow,border-color,color] duration-150 group-hover:pointer-events-auto group-hover:opacity-100 hover:border-primary/60 hover:text-primary hover:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.14),0_0_0_4px_hsl(var(--primary)/0.18),0_8px_22px_-6px_hsl(var(--primary)/0.70)] focus-visible:pointer-events-auto focus-visible:opacity-100"
+                className="pointer-events-none absolute left-1/2 top-1/2 flex size-6 shrink-0 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-primary/35 bg-card text-primary-soft opacity-0 shadow-[inset_0_1px_0_hsl(0_0%_100%/0.10),0_0_0_3px_hsl(var(--primary)/0.10),0_6px_16px_-6px_hsl(var(--primary)/0.55)] transition-[opacity,box-shadow,border-color,color,transform] duration-150 group-hover:pointer-events-auto group-hover:opacity-100 hover:border-primary/60 hover:text-primary hover:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.14),0_0_0_4px_hsl(var(--primary)/0.18),0_8px_22px_-6px_hsl(var(--primary)/0.70)] focus-visible:pointer-events-auto focus-visible:opacity-100"
               >
                 <ChevronDown className="size-3.5" />
               </button>

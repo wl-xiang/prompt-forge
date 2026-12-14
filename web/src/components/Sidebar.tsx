@@ -337,7 +337,7 @@ export function Sidebar() {
               {/* 折叠动画：展开时子项保持挂载，用 grid-rows 0fr↔1fr 过渡高度 */}
               <div
                 className={cn(
-                  'grid transition-[grid-template-rows] duration-200 ease-out',
+                  'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
                   isCollapsed ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100',
                 )}
                 aria-hidden={isCollapsed}
