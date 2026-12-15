@@ -363,14 +363,13 @@ export function applyTheme(
     Object.entries(palette).forEach(([k, v]) => root.style.setProperty(`--${k}`, v as string))
   }
 
-  // 最小 4px：不支持把界面调成直角。其余档位按比例派生（见 index.css 的注释）：
-  // lg 是控件圆角，只有基数的 0.75，否则 32px 高的图标按钮会被圆角吃掉。
+  // 最小 4px：不支持把界面调成直角
   const r = Math.max(4, settings.radius)
-  const lg = Math.max(4, Math.round(r * 0.75))
-  const md = Math.max(3, Math.round(r * 0.625))
-  const sm = Math.max(2, Math.round(r * 0.5))
-  const xl = Math.round(r * 1.25)
-  const xl2 = Math.round(r * 1.5)
+  const lg = r
+  const md = Math.max(2, r - 2)
+  const sm = Math.max(2, r - 4)
+  const xl = r + 4
+  const xl2 = r + 8
   root.style.setProperty('--radius-lg', px(lg))
   root.style.setProperty('--radius-md', px(md))
   root.style.setProperty('--radius-sm', px(sm))
@@ -383,16 +382,16 @@ export function applyTheme(
   root.style.setProperty('--pf-gap', px(x))
 
   // Menu surface: 1px border + 5px padding = x. Caps are half the item height.
-  root.style.setProperty('--radius-menu-item', px(cap(nestedRadius(xl, x, lg), 36)))
+  root.style.setProperty('--radius-menu-item', px(cap(nestedRadius(xl, x, r), 36)))
   root.style.setProperty('--radius-menu-item-compact', px(cap(nestedRadius(xl, x, md), 32)))
   // Cards & items directly inside an island (section / ungrouped well / composer /
   // inbox item / sidebar row): island R = xl2, d = 1px border + 5px inset = x.
-  const paneCard = nestedRadius(xl2, x, lg)
+  const paneCard = nestedRadius(xl2, x, r)
   root.style.setProperty('--radius-pane-card', px(paneCard))
   root.style.setProperty('--radius-composer', px(paneCard))
   root.style.setProperty('--radius-item', px(paneCard))
   // Items & inputs nested in a pane card: R = paneCard, d = 1px border + 5px = x.
-  const itemNested = nestedRadius(paneCard, x, lg)
+  const itemNested = nestedRadius(paneCard, x, r)
   root.style.setProperty('--radius-item-nested', px(itemNested))
   root.style.setProperty('--radius-composer-input', px(itemNested))
   // Import preview rows: 1px border + 5px padding = x; B = md.
@@ -401,11 +400,11 @@ export function applyTheme(
   root.style.setProperty('--radius-diff-entry', px(nestedRadius(lg, x, md)))
   // Thread row action: 6px inset; the active row's 1px inset ring is the row edge
   // itself (stroke counts once), so both share d = x against the row arc R = paneCard.
-  root.style.setProperty('--radius-row-menu', px(cap(nestedRadius(paneCard, x, lg), 24)))
-  root.style.setProperty('--radius-row-menu-active', px(cap(nestedRadius(paneCard, x, lg), 24)))
+  root.style.setProperty('--radius-row-menu', px(cap(nestedRadius(paneCard, x, r), 24)))
+  root.style.setProperty('--radius-row-menu-active', px(cap(nestedRadius(paneCard, x, r), 24)))
   // Dialog close: non-equal corner (top-right only, 1px border + 16px offset = 17)
   // keeps its own shape constraint and does not join the x unification.
-  root.style.setProperty('--radius-dialog-close', px(cap(nestedRadius(xl2, 17, lg), 32)))
+  root.style.setProperty('--radius-dialog-close', px(cap(nestedRadius(xl2, 17, r), 32)))
   // Dialog body children: 1px border + 24px padding = 25 → r = 0.5R at the default radius.
   root.style.setProperty('--radius-dialog-child', px(nestedRadius(xl2, 25, lg)))
   // Settings nav rows: 1px border + 8px inset = 9.
@@ -416,8 +415,7 @@ export function applyTheme(
   root.style.setProperty('--radius-well-chip', px(nestedRadius(paneCard, 7, lg)))
   // Island header / footer corner controls: R = xl2, d = 1px border + 5px inset = x on both axes
   // (the footer row is height-aligned to 36px so vertical and horizontal distances match).
-  // 几何上应是 r = R - d，但 28px 见方的图标按钮取这个值就成了胶囊，按光学上限压到 14。
-  const islandCorner = cap(nestedRadius(xl2, x, lg), 14)
+  const islandCorner = nestedRadius(xl2, x, lg)
   root.style.setProperty('--radius-island-corner', px(islandCorner))
   // Sidebar header button: 12px inset lands in the 0.5R..1.25R band.
   root.style.setProperty('--radius-island-corner-loose', px(cap(nestedRadius(xl2, 12, lg), 24)))
@@ -430,94 +428,41 @@ export function applyTheme(
     root.style.removeProperty('zoom')
   }
 
-  // 方案自带主色时由方案接管 primary 系列（作者已配好前景色，不再二次校正，
-  // 否则会把 One Dark / Nord 这类品牌色的明度改掉）；「默认」方案才按主题色推导。
-  // 光斑始终跟着最终主色走，避免出现"蓝主色 + 绿光斑"的割裂。
-  const palettePrimary = palette?.primary ? parseHsl(palette.primary) : null
-  if (palettePrimary) {
-    applyAmbient(root, palettePrimary, dark)
+  // 方案自带主色时由方案接管 primary 系列；「默认」方案（或当前模式缺省）才按主题色推导。
+  if (palette?.primary) return
+
+  const hsl = settings.themeColor ? hexToHsl(settings.themeColor) : null
+  const vars = ['--primary', '--primary-hover', '--primary-foreground', '--primary-muted', '--primary-soft', '--ring']
+  if (!hsl) {
+    vars.forEach((v) => root.style.removeProperty(v))
     return
   }
-  const picked = settings.themeColor ? hexToHsl(settings.themeColor) : null
-  if (!picked) {
-    ;['--primary', '--primary-hover', '--primary-foreground', '--primary-muted', '--primary-soft', '--ring'].forEach(
-      (v) => root.style.removeProperty(v),
-    )
-    root.style.removeProperty('--ambient-1')
-    root.style.removeProperty('--ambient-2')
-    return
-  }
-  applyPrimary(root, picked, dark)
-  applyAmbient(root, picked, dark)
-}
-
-/** "H S% L%" → Hsl，用于把配色方案里的主色再走一遍对比度校正。 */
-function parseHsl(value: string): Hsl | null {
-  const m = value.trim().match(/^(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%$/)
-  if (!m) return null
-  return { h: Number(m[1]), s: Number(m[2]), l: Number(m[3]) }
-}
-
-const ink: Hsl = { h: 228, s: 26, l: 9 }
-
-function ratioToWhite(color: Hsl): number {
-  return 1.05 / (luminance(color) + 0.05)
-}
-
-function ratioToInk(color: Hsl): number {
-  return (luminance(color) + 0.05) / (luminance(ink) + 0.05)
-}
-
-/**
- * 实心主色的派生规则（修掉"深色模式下选深色主题色，按钮直接消失"的问题）：
- * 1. 深色模式先把明度抬进 [46, 58]：比卡片亮一档才浮得起来，又留得住白字；
- * 2. 前景在白字和深墨字之间二选一，白字带 10% 的优先权（见下）；
- * 3. 不足 4.5:1 时朝该前景有利的方向微调明度，最多 24 步。
- * 于是蓝/红/石墨配白字，青/绿/琥珀这类高亮色相配深墨字——都保持本色，不再一律压暗。
- */
-function applyPrimary(root: HTMLElement, input: Hsl, dark: boolean): void {
-  let fill = { ...input }
-  if (dark) fill.l = clamp(Math.max(46, Math.min(58, input.l + 18)))
-  // 白字有 10% 的"优先权"：红/橙这类两种前景都能达标的色相，
-  // 白字观感更干脆且只需把底压深一两档；青/绿/琥珀差距太大，仍走深墨字。
-  let useWhite = ratioToWhite(fill) >= ratioToInk(fill) * 0.9
-  for (let i = 0; i < 24; i += 1) {
-    const ratio = useWhite ? ratioToWhite(fill) : ratioToInk(fill)
+  // Pick the more readable foreground and nudge the background until the
+  // primary button reaches WCAG AA contrast (4.5:1).
+  const ink: Hsl = { h: 222, s: 32, l: 10 }
+  const inkLum = luminance(ink)
+  let background = { ...hsl }
+  const useWhite = 1.05 / (luminance(background) + 0.05) >= (luminance(background) + 0.05) / (inkLum + 0.05)
+  for (let i = 0; i < 40; i += 1) {
+    const lum = luminance(background)
+    const ratio = useWhite ? 1.05 / (lum + 0.05) : (lum + 0.05) / (inkLum + 0.05)
     if (ratio >= 4.5) break
-    const next = clamp(fill.l + (useWhite ? -1 : 1))
-    if (next === fill.l) break
-    fill = { ...fill, l: next }
+    const next = clamp(background.l + (useWhite ? -2 : 2))
+    if (next === background.l) break
+    background = { ...background, l: next }
   }
-
   const fg = useWhite ? '0 0% 100%' : `${ink.h} ${ink.s}% ${ink.l}%`
-  // 白字需要更深的底 → 浅色模式压暗；深墨字需要更亮的底 → 提亮。
-  const hover = useWhite ? clamp(dark ? fill.l + 5 : fill.l - 8) : clamp(fill.l + 6)
+  const hover = dark ? clamp(background.l + 7) : clamp(background.l - 8)
   const muted = dark
-    ? `${fill.h} ${Math.round(fill.s * 0.32)}% 22%`
-    : `${fill.h} ${Math.round(fill.s * 0.35)}% 95%`
-  // 强调色同时用于正文：深色下必须比实心底亮一大截，否则 text-primary-soft 读不清。
-  const softL = clamp(dark ? Math.max(fill.l + 20, 68) : fill.l - 12)
-  const ringL = clamp(dark ? Math.max(fill.l + 22, 66) : fill.l + 18)
-
-  root.style.setProperty('--primary', `${fill.h} ${fill.s}% ${fill.l}%`)
-  root.style.setProperty('--primary-hover', `${fill.h} ${fill.s}% ${hover}%`)
+    ? `${background.h} ${Math.round(background.s * 0.3)}% 20%`
+    : `${background.h} ${Math.round(background.s * 0.35)}% 94%`
+  root.style.setProperty('--primary', `${background.h} ${background.s}% ${background.l}%`)
+  root.style.setProperty('--primary-hover', `${background.h} ${background.s}% ${hover}%`)
   root.style.setProperty('--primary-foreground', fg)
   root.style.setProperty('--primary-muted', muted)
-  root.style.setProperty('--primary-soft', `${fill.h} ${fill.s}% ${softL}%`)
-  root.style.setProperty('--ring', `${fill.h} ${fill.s}% ${ringL}%`)
-}
-
-/** 环境光斑跟着强调色换色系：主色冷光 + 邻近色微暖，55vw / blur 70px。
- *  透明度压得很低（0.3 上下）：岛本身只有 0.64/0.7 的不透明度，
- *  光斑会被放大成整块底色，太实就成了"彩色壁纸"。 */
-function applyAmbient(root: HTMLElement, base: Hsl, dark: boolean): void {
-  const s1 = Math.min(52, Math.max(22, Math.round(base.s * 0.58)))
-  const s2 = Math.min(40, Math.max(16, Math.round(base.s * 0.45)))
-  // 第二枚取邻近色相；蓝色系例外地转到青绿（参考设计里蓝 + 青绿的对角组合）。
-  const h2 = base.h >= 200 && base.h <= 250 ? base.h - 70 : base.h + 45
-  // 饱和度压到主色的 1/2 上下、亮度提到 85%，才是"同色系的雾"而不是"彩色壁纸"。
-  root.style.setProperty('--ambient-1', `hsl(${base.h} ${s1}% ${dark ? 34 : 85}% / ${dark ? 0.34 : 0.62})`)
-  root.style.setProperty('--ambient-2', `hsl(${h2} ${s2}% ${dark ? 30 : 87}% / ${dark ? 0.24 : 0.5})`)
+  const softL = dark ? clamp(background.l + 24) : clamp(background.l - 12)
+  root.style.setProperty('--primary-soft', `${background.h} ${background.s}% ${softL}%`)
+  root.style.setProperty('--ring', `${background.h} ${background.s}% ${clamp(background.l + 18)}%`)
 }
 
 export function watchSystemTheme(cb: () => void): () => void {
@@ -537,7 +482,7 @@ export const themePresets = [
   { color: '#0f766e', name: '青' },
   { color: '#15803d', name: '绿' },
   { color: '#b45309', name: '琥珀' },
-  { color: '#be123c', name: '红' },
+  { color: '#b91c1c', name: '红' },
 ]
 
 export const radiusPresets = [

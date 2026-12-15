@@ -16,11 +16,11 @@ export const DialogContent = React.forwardRef<
   return (
   <DialogPrimitive.Portal>
     {/* 进出各一档：进入 200ms 淡入、退出 150ms 淡出（退出永远比进入快，才不像"卡住"） */}
-    <DialogPrimitive.Overlay className="fixed inset-0 z-dialog bg-[hsl(var(--scrim)/0.42)] data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out dark:bg-[hsl(var(--scrim)/0.58)]" />
+    <DialogPrimitive.Overlay className="fixed inset-0 z-dialog bg-[hsl(var(--scrim)/0.38)] data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out dark:bg-[hsl(var(--scrim)/0.62)]" />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'pf-glass-panel fixed left-1/2 top-1/2 z-dialog flex max-h-[88vh] w-[min(94vw,540px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border/90 text-popover-foreground shadow-overlay focus:outline-none data-[state=open]:animate-dialog-in data-[state=closed]:animate-dialog-out',
+        'fixed left-1/2 top-1/2 z-dialog flex max-h-[88vh] w-[min(94vw,540px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border/90 bg-popover text-popover-foreground shadow-overlay focus:outline-none data-[state=open]:animate-dialog-in data-[state=closed]:animate-dialog-out',
         wide && 'w-[min(94vw,860px)]',
         className,
       )}

@@ -21,7 +21,7 @@ import {
 import { api } from '@/lib/api'
 import { saveSettings } from '@/lib/prefs'
 import { generatedTimestampTitle } from '@/lib/naming'
-import { applyTheme, schemePresets, themePresets } from '@/lib/theme'
+import { applyTheme, schemePresets } from '@/lib/theme'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useStore } from '@/store'
@@ -33,7 +33,7 @@ import { Switch } from '@/components/ui/switch'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
-const presets = themePresets
+const presets = ['#2563eb', '#18181b', '#0f766e', '#b45309', '#be123c', '#0891b2']
 
 /** 档位与后端 validUiScales 保持一致。 */
 const uiScaleOptions = [
@@ -217,42 +217,28 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
         <div className="space-y-1.5">
           <Label>{t('主题色')}</Label>
           <div className="flex flex-wrap items-center gap-1.5">
-            {presets.map((preset) => {
-              const active = settings.themeColor.toLowerCase() === preset.color
-              return (
-                <button
-                  key={preset.color}
-                  onClick={() => void saveSettings({ themeColor: preset.color })}
-                  className={cn(
-                    'size-7 rounded-full border-[3px] border-card shadow-sm transition-transform hover:scale-110',
-                    /* 选中环用前景色而不是主色：主色环套在同色圆点上等于没选中 */
-                    active && 'ring-2 ring-foreground/55 ring-offset-2 ring-offset-card',
-                  )}
-                  style={{ background: preset.color }}
-                  title={t(preset.name)}
-                  aria-label={`${t('主题色')} ${t(preset.name)}`}
-                  aria-pressed={active}
-                />
-              )
-            })}
-            <span className="pf-color-ring size-7 shrink-0 rounded-full p-[2px] shadow-sm">
-              <input
-                type="color"
-                value={settings.themeColor || '#2563eb'}
-                onChange={(e) => previewColor(e.target.value)}
-                onBlur={(e) => void saveSettings({ themeColor: e.target.value })}
-                className="pf-color-input size-full cursor-pointer rounded-full border border-border bg-transparent"
-                aria-label={t('自定义主题色')}
-                title={t('自定义主题色')}
+            {presets.map((color) => (
+              <button
+                key={color}
+                onClick={() => void saveSettings({ themeColor: color })}
+                className={cn(
+                  'size-7 rounded-full border-[3px] border-card shadow-sm transition-transform hover:scale-110',
+                  settings.themeColor.toLowerCase() === color && 'ring-2 ring-primary ring-offset-2 ring-offset-card',
+                )}
+                style={{ background: color }}
+                aria-label={color}
               />
-            </span>
+            ))}
+            <input
+              type="color"
+              value={settings.themeColor || '#2563eb'}
+              onInput={(e) => previewColor((e.target as HTMLInputElement).value)}
+              onChange={(e) => previewColor(e.target.value)}
+              onBlur={(e) => void saveSettings({ themeColor: e.target.value })}
+              className="size-7 cursor-pointer rounded-full border border-border bg-transparent p-0.5 shadow-sm"
+              aria-label={t('自定义主题色')}
+            />
           </div>
-          {/* 配色方案自带主色时主题色不生效：先把原因说清楚，而不是让点击默默无反应 */}
-          {settings.colorScheme !== 'default' && (
-            <p className="text-micro leading-5 text-warning-strong">
-              {t('当前配色方案接管了主色，切回「默认」后自定义主题色才会生效。')}
-            </p>
-          )}
         </div>
       </div>
 

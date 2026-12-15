@@ -46,8 +46,8 @@ func TestAutoNameThreadSetting(t *testing.T) {
 }
 
 func TestRadiusDefaultMigration(t *testing.T) {
-	if DefaultSettings().Radius != 16 {
-		t.Fatalf("default radius = %d, want 16", DefaultSettings().Radius)
+	if DefaultSettings().Radius != 12 {
+		t.Fatalf("default radius = %d, want 12", DefaultSettings().Radius)
 	}
 	st, err := Open(filepath.Join(t.TempDir(), "settings.db"))
 	if err != nil {
@@ -87,21 +87,6 @@ func TestRadiusDefaultMigration(t *testing.T) {
 	}
 	if got.DraftLimit != 3 {
 		t.Fatalf("v2 custom draft limit = %d, want 3", got.DraftLimit)
-	}
-
-	// v3 的默认 12px 同样属于"没改过"，v4 要把它抬到新的基数。
-	if _, err := st.db.Exec("UPDATE settings SET value = '12' WHERE key = 'radius'"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := st.db.Exec("UPDATE settings SET value = '3' WHERE key = 'settingsVersion'"); err != nil {
-		t.Fatal(err)
-	}
-	got, err = st.GetSettings()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.Radius != DefaultSettings().Radius {
-		t.Fatalf("v3 default radius = %d, want %d", got.Radius, DefaultSettings().Radius)
 	}
 
 	if _, err := st.db.Exec("UPDATE settings SET value = '1' WHERE key = 'settingsVersion'"); err != nil {
