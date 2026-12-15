@@ -18,6 +18,7 @@ import { Check, CheckCheck, FolderPlus, Layers, ListPlus, Trash2, X } from 'luci
 import { api } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { saveSettings } from '@/lib/prefs'
+import { setResizing } from '@/lib/resizing'
 import { useStore } from '@/store'
 import type { BatchDetail, Item, Progress, ThreadDetail } from '@/types'
 import { Inbox } from '@/components/Inbox'
@@ -446,6 +447,8 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     }
   }
 
+  /* 拖分隔条时切走 Thread（组件卸载）不会收到 onDragging(false)，这里兜底清标记 */
+  useEffect(() => () => setResizing(false), [])
 
   /**
    * react-resizable-panels 内部按 order 维护面板数组，分隔条拖动时取
@@ -500,7 +503,14 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
     </Panel>
   )
 
-  const divider = <PanelResizeHandle key="divider" className="pf-resize-handle" />
+  const divider = (
+    <PanelResizeHandle
+      key="divider"
+      className="pf-resize-handle"
+      /* 拖动期间冻结条目折叠的实测，松手后再统一重算，避免列表边拖边跳 */
+      onDragging={setResizing}
+    />
+  )
 
   // 只换 DOM 顺序：两个 Panel 的 id / 尺寸各自保留，待编排区宽度不会跟着位置翻。
   // order 跟着位置换（见上），分隔条的拖动方向才不会反。

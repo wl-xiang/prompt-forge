@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { api, copyText } from '@/lib/api'
 import { useT } from '@/lib/i18n'
+import { isResizing, onResizeEnd } from '@/lib/resizing'
 import { cn } from '@/lib/utils'
 import { useStore } from '@/store'
 import type { Item, Progress } from '@/types'
@@ -149,13 +150,38 @@ function ItemView({
     const el = bodyRef.current
     // 展开态没有行数限制，"有没有被裁"测不出来，保留上一次的判定供收起按钮使用。
     if (!el || expanded) return
-    const measure = () => setClipped(el.scrollHeight - el.clientHeight > 1)
+    let lastWidth = 0
+    let clippedNow = false
+    let pending = false
+    const measure = () => {
+      /* 拖分隔条时宽度每帧都在变：一边测一边增删"展开全文"，条目高度会跳。
+         拖动期间只记一笔待办，松手后统一重算（见 lib/resizing）。 */
+      if (isResizing()) {
+        pending = true
+        return
+      }
+      pending = false
+      const width = el.clientWidth
+      /* 已经裁过的内容只有变宽才可能不再裁，变窄只会更裁。
+         跳过读 scrollHeight，省掉每帧每条的同步布局。 */
+      if (clippedNow && width <= lastWidth) {
+        lastWidth = width
+        return
+      }
+      lastWidth = width
+      clippedNow = el.scrollHeight - el.clientHeight > 1
+      setClipped(clippedNow)
+    }
     measure()
-    // 面板变宽后条目可能不再超长，这时元素高度会跟着缩，能收到通知；
-    // 变窄只会更裁，无需重测。
     const observer = new ResizeObserver(measure)
     observer.observe(el)
-    return () => observer.disconnect()
+    const stopListening = onResizeEnd(() => {
+      if (pending) measure()
+    })
+    return () => {
+      observer.disconnect()
+      stopListening()
+    }
   }, [expanded, item.body])
 
   // 搜索结果定位：等面板切换/历史卡片展开完成后再滚动，最后闪一下底色。

@@ -4,14 +4,21 @@ import { resolveLang } from '@/lib/i18n'
 import { useStore } from '@/store'
 import type { Settings } from '@/types'
 
+/** 只有这几项会改变视觉令牌；改宽度之类的不该顺带把整套主题重刷一遍。 */
+const themeKeys: (keyof Settings)[] = ['themeMode', 'themeColor', 'radius', 'colorScheme', 'uiScale']
+
 /** Save settings, apply the theme and keep the store in sync. */
 export async function saveSettings(patch: Partial<Settings>): Promise<void> {
   const app = useStore.getState().app
   if (!app) return
   const next: Settings = { ...app.settings, ...patch }
   useStore.getState().setApp({ ...app, settings: next })
-  applyTheme(next)
-  document.documentElement.lang = resolveLang(next.language) === 'en' ? 'en' : 'zh-CN'
+  // applyTheme 会重写几十个 CSS 变量，整页要重新计算样式；
+  // 拖分栏松手后的保存只改 sidebarWidth / splitRatio，重刷主题就是那一下卡顿。
+  if (themeKeys.some((key) => key in patch)) applyTheme(next)
+  if ('language' in patch) {
+    document.documentElement.lang = resolveLang(next.language) === 'en' ? 'en' : 'zh-CN'
+  }
   try {
     const saved = await api.settings(next)
     useStore.getState().setApp(saved)

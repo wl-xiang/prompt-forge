@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronDown, Copy, FileText, Plus, RefreshCw } from 'lucide-react'
 import { api, onUnauthorized } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { generatedThreadTitle } from '@/lib/naming'
 import { saveSettings } from '@/lib/prefs'
+import { setResizing } from '@/lib/resizing'
 import { cn } from '@/lib/utils'
 import { applyTheme, watchSystemTheme } from '@/lib/theme'
 import { useStore } from '@/store'
@@ -85,6 +86,8 @@ export default function App() {
   const compact = useCompactLayout()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const sidebarDrag = useRef<{ id: number; startX: number; startWidth: number; latest: number } | null>(null)
+  const sidebarRef = useRef<HTMLDivElement>(null)
+  const sidebarInnerRef = useRef<HTMLDivElement>(null)
   const topBarTimer = useRef<number | undefined>(undefined)
   const saveTimer = useRef<number | undefined>(undefined)
 
@@ -156,12 +159,24 @@ export default function App() {
     await init()
   }
 
+  /**
+   * 主题只在真正影响视觉令牌的字段变化时重刷。
+   * applyTheme 要重写几十个 CSS 变量、整页重算样式；拖完分栏或侧栏松手时
+   * 保存回来的只是宽度，跟着重刷一遍就是那一下多余的卡顿。
+   */
+  const themeKey = settings
+    ? [settings.themeMode, settings.themeColor, settings.radius, settings.colorScheme, settings.uiScale].join('|')
+    : ''
+  const appliedThemeKey = useRef('')
   useEffect(() => {
     if (!settings) return
-    applyTheme(settings)
+    if (themeKey !== appliedThemeKey.current) {
+      appliedThemeKey.current = themeKey
+      applyTheme(settings)
+    }
     if (settings.themeMode !== 'system') return
     return watchSystemTheme(() => applyTheme(settings))
-  }, [settings])
+  }, [settings, themeKey])
 
   useEffect(() => {
     const onKey = async (event: KeyboardEvent) => {
@@ -222,17 +237,42 @@ export default function App() {
       latest: sidebarWidth,
     }
     setResizingSidebar(true)
+    setResizing(true)
     event.currentTarget.setPointerCapture(event.pointerId)
     document.body.style.userSelect = 'none'
     document.body.style.cursor = 'col-resize'
   }
+
+  /**
+   * 侧栏宽度由 React 状态决定，但只在状态真的变时才写 DOM。
+   * 拖动过程中不 setState（见 moveSidebarResize）：每帧 setState 会把侧栏列表和
+   * 右侧条目整棵重渲染一遍，一帧 6ms 的脚本就是卡顿的来源。
+   */
+  useLayoutEffect(() => {
+    const outer = sidebarRef.current
+    const inner = sidebarInnerRef.current
+    if (!outer || !inner) return
+    if (compact) {
+      // 抽屉用固定宽度 + translate；不清掉内联宽度的话，宽窗拖出来的值会把抽屉内容挤歪
+      outer.style.width = ''
+      inner.style.width = ''
+      return
+    }
+    const width = sidebarCollapsed ? 0 : sidebarWidth
+    outer.style.width = `${width}px`
+    inner.style.width = `${Math.max(0, width - 2)}px`
+  }, [sidebarWidth, sidebarCollapsed, compact])
 
   const moveSidebarResize = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = sidebarDrag.current
     if (!drag || drag.id !== event.pointerId) return
     const next = clampSidebarWidth(drag.startWidth + (event.clientX - drag.startX))
     drag.latest = next
-    setSidebarWidth(next)
+    // 直接改样式：拖动期间完全绕开 React，松手时才把最终值写回状态
+    const outer = sidebarRef.current
+    const inner = sidebarInnerRef.current
+    if (outer) outer.style.width = `${next}px`
+    if (inner) inner.style.width = `${Math.max(0, next - 2)}px`
   }
 
   const endSidebarResize = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -240,11 +280,14 @@ export default function App() {
     if (!drag || drag.id !== event.pointerId) return
     sidebarDrag.current = null
     setResizingSidebar(false)
+    setResizing(false)
     document.body.style.userSelect = ''
     document.body.style.cursor = ''
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId)
     }
+    // 与 DOM 上的值一致，这里只做状态同步，不会再触发一次宽度跳变
+    setSidebarWidth(drag.latest)
     persistSidebarWidth(drag.latest)
   }
 
@@ -252,6 +295,8 @@ export default function App() {
     return () => {
       document.body.style.userSelect = ''
       document.body.style.cursor = ''
+      // 拖到一半被卸载（切 Thread、刷新）：别把"正在拖动"的标记留给下一次挂载
+      setResizing(false)
     }
   }, [])
 
@@ -391,6 +436,7 @@ export default function App() {
             )}
             <div
               id="pf-sidebar"
+              ref={sidebarRef}
               className={cn(
                 'shrink-0',
                 compact
@@ -400,17 +446,19 @@ export default function App() {
                       drawerOpen && 'pf-island shadow-overlay',
                     )
                   : cn(
-                      'relative z-panel overflow-hidden transition-[width] duration-200 ease-out',
-                      !sidebarCollapsed && 'pf-island',
+                      /* 岛常驻：圆角/描边/落影不跟着折叠瞬间消失，宽度和透明度一起过渡 */
+                      'pf-island relative z-panel transition-[width,opacity,border-width] duration-200 ease-standard motion-reduce:transition-none',
+                      /* 收起到底时描边也归零，否则 1px 上下边框会让侧栏残留 2px，主区左移 2px 不对称 */
+                      sidebarCollapsed && 'border-0 opacity-0',
                       resizingSidebar && 'transition-none',
                     ),
               )}
-              style={compact ? undefined : { width: sidebarCollapsed ? 0 : sidebarWidth }}
+              /* 宽度由上面的 useLayoutEffect 直接写 DOM，拖动时不再走 React */
               /* 抽屉收起时不能只靠 translate 移出屏幕：那样整棵侧栏仍在无障碍树和 Tab 序里 */
               aria-hidden={compact && !drawerOpen ? true : undefined}
               {...(compact && !drawerOpen ? ({ inert: '' } as Record<string, string>) : {})}
             >
-              <div className="h-full" style={compact ? undefined : { width: Math.max(0, sidebarWidth - 2) }}>
+              <div ref={sidebarInnerRef} className="h-full">
                 <Sidebar />
               </div>
             </div>
