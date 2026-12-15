@@ -35,7 +35,7 @@ export const SelectContent = React.forwardRef<
       ref={ref}
       position={position}
       className={cn(
-        'z-menu max-h-64 min-w-[8rem] overflow-hidden rounded-xl border border-border/90 bg-popover p-[var(--pf-inset-1)] text-popover-foreground shadow-overlay',
+        'pf-glass-panel z-menu max-h-64 min-w-[8rem] overflow-hidden rounded-xl border border-border/90 p-[var(--pf-inset-1)] text-popover-foreground shadow-overlay',
         position === 'popper' && 'translate-y-1',
         className,
       )}

@@ -216,13 +216,17 @@ func (s *Store) Transaction(fn func(tx *sql.Tx) error) error {
 // ---------------- settings ----------------
 
 // currentSettingsVersion 标记配置结构/默认值的迁移版本。
-const currentSettingsVersion = 3
+const currentSettingsVersion = 4
 
 // legacyDraftLimit 是 v1 时代的草稿批次默认上限，用于识别"没改过"的老配置。
 const legacyDraftLimit = 3
 
-// legacyDefaultRadius 是 v2 及以前的默认圆角；其他自定义半径不参与迁移。
-const legacyDefaultRadius = 10
+// legacyDefaultRadius 是 v2 及以前的默认圆角；legacyDefaultRadiusV3 是 v3 的默认值。
+// 两者都只在该值"看起来没被改过"时参与迁移，用户选的其他半径一律保留。
+const (
+	legacyDefaultRadius   = 10
+	legacyDefaultRadiusV3 = 12
+)
 
 // GetSettings loads settings, filling defaults for missing keys.
 func (s *Store) GetSettings() (Settings, error) {
@@ -308,8 +312,12 @@ func (s *Store) GetSettings() (Settings, error) {
 	if version < 2 && out.DraftLimit == legacyDraftLimit {
 		out.DraftLimit = DefaultSettings().DraftLimit
 	}
-	// v3：默认圆角从 10px 小幅提高到 12px。只迁移旧默认值，保留用户选择的其他半径。
-	if version < currentSettingsVersion && out.Radius == legacyDefaultRadius {
+	// v3：默认圆角从 10px 提高到 12px；v4：再提高到 16px（Navi 的单一基数）。
+	// 只迁移"仍是上一版默认值"的配置，用户自己选的半径保持不动。
+	if version < 3 && out.Radius == legacyDefaultRadius {
+		out.Radius = legacyDefaultRadiusV3
+	}
+	if version < 4 && out.Radius == legacyDefaultRadiusV3 {
 		out.Radius = DefaultSettings().Radius
 	}
 	return out, nil

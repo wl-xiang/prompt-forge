@@ -73,6 +73,14 @@ const en: EnDict = {
   '深色': 'Dark',
   '主题色': 'Accent color',
   '自定义主题色': 'Custom accent color',
+  '蓝': 'Blue',
+  '石墨': 'Graphite',
+  '青': 'Teal',
+  '绿': 'Green',
+  '琥珀': 'Amber',
+  '红': 'Red',
+  '当前配色方案接管了主色，切回「默认」后自定义主题色才会生效。':
+    'The selected color scheme owns the accent color — switch back to “Default” to use a custom one.',
   '配色方案': 'Color scheme',
   '方案说明': 'About schemes',
   '选择后整套界面配色以方案为准（含深浅两种模式）；自定义主题色仅对「默认」方案生效。':

@@ -4,104 +4,129 @@
 
 @layer base {
   :root {
-    /* 浅色不靠"灰底 + 纯白卡片"拉开对比，而是把三层表面收进 5 个亮度点之内：
-       shell（窗口底）→ background（页面）→ card（岛/条目），边界交给描边和柔和阴影，
-       避免大面积纯白紧贴冷灰造成的刺眼感。 */
-    --background: 220 22% 98%;
+    /* ============ 表面与色彩（Navi 设计语言，HSL 实现） ============
+       颜色空间保持 HSL（Chrome 109 / Tailwind 3.4 不支持 oklch 与相对颜色语法），
+       但沿用其组织方式：所有面都是半透明，靠"环境光斑 → 岛 → 卡片 → 浮层"的
+       不透明度阶梯（44% → 62% → 94%）与 18px 背景模糊拉开层次。
+       注意：带透明度的颜色只允许出现在 --island / --glass / --ambient-* 这类
+       整体取值里；--card / --border 等仍必须是纯 H S% L% 三元组，
+       否则 Tailwind 的 bg-card/85 一类透明度修饰会拼出非法值。 */
+    --background: 228 24% 97.4%;
     /* 岛式外框的窗口底色，比卡片低一档，撑出圆角留白但不抢戏 */
-    --shell: 220 19% 94.2%;
-    --foreground: 222 26% 17%;
-    --card: 220 30% 99.5%;
-    --card-foreground: 222 26% 17%;
-    --popover: 220 30% 99.6%;
-    --popover-foreground: 222 26% 17%;
+    --shell: 226 20% 92.4%;
+    --foreground: 228 22% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 228 22% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 228 22% 15%;
+
+    /* 三层半透明面：岛最薄、玻璃次之、浮层最实（保证下拉/Toast 的可读性）。 */
+    --island: var(--card);
+    --island-alpha: 0.44;
+    --glass: var(--card);
+    --glass-alpha: 0.62;
+    --glass-strong-alpha: 0.94;
+    --glass-blur: 18px;
+
+    /* 环境光斑：左上一枚主色冷光，右下一枚邻近色，78vw 径向渐变对角分布。
+       透明度刻意压得很低——岛是半透明面，光斑会被放大成整块底色。 */
+    --ambient-1: hsl(221 49% 85% / 0.62);
+    --ambient-2: hsl(168 38% 87% / 0.5);
+
     --primary: 221 83% 53%;
-    --primary-hover: 221 83% 47%;
+    --primary-hover: 221 83% 45%;
     --primary-foreground: 0 0% 100%;
-    --primary-muted: 220 90% 96%;
+    --primary-muted: 221 90% 96%;
     --primary-soft: 221 83% 42%;
-    --secondary: 220 16% 94.8%;
-    --secondary-foreground: 222 22% 21%;
-    --muted: 220 16% 95.4%;
-    --muted-foreground: 220 11% 42%;
-    --accent: 220 17% 94.2%;
-    --accent-foreground: 222 25% 19%;
-    --destructive: 0 68% 49%;
+    --secondary: 226 18% 95%;
+    --secondary-foreground: 228 20% 19%;
+    --muted: 226 18% 95.4%;
+    --muted-foreground: 226 12% 42%;
+    --accent: 226 18% 93.4%;
+    --accent-foreground: 228 22% 17%;
+    --destructive: 355 72% 47%;
     --destructive-foreground: 0 0% 100%;
-    --success: 152 58% 34%;
+    --success: 152 58% 32%;
     --success-foreground: 0 0% 100%;
-    --warning: 35 88% 43%;
-    /* 描边整体退一档：1px 线在浅色下原本过重，会让每个岛都像被框死 */
-    --border: 220 15% 88%;
-    --input: 220 14% 83%;
-    --ring: 221 83% 53%;
+    --warning: 32 88% 40%;
+    /* 描边整体退一档：1px 线在浅色下原本过重，会让每个岛都像被框死；
+       面变成半透明后描边再深半档，边界才立得住。 */
+    --border: 228 16% 82%;
+    --input: 228 14% 76%;
+    --ring: 221 83% 50%;
     /* 全局嵌套间距 x：island 之间的边距与所有嵌套圆角的 d（描边只计一次）共用同一个值，
        运行时由 theme.ts 写入并据此重算全部嵌套半径，这里只是首帧回退值。 */
     --pf-gap: 6px;
-    --radius-lg: 12px;
-    --radius-md: 10px;
+    /* 圆角基数 16px（Navi 的单一基数），其余档位按比例派生：
+       sm 0.5R / md 0.625R / lg 0.75R / xl 1.25R / 2xl 1.5R。
+       lg 是控件圆角（按钮、输入框），比基数小一档，否则 32px 高的图标按钮会变成胶囊。
+       运行时由 theme.ts 按同一比例重算，这里只是首帧回退值。 */
     --radius-sm: 8px;
-    --radius-xl: 16px;
-    --radius-2xl: 20px;
-    /* B：组件独立使用时的圆角。island 直属的条目按同心弧放大（R=20, d=6 -> r=14）。 */
-    --radius-item: 14px;
-    /* island 内的卡片：R=20, d=1 描边 + 5 内距 = 6 = x -> r = R - d = 14（两道弧共用圆心）。 */
-    --radius-pane-card: 14px;
-    --radius-composer: 14px;
-    /* 卡片内的条目 / 输入框：R=14, d=1 描边 + 5 内距 = 6 = x -> r = 8（同心弧）。 */
-    --radius-item-nested: 8px;
-    --radius-composer-input: 8px;
+    --radius-md: 10px;
+    --radius-lg: 12px;
+    --radius-xl: 20px;
+    --radius-2xl: 24px;
+    /* B：组件独立使用时的圆角。island 直属的条目按同心弧放大（R=24, d=6 -> r=18）。 */
+    --radius-item: 18px;
+    /* island 内的卡片：R=24, d=1 描边 + 5 内距 = 6 = x -> r = R - d = 18（两道弧共用圆心）。 */
+    --radius-pane-card: 18px;
+    --radius-composer: 18px;
+    /* 卡片内的条目 / 输入框：R=18, d=1 描边 + 5 内距 = 6 = x -> r = 12（同心弧）。 */
+    --radius-item-nested: 12px;
+    --radius-composer-input: 12px;
     /* 等距嵌套面，全部由 theme.ts 按 d = x 计算。 */
-    --radius-menu-item: 10px;
-    --radius-menu-item-compact: 10px;
+    --radius-menu-item: 14px;
+    --radius-menu-item-compact: 14px;
     --radius-inset-row: 6px;
     --radius-diff-entry: 6px;
-    --radius-row-menu: 8px;
-    --radius-row-menu-active: 8px;
+    --radius-row-menu: 12px;
+    --radius-row-menu-active: 12px;
     /* 非等距角（仅右上角，d=1 描边 + 16 偏移 = 17）保留独立形状约束，不参与 x 统一。 */
-    --radius-dialog-close: 10px;
-    /* 弹窗正文里的卡片 / 分栏：R=20, d=1 描边 + 24 内距 = 25 -> r = 0.5R = 10。 */
-    --radius-dialog-child: 10px;
-    /* 设置页左侧分组导航：R=20, d=1 描边 + 8 内距 = 9 -> r = 11。 */
-    --radius-settings-nav: 11px;
+    --radius-dialog-close: 12px;
+    /* 弹窗正文里的卡片 / 分栏：R=24, d=1 描边 + 24 内距 = 25 -> r = 0.5R = 12。 */
+    --radius-dialog-child: 12px;
+    /* 设置页左侧分组导航：R=24, d=1 描边 + 8 内距 = 9 -> r = 15。 */
+    --radius-settings-nav: 15px;
     /* 批次 Tab 上的关闭按钮：Tab R=12, d=4 -> r=8，只作用于右侧两角。 */
     --radius-tab-close: 8px;
-    /* 未分区井左上角的小图标块：R=14, d=7 -> r=7。 */
-    --radius-well-chip: 7px;
-    /* 岛角上的控件（首个 Tab / 历史按钮 / 表头图标）：R=20, d=1 描边 + 5 内距 = 6 -> r=14。 */
+    /* 未分区井左上角的小图标块：R=18, d=7 -> r=11。 */
+    --radius-well-chip: 11px;
+    /* 岛角上的控件（首个 Tab / 历史按钮 / 表头图标）：几何上应为 R-d=18，
+       但 28px 见方的图标按钮取 18 就成了胶囊，按光学上限压到 14。 */
     --radius-island-corner: 14px;
-    /* 侧栏表头按钮：R=20, d≈12 落在 0.5R<d≤1.25R 档 -> r=10。 */
-    --radius-island-corner-loose: 10px;
-    --shadow-color: 220 22% 34%;
+    /* 侧栏表头按钮：R=24, d≈12 落在 0.5R<d≤1.25R 档 -> r=12。 */
+    --radius-island-corner-loose: 12px;
+    --shadow-color: 230 30% 26%;
     /* 深色模式把这三档调大，浅色模式只做极轻的叠层（重叠加会重新变灰），
        同一套组件在两种模式下都有合理的层次。 */
-    --raise-top: 0.02;
-    --raise-bottom: 0.01;
-    --sink: 0.028;
-    /* 表头条带取 shell 的透明度：shell 提亮后需要略高的比例才看得出来 */
-    --strip: 0.62;
-    --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.04);
-    --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.04), 0 5px 14px -6px hsl(var(--shadow-color) / 0.10);
-    --shadow-md: 0 2px 5px hsl(var(--shadow-color) / 0.05), 0 14px 32px -14px hsl(var(--shadow-color) / 0.18);
-    --shadow-lg: 0 32px 72px -24px hsl(var(--shadow-color) / 0.28), 0 10px 24px -14px hsl(var(--shadow-color) / 0.14);
+    --raise-top: 0.014;
+    --raise-bottom: 0.006;
+    --sink: 0.022;
+    /* 表头条带取 muted 的比例：半透明面底下是光斑，用底色提亮比压暗更自然 */
+    --strip: 0.55;
+    --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.05);
+    --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.05), 0 6px 16px -8px hsl(var(--shadow-color) / 0.11);
+    --shadow-md: 0 2px 6px hsl(var(--shadow-color) / 0.06), 0 16px 36px -18px hsl(var(--shadow-color) / 0.17);
+    --shadow-lg: 0 32px 80px -28px hsl(var(--shadow-color) / 0.26), 0 12px 28px -18px hsl(var(--shadow-color) / 0.12);
     /* 数字胶囊：比容器高半档，靠"1px 内描边 + 一点落影"从条带里立起来，不用重投影。 */
     --shadow-chip: 0 1px 1px hsl(var(--shadow-color) / 0.06), inset 0 0 0 1px hsl(var(--border) / 0.55);
     /* 岛级外框：贴边 1px + 远处一团柔光，避免整块面板看起来很"平"。 */
-    --shadow-panel: 0 1px 2px hsl(var(--shadow-color) / 0.05), 0 16px 34px -26px hsl(var(--shadow-color) / 0.24), 0 2px 6px -4px hsl(var(--shadow-color) / 0.06);
-    --highlight: inset 0 1px 0 hsl(0 0% 100% / 0.72);
+    --shadow-panel: 0 1px 2px hsl(var(--shadow-color) / 0.05), 0 20px 42px -28px hsl(var(--shadow-color) / 0.22),
+      0 2px 8px -6px hsl(var(--shadow-color) / 0.06);
+    --highlight: inset 0 1px 0 hsl(0 0% 100% / 0.65);
     --primary-highlight: inset 0 1px 0 hsl(0 0% 100% / 0.18);
-    --scrim: 222 32% 8%;
+    --scrim: 228 30% 10%;
 
     /* ============ 设计令牌（详见 docs/design/05-UI设计系统与改造方案.md） ============
        下面四组令牌与亮度无关，深色模式不重复定义；颜色类令牌在 .dark 里单独覆盖。
        新代码只允许用语义令牌，不要再写 text-body、z-[60] 这类裸值。 */
 
     /* 前景层级：替代 muted-foreground/80 这类随手透明度 */
-    --fg-primary: 222 26% 17%;
-    --fg-secondary: 222 18% 32%;
-    --fg-tertiary: 220 11% 44%;
+    --fg-primary: 228 22% 16%;
+    --fg-secondary: 228 16% 31%;
+    --fg-tertiary: 228 11% 44%;
     /* 占位符与禁用态专用，承载信息的文本不允许使用 */
-    --fg-quiet: 220 10% 55%;
+    --fg-quiet: 228 9% 55%;
 
     /* 状态色补位：底色用 *-muted，文字用 *-strong（保证 4.5:1） */
     --success-muted: 152 58% 95%;
@@ -165,59 +190,67 @@
     /* 深色不是"整体再压暗一档"，而是把四层表面拉开距离：
        shell（窗口底）< background < card（岛）< 条目/表头等局部表面。
        每一档至少差 4~5 个亮度点，区域边界在深色下才分得清。 */
-    --background: 222 28% 8%;
-    --shell: 222 40% 3%;
-    --foreground: 214 24% 94%;
-    --card: 222 22% 12%;
-    --card-foreground: 214 24% 94%;
-    --popover: 222 20% 14%;
-    --popover-foreground: 214 24% 94%;
-    --primary: 217 91% 60%;
-    --primary-hover: 217 91% 66%;
-    --primary-foreground: 222 32% 10%;
+    --background: 228 20% 9%;
+    --shell: 228 30% 4.5%;
+    --foreground: 220 20% 95%;
+    --card: 228 15% 16%;
+    --card-foreground: 220 20% 95%;
+    --popover: 228 15% 17%;
+    --popover-foreground: 220 20% 95%;
+
+    /* 深色下主色提亮到 52%，白字仍有 5.4:1；再用更实的玻璃保证浮层可读。 */
+    --island-alpha: 0.72;
+    --glass-alpha: 0.8;
+    --glass-strong-alpha: 0.95;
+    --ambient-1: hsl(221 50% 32% / 0.28);
+    --ambient-2: hsl(168 38% 28% / 0.18);
+
+    --primary: 221 80% 52%;
+    --primary-hover: 221 82% 57%;
+    --primary-foreground: 0 0% 100%;
     --primary-muted: 221 46% 23%;
-    --primary-soft: 217 92% 76%;
-    --secondary: 220 16% 18%;
-    --secondary-foreground: 214 20% 92%;
-    --muted: 222 17% 17%;
-    --muted-foreground: 218 12% 66%;
-    --accent: 220 15% 23%;
-    --accent-foreground: 214 20% 95%;
-    --destructive: 0 62% 55%;
+    --primary-soft: 221 85% 72%;
+    --secondary: 228 14% 18%;
+    --secondary-foreground: 220 16% 92%;
+    --muted: 228 14% 17%;
+    --muted-foreground: 224 12% 67%;
+    --accent: 228 13% 22%;
+    --accent-foreground: 220 16% 95%;
+    --destructive: 355 70% 52%;
     --destructive-foreground: 0 0% 100%;
-    --success: 152 45% 49%;
-    --success-foreground: 222 30% 10%;
-    --warning: 38 84% 58%;
-    --border: 220 14% 25%;
-    --input: 220 13% 33%;
-    --ring: 217 91% 60%;
-    --shadow-color: 220 60% 2%;
+    --success: 152 45% 45%;
+    --success-foreground: 228 20% 9%;
+    --warning: 35 80% 52%;
+    --border: 228 12% 29%;
+    --input: 228 12% 35%;
+    --ring: 221 85% 62%;
+    --shadow-color: 230 45% 2%;
     /* 抬升/下沉表面的叠加层强度：深色下条目、Tab 需要明显浮起来，容器要明显凹下去 */
-    --raise-top: 0.06;
+    --raise-top: 0.05;
     --raise-bottom: 0.02;
     --sink: 0.16;
-    --strip: 0.55;
+    --strip: 0.6;
     --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.30);
     --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.32), 0 6px 16px -8px hsl(var(--shadow-color) / 0.5);
     --shadow-md: 0 2px 6px hsl(var(--shadow-color) / 0.34), 0 16px 36px -16px hsl(var(--shadow-color) / 0.58);
     --shadow-lg: 0 32px 80px -24px hsl(var(--shadow-color) / 0.72), 0 10px 28px -16px hsl(var(--shadow-color) / 0.5);
     --shadow-chip: 0 1px 2px hsl(var(--shadow-color) / 0.38), inset 0 0 0 1px hsl(0 0% 100% / 0.06);
     --shadow-panel: 0 1px 2px hsl(var(--shadow-color) / 0.45), 0 20px 46px -28px hsl(var(--shadow-color) / 0.8), 0 2px 8px -6px hsl(var(--shadow-color) / 0.5);
-    --highlight: inset 0 1px 0 hsl(0 0% 100% / 0.07);
+    --highlight: inset 0 1px 0 hsl(0 0% 100% / 0.06);
     --primary-highlight: inset 0 1px 0 hsl(0 0% 100% / 0.12);
-    --scrim: 222 40% 3%;
+    --scrim: 228 40% 3%;
 
     /* 深色下的前景层级：每一级都比浅色高 6~8 个亮度点，避免"一片灰" */
-    --fg-primary: 214 24% 94%;
-    --fg-secondary: 216 14% 78%;
-    --fg-tertiary: 218 11% 64%;
-    --fg-quiet: 218 9% 52%;
+    --fg-primary: 220 20% 95%;
+    --fg-secondary: 220 13% 78%;
+    --fg-tertiary: 224 10% 64%;
+    --fg-quiet: 226 8% 52%;
 
     --success-muted: 152 40% 18%;
     --success-strong: 152 45% 62%;
     --warning-muted: 38 45% 20%;
     --warning-strong: 38 84% 66%;
-    --danger-muted: 0 40% 20%;
+    --danger-muted: 356 40% 20%;
   }
 
   * {
@@ -281,6 +314,61 @@
 }
 
 @layer components {
+  /* ============ 环境光斑层 ============
+     固定在视口上、位于 shell 之上、所有岛之下（岛都有 z-panel）。
+     两枚 55vw 大光斑对角分布，blur 70px 羽化；强调色改变时由 theme.ts 重写
+     --ambient-1 / --ambient-2，保证"主色 + 光斑"始终同一色系。 */
+  .pf-ambient {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .pf-ambient::before,
+  .pf-ambient::after {
+    content: '';
+    position: absolute;
+    width: 78vw;
+    height: 78vw;
+    border-radius: 50%;
+    /* 用径向渐变做柔化，而不是"实心圆 + blur"：
+       渐变不会在圆边上留下可见的切割感（深色模式下尤其明显），
+       也省掉一层 70px 的模糊开销。 */
+  }
+
+  .pf-ambient::before {
+    left: -24vw;
+    top: -30vw;
+    background: radial-gradient(circle at center, var(--ambient-1), transparent 62%);
+  }
+
+  .pf-ambient::after {
+    right: -26vw;
+    bottom: -32vw;
+    background: radial-gradient(circle at center, var(--ambient-2), transparent 60%);
+  }
+
+  /* ============ 毛玻璃 ============
+     @supports 渐进增强：不支持 backdrop-filter 时自动退化为纯半透明底色，不破版。 */
+  .pf-glass {
+    background-color: hsl(var(--glass) / var(--glass-alpha));
+  }
+
+  .pf-glass-panel {
+    background-color: hsl(var(--popover) / var(--glass-strong-alpha));
+  }
+
+  @supports (backdrop-filter: blur(16px)) {
+    .pf-glass,
+    .pf-glass-panel,
+    .pf-island {
+      backdrop-filter: blur(var(--glass-blur)) saturate(1.12);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.12);
+    }
+  }
+
   .pf-card {
     @apply rounded-xl border border-border bg-card;
     box-shadow: var(--shadow-sm);
@@ -299,7 +387,9 @@
      落在分区/未分区卡片内时由 .pf-section/.pf-nest-card 的覆盖规则收窄。
      深色下条目要能从岛和分区里浮出来：叠一层很浅的白色高光，浅色模式下强度接近 0。 */
   .pf-item {
-    @apply rounded-item border border-border/80 bg-card px-3 py-2.5 text-body leading-6 transition-[background-color,border-color,box-shadow] duration-150;
+    @apply rounded-item border border-border/80 px-3 py-2.5 text-body leading-6 transition-[background-color,border-color,box-shadow] duration-150;
+    /* 条目比所在卡片更"实"（0.9 vs 卡片 0.78），半透明叠上去才不会糊成一片。 */
+    background-color: hsl(var(--card) / 0.9);
     background-image: linear-gradient(
       180deg,
       hsl(0 0% 100% / var(--raise-top)),
@@ -310,6 +400,7 @@
 
   .pf-item:hover {
     @apply border-input;
+    background-color: hsl(var(--card) / 0.96);
     background-image: linear-gradient(
       180deg,
       hsl(0 0% 100% / calc(var(--raise-top) * 1.7)),
@@ -318,9 +409,43 @@
     box-shadow: var(--shadow-sm);
   }
 
-  /* 工具条 / 表头 / 页脚：比内容区更"沉"，用来切开上下区域 */
+  /* 工具条 / 表头 / 页脚：比内容区更"沉"，用来切开上下区域。
+     取 muted 而不是 shell：半透明面底下是光斑，铺一层中性灰比提亮底色更稳。 */
   .pf-strip {
-    background-color: hsl(var(--shell) / var(--strip));
+    background-color: hsl(var(--muted) / var(--strip));
+  }
+
+  /* 原生取色器：默认渲染是方形色块 + 内描边，和圆形色板放一起很跳，
+   这里把 swatch 改成圆形并留出一点内距，和预设色点同构。 */
+  /* 自定义取色：外圈用一圈极淡的彩虹环，和左侧 6 个预设色点区分开——
+   否则它看起来只是第 7 个预设色。 */
+  .pf-color-ring {
+    background: conic-gradient(
+      from 210deg,
+      hsl(0 70% 62%),
+      hsl(45 85% 60%),
+      hsl(150 55% 52%),
+      hsl(200 80% 58%),
+      hsl(265 65% 62%),
+      hsl(0 70% 62%)
+    );
+  }
+
+  .pf-color-input {
+    -webkit-appearance: none;
+    appearance: none;
+    padding: 2px;
+    background: hsl(var(--card));
+    border-radius: 999px;
+  }
+
+  .pf-color-input::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+
+  .pf-color-input::-webkit-color-swatch {
+    border: none;
+    border-radius: 999px;
   }
 
   .pf-icon-btn {
@@ -390,8 +515,10 @@
 
   /* 分区卡片比岛略沉一档，里面的条目再浮起来，层级才读得出来 */
   .pf-section {
-    @apply overflow-hidden border border-border/80 bg-card;
+    @apply overflow-hidden border border-border/80;
     border-radius: var(--radius-pane-card);
+    /* 卡片比岛薄一档（0.78 vs 0.66），再加一点下沉渐变，读起来仍是"凹进去的面"。 */
+    background-color: hsl(var(--card) / 0.78);
     background-image: linear-gradient(
       180deg,
       hsl(0 0% 0% / var(--sink)),
@@ -453,9 +580,12 @@
     background-color: hsl(var(--muted-foreground) / 0.36);
   }
 
-  /* JetBrains / Inbox 风格：窗口内每一块都是独立圆角岛，靠留白分隔 */
+  /* JetBrains / Inbox 风格：窗口内每一块都是独立圆角岛，靠留白分隔。
+     岛是毛玻璃的第一层：半透明 + 18px 背景模糊，环境光斑透进来，
+     但内部文字仍然落在足够实的底上（0.66 浅色 / 0.7 深色）。 */
   .pf-island {
-    @apply overflow-hidden rounded-2xl border border-border/70 bg-card;
+    @apply overflow-hidden rounded-2xl border border-border/70;
+    background-color: hsl(var(--island) / var(--island-alpha));
     /* 岛是这块界面里最大的面，给它"贴边 1px + 远处柔光"的两层落影，层级才不会和卡片一起糊在背景上。 */
     box-shadow: var(--shadow-panel), var(--highlight);
   }
@@ -636,6 +766,12 @@
 
   .pf-composer {
     border-radius: var(--radius-composer);
+  }
+
+  /* 输入区的焦点只表达一次：外框描边 + 一圈极淡的环，textarea 本身不再画环 */
+  .pf-composer:focus-within {
+    border-color: hsl(var(--ring) / 0.55);
+    box-shadow: 0 0 0 3px hsl(var(--ring) / 0.12), var(--shadow-xs);
   }
 
   /* 输入框四角都与 composer 的弧同心（1px 描边 + 6px 内距）。 */

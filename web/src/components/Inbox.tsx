@@ -219,7 +219,7 @@ export function Inbox({
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-[var(--pf-gap)]">
       {/* 编排区与输入区拆成两个 island：宽度共用同一条分隔条（纵向绑定），横向各留 x 间距 */}
-      <div className="pf-island flex min-h-0 flex-1 flex-col bg-card">
+      <div className="pf-island flex min-h-0 flex-1 flex-col">
         <header className="pf-pane-header pf-strip">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="pf-corner-tl flex size-7 items-center justify-center rounded-lg bg-primary-muted text-primary-soft">
@@ -329,7 +329,7 @@ export function Inbox({
 
       {/* 输入区自成 island：内距 5px + island 描边 1px = d = x；composer 内距同样 5px，
           textarea 与 composer 弧同心，与 island 卡片走同一套同心链 20 → 14 → 8 */}
-      <footer className="pf-island flex shrink-0 flex-col bg-card p-[var(--pf-inset-1)]">
+      <footer className="pf-island flex shrink-0 flex-col p-[var(--pf-inset-1)]">
         <div className="pf-composer border border-border/70 bg-background/80 p-[var(--pf-inset-1)] shadow-xs transition-within">
           <div className="relative">
             <div
@@ -364,7 +364,9 @@ export function Inbox({
                   ? t('写下一条需求…  回车保存，Shift + Enter 换行')
                   : t('写下一条需求…  Ctrl + Enter 保存，Enter 换行')
               }
-              className="pf-input block w-full resize-none border-transparent bg-transparent px-2.5 py-2 text-body leading-6 shadow-none transition-colors"
+              /* 输入框自己不再画焦点环：焦点用外框 .pf-composer 的 focus-within 表达，
+                 否则两层 2px 环套在一起，看起来像"输入框被选中了两次"。 */
+              className="pf-input block w-full resize-none border-transparent bg-transparent px-2.5 py-2 text-body leading-6 shadow-none transition-colors focus:border-transparent focus:bg-transparent focus-visible:outline-none"
               title={t('拖动输入框上沿可调整高度')}
             />
           </div>

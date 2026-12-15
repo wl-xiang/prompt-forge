@@ -463,7 +463,7 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
       order={paneOrder === 'inbox-left' ? 1 : 0}
       defaultSize={(1 - splitRatio) * 100}
       minSize={30}
-      className="pf-island flex min-h-0 flex-col bg-card"
+      className="pf-island flex min-h-0 flex-col"
     >
       <BatchBoard
         thread={thread}
@@ -570,7 +570,7 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
 
         {hasBatchSelection && (
           <div className="pointer-events-none absolute inset-x-0 bottom-4 z-float flex justify-center">
-            <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-border/90 bg-popover px-2.5 py-2 shadow-overlay">
+            <div className="pf-glass-panel pointer-events-auto flex items-center gap-1 rounded-2xl border border-border/90 px-2.5 py-2 shadow-overlay">
               <span className="px-2 text-xs font-medium text-muted-foreground">{t('已选 {n}', { n: selected.length })}</span>
               <Button variant="ghost" size="sm" onClick={bulkToDraft} disabled={busy}>
                 <ListPlus />

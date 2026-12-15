@@ -212,12 +212,12 @@ export function Sidebar() {
     })
   }
 
-  if (!app) return <aside className="h-full w-full bg-card" />
+  if (!app) return <aside className="h-full w-full" />
 
   const hasArchived = app.workspaces.some((w) => w.threads.some((t) => t.archived))
 
   return (
-    <aside className="flex h-full w-full flex-col bg-card">
+    <aside className="flex h-full w-full flex-col">
       <div className="pf-sidebar-head flex h-12 shrink-0 items-center gap-1 border-b border-border/55 px-3 text-nano font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         <span className="flex-1">Workspaces</span>
         <Tooltip content={allExpanded ? tr('全部折叠') : tr('全部展开')}>

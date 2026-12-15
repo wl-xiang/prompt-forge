@@ -83,6 +83,8 @@ export default function App() {
   const [topBarAnimating, setTopBarAnimating] = useState(false)
   const [sidebarWidth, setSidebarWidth] = useState(260)
   const [resizingSidebar, setResizingSidebar] = useState(false)
+  /* 骨架屏延迟出现：本地接口几十毫秒返回，直接显示会闪一下 */
+  const [skeletonVisible, setSkeletonVisible] = useState(false)
   const compact = useCompactLayout()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const sidebarDrag = useRef<{ id: number; startX: number; startWidth: number; latest: number } | null>(null)
@@ -92,6 +94,17 @@ export default function App() {
   const saveTimer = useRef<number | undefined>(undefined)
 
   const settings = app?.settings
+
+  /* 骨架屏延迟 150ms 出现：本地接口几十毫秒就返回，立刻显示会"闪一下"；
+     远程慢的时候才需要骨架兜底，出现后由 animate-fade-in 淡入。 */
+  useEffect(() => {
+    if (ready && app) {
+      setSkeletonVisible(false)
+      return
+    }
+    const timer = window.setTimeout(() => setSkeletonVisible(true), 150)
+    return () => window.clearTimeout(timer)
+  }, [ready, app])
 
   useEffect(() => {
     localStorage.setItem(sidebarCollapsedKey, sidebarCollapsed ? '1' : '0')
@@ -359,11 +372,25 @@ export default function App() {
     )
   }
 
-  /* 首屏骨架复用真实外壳的网格与间距，只替换内容节点：加载完成时不会二次跳动。 */
+  /* 首屏骨架复用真实外壳的网格与间距，只替换内容节点：加载完成时不会二次跳动。
+     本地接口通常几十毫秒就返回，立刻显示骨架会"闪一下"，所以延迟 150ms 才出现；
+     真慢的时候（远程访问）骨架照常兜底。 */
   if (!ready || !app) {
+    if (!skeletonVisible) {
+      return (
+        <div aria-busy="true" className="relative flex h-full flex-col bg-[hsl(var(--shell))]">
+          <div aria-hidden className="pf-ambient" />
+          <span className="sr-only">{t('正在打开工作区…')}</span>
+        </div>
+      )
+    }
     return (
-      <div aria-busy="true" className="flex h-full flex-col gap-[var(--pf-gap)] bg-[hsl(var(--shell))] p-[var(--pf-gap)]">
-        <div className="flex h-[46px] shrink-0 items-center gap-2.5 rounded-2xl border border-border/70 bg-card px-3 shadow-soft">
+      <div
+        aria-busy="true"
+        className="relative flex h-full animate-fade-in flex-col gap-[var(--pf-gap)] bg-[hsl(var(--shell))] p-[var(--pf-gap)]"
+      >
+        <div aria-hidden className="pf-ambient" />
+        <div className="pf-glass flex h-[46px] shrink-0 items-center gap-2.5 rounded-2xl border border-border/70 px-3 shadow-soft">
           <Skeleton className="size-9 rounded-[10px]" />
           <Skeleton className="h-3 w-24 rounded-pill" />
           <div className="ml-auto flex items-center gap-1.5">
@@ -373,14 +400,14 @@ export default function App() {
           </div>
         </div>
         <div className="flex min-h-0 flex-1 gap-[var(--pf-gap)]">
-          <div className="hidden w-[260px] shrink-0 space-y-2 rounded-2xl border border-border/70 bg-card p-3 shadow-soft sm:block">
+          <div className="pf-island hidden w-[260px] shrink-0 space-y-2 p-3 sm:block">
             <Skeleton className="mb-1 h-3 w-20 rounded-pill" />
             {Array.from({ length: 6 }).map((_, i) => (
               <Skeleton key={i} className="h-8 rounded-item" />
             ))}
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-[var(--pf-gap)]">
-            <div className="flex-1 space-y-2 rounded-2xl border border-border/70 bg-card p-3 shadow-soft">
+            <div className="pf-island flex-1 space-y-2 p-3">
               <div className="flex items-center gap-2 px-1 pb-1">
                 <Skeleton className="size-4 rounded" />
                 <Skeleton className="h-3 w-16 rounded-pill" />
@@ -389,6 +416,7 @@ export default function App() {
                 <Skeleton key={i} className="h-12 rounded-item" />
               ))}
             </div>
+            <div className="pf-island h-[160px] shrink-0" />
           </div>
         </div>
         <span className="sr-only">{t('正在打开工作区…')}</span>
@@ -404,6 +432,9 @@ export default function App() {
       <TooltipProvider delayDuration={250} skipDelayDuration={200}>
         {/* island 四周统一留 x（6px），与所有嵌套圆角的 d 相等 */}
         <div className="relative flex h-full flex-col bg-[hsl(var(--shell))] p-[var(--pf-gap)] text-foreground">
+          {/* 环境光斑：固定层，位于 shell 之上、所有岛之下（岛都是 z-panel）。
+              强调色变化时由 theme.ts 改写 --ambient-1/2，主色与光斑始终同色系。 */}
+          <div aria-hidden className="pf-ambient" />
           {/* 顶栏：高度收起到 0，内容保持固定高度被裁切，展开时有滑出的感觉 */}
           <div
             className={cn(

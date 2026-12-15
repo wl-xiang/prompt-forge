@@ -40,7 +40,7 @@ export function ToastViewport() {
             onFocus={() => hold(toast.id, true)}
             onBlur={() => hold(toast.id, false)}
             className={cn(
-              'pointer-events-auto flex w-max max-w-[min(92vw,600px)] items-center gap-2.5 overflow-hidden rounded-xl border border-border/90 bg-popover py-2.5 pl-3 pr-2.5 text-body shadow-overlay animate-toast-in',
+              'pf-glass-panel pointer-events-auto flex w-max max-w-[min(92vw,600px)] items-center gap-2.5 overflow-hidden rounded-xl border border-border/90 py-2.5 pl-3 pr-2.5 text-body shadow-overlay animate-toast-in',
               isError && 'border-destructive/50',
             )}
           >
