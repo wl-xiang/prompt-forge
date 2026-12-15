@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { useDraggable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   CircleDot,
   Copy,
   CornerUpLeft,
@@ -137,6 +139,24 @@ function ItemView({
   const focus = useStore((s) => s.focus)
   const rootRef = useRef<HTMLDivElement>(null)
   const [flash, setFlash] = useState(false)
+
+  /* 长条目默认只露 4 行：是否被裁剪用滚动高度实测，不靠字数猜。 */
+  const [expanded, setExpanded] = useState(false)
+  const [clipped, setClipped] = useState(false)
+  const bodyRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const el = bodyRef.current
+    // 展开态没有行数限制，"有没有被裁"测不出来，保留上一次的判定供收起按钮使用。
+    if (!el || expanded) return
+    const measure = () => setClipped(el.scrollHeight - el.clientHeight > 1)
+    measure()
+    // 面板变宽后条目可能不再超长，这时元素高度会跟着缩，能收到通知；
+    // 变窄只会更裁，无需重测。
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [expanded, item.body])
 
   // 搜索结果定位：等面板切换/历史卡片展开完成后再滚动，最后闪一下底色。
   useEffect(() => {
@@ -323,15 +343,34 @@ function ItemView({
             </div>
           </div>
         ) : (
-          <div
-            {...(handleProps ?? {})}
-            className={cn(
-              'cursor-grab whitespace-pre-wrap break-words text-foreground/90 active:cursor-grabbing',
-              sent && item.progress === 'done' && 'text-muted-foreground/75 line-through decoration-border',
+          <div>
+            <div
+              ref={bodyRef}
+              {...(handleProps ?? {})}
+              className={cn(
+                'cursor-grab whitespace-pre-wrap break-words text-foreground/90 active:cursor-grabbing',
+                /* 折叠态固定 4 行，与拖动浮层的预览行数一致；展开后正文全量显示 */
+                !expanded && 'line-clamp-4',
+                sent && item.progress === 'done' && 'text-muted-foreground/75 line-through decoration-border',
+              )}
+              title={t('拖动可调整位置')}
+            >
+              {item.body}
+            </div>
+            {clipped && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setExpanded((v) => !v)
+                }}
+                aria-expanded={expanded}
+                className="mt-1 inline-flex items-center gap-1 rounded-md text-micro font-medium text-primary-soft transition-colors hover:text-primary"
+              >
+                {expanded ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+                {expanded ? t('收起全文') : t('展开全文')}
+              </button>
             )}
-            title={t('拖动可调整位置')}
-          >
-            {item.body}
           </div>
         )}
 

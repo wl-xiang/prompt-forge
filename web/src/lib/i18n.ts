@@ -250,6 +250,8 @@ const en: EnDict = {
   '切换状态': 'Toggle status',
   '保存': 'Save',
   '拖动可调整位置': 'Drag to reorder',
+  '展开全文': 'Show all',
+  '收起全文': 'Show less',
   '来源': 'Pulled from',
   '加入当前草稿': 'Add to current draft',
   '条目菜单': 'Item menu',

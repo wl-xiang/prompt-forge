@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronsUp, Download, Layers3, Moon, PanelLeft, Search, Settings, Sun, Trash2, Upload } from 'lucide-react'
+import { ChevronsUp, Download, Layers3, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sun, Trash2, Upload } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { saveSettings } from '@/lib/prefs'
@@ -16,11 +16,14 @@ export function TopBar({
   onOpenTrash,
   onCollapseTopBar,
   onToggleSidebar,
+  sidebarVisible,
 }: {
   onOpenTrash: () => void
   onCollapseTopBar: () => void
-  /** 窄窗下侧栏是抽屉，顶栏提供常驻入口；宽窗不传，保持原有布局 */
-  onToggleSidebar?: () => void
+  /** 侧栏开关常驻在左上角：宽窗折叠侧栏，窄窗开关抽屉 */
+  onToggleSidebar: () => void
+  /** 当前侧栏是否可见，只用来决定按钮文案与图标方向 */
+  sidebarVisible: boolean
 }) {
   const app = useStore((s) => s.app)
   const thread = useStore((s) => s.thread)
@@ -124,17 +127,18 @@ export function TopBar({
       )}
 
       <div className="flex shrink-0 items-center gap-2">
-        {onToggleSidebar && (
-          <button
-            type="button"
-            onClick={onToggleSidebar}
-            className="pf-icon-btn -ml-1 size-8"
-            aria-label={t('展开侧边栏')}
-            title={t('展开侧边栏')}
-          >
-            <PanelLeft />
-          </button>
-        )}
+        {/* 侧栏开关常驻在左上角：以前是边线中段的悬停手柄，鼠标不动就找不到 */}
+        <button
+          type="button"
+          onClick={onToggleSidebar}
+          className="pf-icon-btn -ml-1 size-8"
+          aria-label={sidebarVisible ? t('收起侧边栏') : t('展开侧边栏')}
+          aria-expanded={sidebarVisible}
+          aria-controls="pf-sidebar"
+          title={sidebarVisible ? t('收起侧边栏') : t('展开侧边栏')}
+        >
+          {sidebarVisible ? <PanelLeftClose /> : <PanelLeftOpen />}
+        </button>
         <span className="flex size-9 items-center justify-center rounded-[10px] bg-primary text-primary-foreground shadow-[0_5px_14px_-4px_hsl(var(--primary)/0.5),var(--primary-highlight)]">
           <Layers3 className="size-[19px]" strokeWidth={1.9} />
         </span>

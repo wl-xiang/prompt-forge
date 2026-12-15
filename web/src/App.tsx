@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, FileText, Plus, RefreshCw } from 'lucide-react'
+import { Check, ChevronDown, Copy, FileText, Plus, RefreshCw } from 'lucide-react'
 import { api, onUnauthorized } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { generatedThreadTitle } from '@/lib/naming'
@@ -370,7 +370,10 @@ export default function App() {
             <TopBar
               onOpenTrash={() => setTrashOpen(true)}
               onCollapseTopBar={() => setTopBarOpen(false)}
-              onToggleSidebar={compact ? () => setDrawerOpen(!drawerOpen) : undefined}
+              onToggleSidebar={
+                compact ? () => setDrawerOpen(!drawerOpen) : () => setSidebarCollapsed(!sidebarCollapsed)
+              }
+              sidebarVisible={sidebarVisible}
             />
           </div>
 
@@ -387,6 +390,7 @@ export default function App() {
               />
             )}
             <div
+              id="pf-sidebar"
               className={cn(
                 'shrink-0',
                 compact
@@ -447,31 +451,7 @@ export default function App() {
               )}
             </main>
 
-            {/* 侧栏折叠/展开：只在边线中段留一小块热区，其余边线交给拖动分隔条 */}
-            <div
-              className={cn(
-                'group absolute top-1/2 z-float h-10 w-1.5 -translate-y-1/2 items-center justify-center',
-                /* 窄窗的入口在顶栏，边线把手只在宽窗出现 */
-                compact ? 'hidden' : 'flex',
-              )}
-              style={{ left: sidebarVisible ? sidebarWidth - 6 : -3 }}
-            >
-              <button
-                type="button"
-                onClick={() => (compact ? setDrawerOpen(!drawerOpen) : setSidebarCollapsed(!sidebarCollapsed))}
-                title={sidebarVisible ? t('收起侧边栏') : t('展开侧边栏')}
-                aria-label={sidebarVisible ? t('收起侧边栏') : t('展开侧边栏')}
-                aria-expanded={sidebarVisible}
-                className={cn(
-                  'pointer-events-none absolute left-1/2 top-1/2 flex size-6 shrink-0 -translate-y-1/2 items-center justify-center rounded-full border border-primary/35 bg-card text-primary-soft opacity-0 shadow-[inset_0_1px_0_hsl(0_0%_100%/0.10),0_0_0_3px_hsl(var(--primary)/0.10),0_6px_16px_-6px_hsl(var(--primary)/0.55)] transition-[opacity,box-shadow,border-color,color,transform] duration-150 group-hover:pointer-events-auto group-hover:opacity-100 hover:border-primary/60 hover:text-primary hover:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.14),0_0_0_4px_hsl(var(--primary)/0.18),0_8px_22px_-6px_hsl(var(--primary)/0.70)] focus-visible:pointer-events-auto focus-visible:opacity-100',
-                  /* 窄窗没有"边线"可悬停，把手常驻，否则用户找不到侧栏 */
-                  compact && 'pointer-events-auto opacity-100',
-                  sidebarVisible ? '-translate-x-1/2' : 'translate-x-0',
-                )}
-              >
-                {sidebarVisible ? <ChevronLeft className="size-3.5" /> : <ChevronRight className="size-3.5" />}
-              </button>
-            </div>
+            {/* 侧栏开关已经常驻在顶栏左上角；这里只留手势分界线，折叠后消失 */}
           </div>
 
           {/* 顶栏收起后，只剩这条细边可以把它重新拉出来（收起按钮本身在顶栏右上角） */}

@@ -447,10 +447,17 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
   }
 
 
+  /**
+   * react-resizable-panels 内部按 order 维护面板数组，分隔条拖动时取
+   * panelDataArray[i]、[i+1] 作为左右邻居。左右互换只调 DOM 顺序时，
+   * 面板组的数组顺序仍是旧的，拖动就会被算到反向的那一对上（拖右变拖左）。
+   * 所以 order 必须跟着视觉顺序走。
+   */
   const batchPane = (
     <Panel
       key="batch"
       id="batch"
+      order={paneOrder === 'inbox-left' ? 1 : 0}
       defaultSize={(1 - splitRatio) * 100}
       minSize={30}
       className="pf-island flex min-h-0 flex-col bg-card"
@@ -471,6 +478,7 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
       key="inbox"
       id="inbox"
       ref={inboxPanel}
+      order={paneOrder === 'inbox-left' ? 0 : 1}
       defaultSize={splitRatio * 100}
       minSize={20}
       /* 上限按分组宽度的 65% 设置：默认侧栏宽度下待编排区最宽约占屏幕一半 */
@@ -495,6 +503,7 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
   const divider = <PanelResizeHandle key="divider" className="pf-resize-handle" />
 
   // 只换 DOM 顺序：两个 Panel 的 id / 尺寸各自保留，待编排区宽度不会跟着位置翻。
+  // order 跟着位置换（见上），分隔条的拖动方向才不会反。
   /**
    * 键盘拖拽的播报指代：条目取正文前 16 个字，容器说「分区 / 未分区」。
    * dnd-kit 默认播报是英文的 "Draggable item was picked up"，读屏起来完全对不上上下文。
