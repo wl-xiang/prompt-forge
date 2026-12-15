@@ -6,7 +6,7 @@ A local-first prompt orchestration workspace for Vibe Coding. Collect scattered 
 
 Ships as a single executable with the whole UI embedded, data stored in a local SQLite file. No network, no accounts.
 
-![PromptForge UI in light and dark mode](images/screenshot.png)
+![PromptForge UI in dark mode with the light theme window behind it](images/screenshot.png)
 
 The same content in both themes. Theme, color scheme, corner radius and font size are switched in settings, no restart needed.
 
@@ -154,7 +154,7 @@ internal/exporter    export to disk with external-change detection
 internal/optimize    optimization prompt generation and result parsing
 internal/api         HTTP API
 web/                 frontend source (React + Vite), web/dist is the build artifact
-images/              screenshots used by this README (light and dark)
+images/              screenshots used by this README (dark and light)
 scripts/             build helpers (e.g. the artifact consistency check for ci)
 docs/                requirements, tech choices, plan and protocol docs
 docs/design/         design system: UI audit, tokens, component specs, page plans, acceptance list

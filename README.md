@@ -6,9 +6,9 @@
 
 单个可执行文件，页面全部内联在程序里，数据存在本机 SQLite，不联网、不需要账号。
 
-![PromptForge 界面：浅色模式与深色模式](images/screenshot.png)
+![PromptForge 界面：深色模式窗口在前，浅色模式窗口在后](images/screenshot.png)
 
-同一份内容的浅色与深色两套界面。主题、配色方案、圆角、字体大小都在设置里切换，不需要重启。
+同一份内容的深色与浅色两套界面。主题、配色方案、圆角、字体大小都在设置里切换，不需要重启。
 
 ## 功能
 
@@ -154,7 +154,7 @@ internal/exporter    导出落盘与外部修改检测
 internal/optimize    优化 Prompt 生成与结果解析
 internal/api         HTTP 接口
 web/                 前端源码（React + Vite），web/dist 为构建产物
-images/              README 截图（浅色 / 深色两套界面）
+images/              README 截图（深色 / 浅色两套界面）
 scripts/             构建辅助脚本（如 ci 的产物一致性校验）
 docs/                需求、技术选型、执行计划、协议文档
 docs/design/         设计系统：UI 审计、Design Tokens、组件规范、页面改造与验收清单
