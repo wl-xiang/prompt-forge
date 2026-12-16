@@ -115,7 +115,7 @@ export function TopBar({
   const open = results !== null
 
   return (
-    <header className="relative z-panel flex h-[46px] shrink-0 items-center gap-2 rounded-2xl border border-border/70 bg-card px-3 shadow-soft">
+    <header className="pf-topbar relative z-panel flex h-[46px] shrink-0 items-center gap-2 rounded-2xl border px-3 shadow-soft">
       {busy > 0 && (
         <div
           role="progressbar"
@@ -185,7 +185,7 @@ export function TopBar({
             <div
               id="pf-search-results"
               role="listbox"
-              className="absolute left-0 top-11 z-menu max-h-[min(60vh,480px)] w-full overflow-y-auto rounded-xl border border-border/90 bg-popover p-[var(--pf-inset-1)] shadow-overlay"
+              className="pf-glass-popover absolute left-0 top-11 z-menu max-h-[min(60vh,480px)] w-full overflow-y-auto rounded-xl border p-[var(--pf-inset-1)] shadow-overlay"
             >
               {results.length === 0 ? (
                 <div className="px-2 py-3 text-xs text-muted-foreground">

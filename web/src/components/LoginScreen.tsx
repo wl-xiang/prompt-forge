@@ -34,9 +34,8 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
   }
 
   return (
-    <div className="relative flex min-h-full items-center justify-center overflow-hidden bg-background px-5 py-10">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,hsl(var(--primary)/0.11),transparent_48%)]" />
-      <div className="pointer-events-none absolute -left-24 top-1/3 h-72 w-72 rounded-full bg-primary/[0.045] blur-3xl" />
+    <div className="pf-app-background relative flex min-h-full items-center justify-center overflow-hidden px-5 py-10">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,hsl(var(--primary)/0.08),transparent_52%)]" />
       <div className="relative w-full max-w-[420px] animate-fade-in">
         <div className="mb-7 flex flex-col items-center text-center">
           <div className="mb-5 flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-[0_12px_30px_-8px_hsl(var(--primary)/0.55),var(--primary-highlight)]">
@@ -50,7 +49,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
           </p>
         </div>
 
-        <form onSubmit={submit} className="rounded-2xl border border-border/80 bg-card/95 p-6 shadow-overlay">
+        <form onSubmit={submit} className="pf-glass-popover rounded-2xl border p-6 shadow-overlay">
           <label htmlFor="remote-password" className="mb-2 block text-xs font-medium text-foreground">
             {t('访问密码')}
           </label>

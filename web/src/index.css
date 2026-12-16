@@ -92,6 +92,19 @@
     --primary-highlight: inset 0 1px 0 hsl(0 0% 100% / 0.18);
     --scrim: 222 32% 8%;
 
+    /* 低饱和渐变与磨砂表面：只给窗口底层和大面板使用，条目正文仍保持高不透明度。
+       所有颜色都引用现有主题变量，主题色与 5 套配色方案切换时无需另写组件颜色。 */
+    --glass-panel-opacity: 0.74;
+    --glass-popover-opacity: 0.90;
+    --glass-blur: 20px;
+    --glass-saturation: 140%;
+    --glass-edge: 0 0% 100%;
+    --glass-edge-opacity: 0.68;
+    --glass-sheen: 0.30;
+    --ambient-primary: 0.17;
+    --ambient-secondary: 0.09;
+    --ambient-linear: 0.72;
+
     /* ============ 设计令牌（详见 docs/design/05-UI设计系统与改造方案.md） ============
        下面四组令牌与亮度无关，深色模式不重复定义；颜色类令牌在 .dark 里单独覆盖。
        新代码只允许用语义令牌，不要再写 text-body、z-[60] 这类裸值。 */
@@ -207,6 +220,14 @@
     --primary-highlight: inset 0 1px 0 hsl(0 0% 100% / 0.12);
     --scrim: 222 40% 3%;
 
+    --glass-panel-opacity: 0.68;
+    --glass-popover-opacity: 0.88;
+    --glass-edge-opacity: 0.11;
+    --glass-sheen: 0.045;
+    --ambient-primary: 0.22;
+    --ambient-secondary: 0.12;
+    --ambient-linear: 0.62;
+
     /* 深色下的前景层级：每一级都比浅色高 6~8 个亮度点，避免"一片灰" */
     --fg-primary: 214 24% 94%;
     --fg-secondary: 216 14% 78%;
@@ -281,6 +302,77 @@
 }
 
 @layer components {
+  /* 窗口底层：两种主题色径向渐变叠在一条中性渐变上，没有高饱和光斑，
+     也不会随内容滚动产生视差。compact / 桌面布局共用同一套表面。 */
+  .pf-app-background {
+    background-color: hsl(var(--shell));
+    background-image:
+      radial-gradient(1000px 700px at -10% -15%, hsl(var(--primary) / var(--ambient-primary)), transparent 70%),
+      radial-gradient(900px 650px at 110% 8%, hsl(var(--primary-soft) / var(--ambient-secondary)), transparent 68%),
+      linear-gradient(135deg, hsl(var(--background)) 0%, hsl(var(--shell)) 52%, hsl(var(--primary-muted) / var(--ambient-linear)) 100%);
+    background-attachment: fixed;
+  }
+
+  /* 大面板与浮层分开设透明度：阅读区更实，搜索/菜单/Toast 更清透。
+     模糊只作用在这些静态外框，不给每个条目再加 backdrop-filter，控制重绘成本。 */
+  .pf-glass-panel,
+  .pf-island {
+    border-color: hsl(var(--glass-edge) / var(--glass-edge-opacity));
+    background-color: hsl(var(--card) / var(--glass-panel-opacity));
+    background-image: linear-gradient(135deg, hsl(0 0% 100% / var(--glass-sheen)), transparent 52%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  }
+
+  .pf-glass-popover {
+    border-color: hsl(var(--glass-edge) / var(--glass-edge-opacity));
+    background-color: hsl(var(--popover) / var(--glass-popover-opacity));
+    background-image: linear-gradient(145deg, hsl(0 0% 100% / var(--glass-sheen)), transparent 58%);
+    -webkit-backdrop-filter: blur(24px) saturate(var(--glass-saturation));
+    backdrop-filter: blur(24px) saturate(var(--glass-saturation));
+  }
+
+  /* 顶栏不能直接把 backdrop-filter 放在 header 上：Chrome 会因此把超出
+     header 的搜索结果一起裁掉。模糊移到伪元素背景层，浮层仍可正常溢出。 */
+  .pf-topbar {
+    isolation: isolate;
+    border-color: hsl(var(--glass-edge) / var(--glass-edge-opacity));
+  }
+
+  .pf-topbar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    background-color: hsl(var(--card) / var(--glass-panel-opacity));
+    background-image: linear-gradient(135deg, hsl(0 0% 100% / var(--glass-sheen)), transparent 52%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  }
+
+  .pf-dialog-overlay {
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
+  /* 老浏览器或不支持 backdrop-filter 时退回高不透明表面，布局与可读性不受影响。 */
+  @supports not (backdrop-filter: blur(1px)) {
+    .pf-glass-panel,
+    .pf-island {
+      background-color: hsl(var(--card) / 0.97);
+    }
+
+    .pf-glass-popover {
+      background-color: hsl(var(--popover) / 0.98);
+    }
+
+    .pf-topbar {
+      background-color: hsl(var(--card) / 0.97);
+    }
+  }
+
   .pf-card {
     @apply rounded-xl border border-border bg-card;
     box-shadow: var(--shadow-sm);
@@ -299,7 +391,7 @@
      落在分区/未分区卡片内时由 .pf-section/.pf-nest-card 的覆盖规则收窄。
      深色下条目要能从岛和分区里浮出来：叠一层很浅的白色高光，浅色模式下强度接近 0。 */
   .pf-item {
-    @apply rounded-item border border-border/80 bg-card px-3 py-2.5 text-body leading-6 transition-[background-color,border-color,box-shadow] duration-150;
+    @apply rounded-item border border-border/80 bg-card/90 px-3 py-2.5 text-body leading-6 transition-[background-color,border-color,box-shadow] duration-150;
     background-image: linear-gradient(
       180deg,
       hsl(0 0% 100% / var(--raise-top)),
@@ -390,7 +482,7 @@
 
   /* 分区卡片比岛略沉一档，里面的条目再浮起来，层级才读得出来 */
   .pf-section {
-    @apply overflow-hidden border border-border/80 bg-card;
+    @apply overflow-hidden border border-border/80 bg-card/75;
     border-radius: var(--radius-pane-card);
     background-image: linear-gradient(
       180deg,
@@ -453,11 +545,12 @@
     background-color: hsl(var(--muted-foreground) / 0.36);
   }
 
-  /* JetBrains / Inbox 风格：窗口内每一块都是独立圆角岛，靠留白分隔 */
+  /* JetBrains / Inbox 风格：窗口内每一块都是独立圆角岛，靠留白分隔。
+     玻璃材质由上方 .pf-island 共用规则提供，这里只负责结构与投影。 */
   .pf-island {
-    @apply overflow-hidden rounded-2xl border border-border/70 bg-card;
+    @apply overflow-hidden rounded-2xl border;
     /* 岛是这块界面里最大的面，给它"贴边 1px + 远处柔光"的两层落影，层级才不会和卡片一起糊在背景上。 */
-    box-shadow: var(--shadow-panel), var(--highlight);
+    box-shadow: var(--shadow-panel), var(--highlight), inset 0 0 0 1px hsl(var(--border) / 0.18);
   }
 
   /* 透明留白式分隔条：island 之间只留 x（6px）间距，悬停才出现细线 */

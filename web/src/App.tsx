@@ -340,8 +340,8 @@ export default function App() {
 
   if (ready && !app && fatalError) {
     return (
-      <div className="flex h-full items-center justify-center bg-background px-6">
-        <div className="max-w-md rounded-2xl border border-destructive/25 bg-card p-6 text-center shadow-overlay">
+      <div className="pf-app-background flex h-full items-center justify-center px-6">
+        <div className="pf-glass-popover max-w-md rounded-2xl border border-destructive/25 p-6 text-center shadow-overlay">
           <p className="text-base font-semibold">{t('无法连接工作区')}</p>
           <p className="mt-2 break-words text-body-sm leading-6 text-muted-foreground">{fatalError}</p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
@@ -362,8 +362,8 @@ export default function App() {
   /* 首屏骨架复用真实外壳的网格与间距，只替换内容节点：加载完成时不会二次跳动。 */
   if (!ready || !app) {
     return (
-      <div aria-busy="true" className="flex h-full flex-col gap-[var(--pf-gap)] bg-[hsl(var(--shell))] p-[var(--pf-gap)]">
-        <div className="flex h-[46px] shrink-0 items-center gap-2.5 rounded-2xl border border-border/70 bg-card px-3 shadow-soft">
+      <div aria-busy="true" className="flex h-full flex-col gap-[var(--pf-gap)] pf-app-background p-[var(--pf-gap)]">
+        <div className="flex h-[46px] shrink-0 items-center gap-2.5 pf-glass-panel rounded-2xl border px-3 shadow-soft">
           <Skeleton className="size-9 rounded-[10px]" />
           <Skeleton className="h-3 w-24 rounded-pill" />
           <div className="ml-auto flex items-center gap-1.5">
@@ -373,14 +373,14 @@ export default function App() {
           </div>
         </div>
         <div className="flex min-h-0 flex-1 gap-[var(--pf-gap)]">
-          <div className="hidden w-[260px] shrink-0 space-y-2 rounded-2xl border border-border/70 bg-card p-3 shadow-soft sm:block">
+          <div className="hidden w-[260px] shrink-0 space-y-2 pf-glass-panel rounded-2xl border p-3 shadow-soft sm:block">
             <Skeleton className="mb-1 h-3 w-20 rounded-pill" />
             {Array.from({ length: 6 }).map((_, i) => (
               <Skeleton key={i} className="h-8 rounded-item" />
             ))}
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-[var(--pf-gap)]">
-            <div className="flex-1 space-y-2 rounded-2xl border border-border/70 bg-card p-3 shadow-soft">
+            <div className="flex-1 space-y-2 pf-glass-panel rounded-2xl border p-3 shadow-soft">
               <div className="flex items-center gap-2 px-1 pb-1">
                 <Skeleton className="size-4 rounded" />
                 <Skeleton className="h-3 w-16 rounded-pill" />
@@ -403,7 +403,7 @@ export default function App() {
     <UiContext.Provider value={ui}>
       <TooltipProvider delayDuration={250} skipDelayDuration={200}>
         {/* island 四周统一留 x（6px），与所有嵌套圆角的 d 相等 */}
-        <div className="relative flex h-full flex-col bg-[hsl(var(--shell))] p-[var(--pf-gap)] text-foreground">
+        <div className="relative flex h-full flex-col pf-app-background p-[var(--pf-gap)] text-foreground">
           {/* 顶栏：高度收起到 0，内容保持固定高度被裁切，展开时有滑出的感觉 */}
           <div
             className={cn(
@@ -482,7 +482,7 @@ export default function App() {
                 <div className="pf-island relative flex flex-1 flex-col items-center justify-center overflow-hidden text-center">
                   <div className="pointer-events-none absolute h-80 w-80 rounded-full bg-primary/[0.055] blur-3xl" />
                   {/* 居中的装饰卡离 island 边缘很远（d ≥ 2R），半径收敛回独立值 B */}
-                  <div className="relative max-w-sm rounded-xl border border-border/70 bg-card/85 px-8 py-8 shadow-soft">
+                  <div className="pf-glass-panel relative max-w-sm rounded-xl border px-8 py-8 shadow-soft">
                     <EmptyState
                       icon={FileText}
                       title={t('开始一个新的 Thread')}

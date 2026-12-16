@@ -44,7 +44,7 @@ export function Tooltip({
         <TooltipPrimitive.Content
           side={side}
           sideOffset={6}
-          className="z-tooltip max-w-[280px] rounded-lg border border-border/90 bg-popover px-2.5 py-1.5 text-micro leading-4 text-popover-foreground shadow-float"
+          className="pf-glass-popover z-tooltip max-w-[280px] rounded-lg border px-2.5 py-1.5 text-micro leading-4 text-popover-foreground shadow-float"
         >
           {content}
           <TooltipPrimitive.Arrow className="fill-popover" />

@@ -219,7 +219,7 @@ export function Inbox({
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-[var(--pf-gap)]">
       {/* 编排区与输入区拆成两个 island：宽度共用同一条分隔条（纵向绑定），横向各留 x 间距 */}
-      <div className="pf-island flex min-h-0 flex-1 flex-col bg-card">
+      <div className="pf-island flex min-h-0 flex-1 flex-col">
         <header className="pf-pane-header pf-strip">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="pf-corner-tl flex size-7 items-center justify-center rounded-lg bg-primary-muted text-primary-soft">
@@ -329,7 +329,7 @@ export function Inbox({
 
       {/* 输入区自成 island：内距 5px + island 描边 1px = d = x；composer 内距同样 5px，
           textarea 与 composer 弧同心，与 island 卡片走同一套同心链 20 → 14 → 8 */}
-      <footer className="pf-island flex shrink-0 flex-col bg-card p-[var(--pf-inset-1)]">
+      <footer className="pf-island flex shrink-0 flex-col p-[var(--pf-inset-1)]">
         <div className="pf-composer border border-border/70 bg-background/80 p-[var(--pf-inset-1)] shadow-xs transition-within">
           <div className="relative">
             <div
