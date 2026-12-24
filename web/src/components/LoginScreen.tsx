@@ -38,7 +38,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,hsl(var(--primary)/0.08),transparent_52%)]" />
       <div className="relative w-full max-w-[420px] animate-fade-in">
         <div className="mb-7 flex flex-col items-center text-center">
-          <div className="mb-5 flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-[0_12px_30px_-8px_hsl(var(--primary)/0.55),var(--primary-highlight)]">
+          <div className="pf-brand-mark mb-5 flex size-14 items-center justify-center rounded-2xl">
             <Fingerprint className="size-7" strokeWidth={1.7} />
           </div>
           <div className="flex items-center gap-2 text-display font-semibold tracking-[-0.035em]">

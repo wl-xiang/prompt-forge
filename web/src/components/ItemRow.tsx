@@ -316,7 +316,7 @@ function ItemView({
         <Tooltip
           content={item.progress === 'done' ? t('已完成') : item.progress === 'in_progress' ? t('进行中') : t('待处理')}
         >
-          <button className="mt-[2px] flex size-5 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent" onClick={cycleStatus} aria-label={t('状态：{status}，点击切换', { status: item.progress === 'done' ? t('已完成') : item.progress === 'in_progress' ? t('进行中') : t('待处理') })}>
+          <button className="pf-status-btn mt-[2px] flex size-5 shrink-0 items-center justify-center rounded-md hover:bg-accent" onClick={cycleStatus} aria-label={t('状态：{status}，点击切换', { status: item.progress === 'done' ? t('已完成') : item.progress === 'in_progress' ? t('进行中') : t('待处理') })}>
             {item.progress === 'done' ? (
               <span className="flex size-[18px] items-center justify-center rounded-full bg-success text-success-foreground shadow-[0_2px_6px_-1px_hsl(var(--success)/0.45)]">
                 <Check className="size-3.5" strokeWidth={2.8} />

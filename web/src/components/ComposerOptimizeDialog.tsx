@@ -117,10 +117,10 @@ export function ComposerOptimizeDialog({
                 onClick={() => toggleMode(mode.id)}
                 title={t(mode.hint)}
                 className={cn(
-                  'rounded-full border px-2.5 py-1 text-micro font-medium transition-colors',
+                  'pf-chip-btn rounded-full border px-2.5 py-1 text-micro font-medium',
                   picked.includes(mode.id)
-                    ? 'border-primary/55 bg-primary-muted text-primary-soft'
-                    : 'border-border/80 text-muted-foreground hover:bg-accent hover:text-foreground',
+                    ? 'pf-chip-btn-active border-primary/55 bg-primary-muted text-primary-soft'
+                    : 'border-border/80 text-muted-foreground',
                 )}
               >
                 {t(mode.label)}

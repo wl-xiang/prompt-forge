@@ -21,7 +21,7 @@ export function Switch({
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        'relative inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full border transition-[background-color,border-color,transform] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50',
+        'pf-switch relative inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full border transition-[background-color,border-color,box-shadow,transform] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50',
         checked ? 'border-primary bg-primary' : 'border-input bg-muted',
         className,
       )}
@@ -29,7 +29,7 @@ export function Switch({
     >
       <span
         className={cn(
-          'pointer-events-none block size-4 rounded-full bg-card shadow-sm transition-transform duration-150',
+          'pf-switch-thumb pointer-events-none block size-4 rounded-full transition-[transform,box-shadow] duration-150',
           checked ? 'translate-x-[18px]' : 'translate-x-[3px]',
         )}
       />

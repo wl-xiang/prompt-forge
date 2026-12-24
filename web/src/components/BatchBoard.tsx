@@ -386,7 +386,7 @@ function BatchContent({
         >
           {/* 头部与自定义分区同高（min-h-10）；徽章显式定位：上/左/下边距均为 6px */}
           <div className="flex min-h-10 items-start gap-2 border-b border-border/65 bg-muted/25 pl-1.5 pr-2.5">
-            <span className="mt-1.5 flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-well-chip)] bg-primary-muted text-primary-soft">
+            <span className="pf-icon-badge mt-1.5 flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-well-chip)]">
               <Layers className="size-4" />
             </span>
             <span className="min-w-0 flex-1 self-center truncate text-left text-caption font-semibold tracking-[-0.005em]">

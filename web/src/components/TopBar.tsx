@@ -139,7 +139,7 @@ export function TopBar({
         >
           {sidebarVisible ? <PanelLeftClose /> : <PanelLeftOpen />}
         </button>
-        <span className="flex size-9 items-center justify-center rounded-[10px] bg-primary text-primary-foreground shadow-[0_5px_14px_-4px_hsl(var(--primary)/0.5),var(--primary-highlight)]">
+        <span className="pf-brand-mark flex size-9 items-center justify-center rounded-[10px]">
           <Layers3 className="size-[19px]" strokeWidth={1.9} />
         </span>
         <span className="flex flex-col leading-none">

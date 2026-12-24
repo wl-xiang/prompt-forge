@@ -231,7 +231,7 @@ export function Inbox({
       <div className="pf-island flex min-h-0 flex-1 flex-col">
         <header className="pf-pane-header pf-strip">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="pf-corner-tl flex size-7 items-center justify-center rounded-lg bg-primary-muted text-primary-soft">
+            <span className="pf-corner-tl pf-icon-badge flex size-7 items-center justify-center rounded-lg">
               <InboxIcon className="size-4" />
             </span>
             <h2 className="text-body font-semibold tracking-[-0.01em]">{t('待编排')}</h2>
@@ -240,7 +240,7 @@ export function Inbox({
           <div className="flex shrink-0 items-center gap-1">
             {ids.length > 0 && (
               <button
-                className="flex items-center gap-1 rounded-lg px-2 py-1 text-micro font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="pf-quiet-btn flex items-center gap-1 px-2 py-1 text-micro font-medium text-muted-foreground hover:text-foreground"
                 onClick={toggleAll}
               >
                 {allSelected ? <X className="size-3.5" /> : <ListChecks className="size-3.5" />}
@@ -255,7 +255,7 @@ export function Inbox({
             <span className="shrink-0 text-micro font-medium tabular-nums text-primary-soft">{t('已选 {n}', { n: selectedInbox.length })}</span>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-border/80 bg-card px-2 text-left text-caption shadow-xs transition-colors hover:border-input">
+                <button className="pf-select-trigger flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-lg px-2 text-left text-caption">
                   <span className={cn('min-w-0 flex-1 truncate', target ? 'text-foreground' : 'text-muted-foreground')}>
                     {target ? target.title : t('选择批次')}
                   </span>

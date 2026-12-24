@@ -4,20 +4,17 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
-  'pf-btn inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg text-body-sm font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[17px] [&_svg]:shrink-0 [&_svg]:stroke-[1.8]',
+  'pf-btn inline-flex shrink-0 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg text-body-sm font-medium transition-[background-color,border-color,color,box-shadow,transform,filter] duration-150 ease-out focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:size-[17px] [&_svg]:shrink-0 [&_svg]:stroke-[1.85]',
   {
     variants: {
       variant: {
-        default:
-          'pf-btn-primary bg-primary text-primary-foreground shadow-[0_1px_2px_hsl(var(--primary)/0.28),var(--primary-highlight)] hover:bg-primary-hover hover:shadow-[0_4px_12px_-3px_hsl(var(--primary)/0.42),var(--primary-highlight)]',
-        secondary: 'pf-btn-secondary bg-secondary text-secondary-foreground shadow-xs hover:bg-accent',
-        outline:
-          'pf-btn-outline border border-input/90 bg-card text-foreground shadow-xs hover:border-muted-foreground/35 hover:bg-accent/60',
-        ghost: 'pf-btn-ghost text-muted-foreground hover:bg-accent hover:text-foreground',
-        destructive:
-          'bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90 hover:shadow-md',
-        link: 'text-primary-soft underline-offset-4 hover:underline',
-        subtle: 'bg-primary-muted text-primary-soft hover:bg-primary/15',
+        default: 'pf-btn-primary text-primary-foreground',
+        secondary: 'pf-btn-secondary text-secondary-foreground',
+        outline: 'pf-btn-outline text-foreground',
+        ghost: 'pf-btn-ghost text-muted-foreground',
+        destructive: 'pf-btn-destructive text-destructive-foreground',
+        link: 'pf-btn-link text-primary-soft underline-offset-4 hover:underline',
+        subtle: 'pf-btn-subtle text-primary-soft',
       },
       size: {
         default: 'h-9 px-3.5',
@@ -44,6 +41,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     <button
       ref={ref}
       type={type}
+      data-size={size ?? 'default'}
       aria-busy={loading || undefined}
       disabled={disabled || loading}
       className={cn('relative', buttonVariants({ variant, size }), className)}
@@ -51,7 +49,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     >
       <span className={cn('inline-flex items-center gap-2', loading && 'opacity-0')}>{children}</span>
       {loading && (
-        <Loader2 aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 animate-spin" />
+        <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <Loader2 className="animate-spin" />
+        </span>
       )}
     </button>
   ),

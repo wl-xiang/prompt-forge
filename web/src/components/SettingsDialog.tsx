@@ -70,8 +70,8 @@ const sections: { key: SectionKey; label: string; icon: typeof Palette; hint: st
 
 const cardClass = 'rounded-[var(--radius-dialog-child)] border border-border/75 bg-card/55 px-3.5 py-3'
 const segActiveClass =
-  'border-primary/45 bg-primary-muted/65 font-medium text-primary-soft shadow-[0_0_0_2px_hsl(var(--primary)/0.06)]'
-const segIdleClass = 'border-border text-muted-foreground hover:bg-accent'
+  'pf-seg-btn pf-seg-btn-active border-primary/45 bg-primary-muted/65 font-medium text-primary-soft'
+const segIdleClass = 'pf-seg-btn border-border text-muted-foreground hover:border-primary/25'
 
 export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; onOpenTrash: () => void }) {
   const app = useStore((s) => s.app)
@@ -226,7 +226,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
                 disabled={accentLocked}
                 onClick={() => void saveSettings({ themeColor: color })}
                 className={cn(
-                  'size-7 rounded-full border-[3px] border-card shadow-sm ring-1 ring-border/80 transition-transform hover:scale-110',
+                  'pf-swatch-btn relative size-7 rounded-full border-[3px] border-card ring-1 ring-border/80 transition-transform duration-150 hover:scale-110 active:scale-95',
                   settings.themeColor.toLowerCase() === color && 'ring-2 ring-primary ring-offset-2 ring-offset-card',
                 )}
                 style={{ background: color }}
@@ -574,9 +574,9 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
                 aria-current={section === item.key}
                 title={t(item.hint)}
                 className={cn(
-                  'flex w-full items-center gap-2 rounded-[var(--radius-settings-nav)] px-2.5 py-2 text-left text-xs transition-colors',
+                  'pf-settings-nav flex w-full items-center gap-2 rounded-[var(--radius-settings-nav)] px-2.5 py-2 text-left text-xs',
                   section === item.key
-                    ? 'bg-primary-muted/70 font-medium text-primary-soft'
+                    ? 'pf-settings-nav-active bg-primary-muted/70 font-medium text-primary-soft'
                     : 'text-muted-foreground hover:bg-accent hover:text-foreground',
                 )}
               >
@@ -588,7 +588,9 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
 
           <DialogBody className="w-0 flex-1 space-y-3 px-5 py-5">
             <div className="flex items-center gap-2">
-              <current.icon className="size-4 text-primary-soft" />
+              <span className="pf-icon-badge flex size-7 items-center justify-center rounded-lg">
+                <current.icon className="size-4" />
+              </span>
               <h3 className="text-body-sm font-semibold">{t(current.label)}</h3>
               <span className="text-micro text-muted-foreground">{t(current.hint)}</span>
             </div>

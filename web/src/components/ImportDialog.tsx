@@ -119,8 +119,8 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                 key={value}
                 onClick={() => setSource(value)}
                 className={cn(
-                  'flex flex-1 items-center justify-center gap-1 rounded-md px-3 py-1.5 transition-colors',
-                  source === value ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                  'pf-seg-btn flex flex-1 items-center justify-center gap-1 rounded-md px-3 py-1.5',
+                  source === value ? 'pf-seg-btn-active bg-background font-medium' : 'text-muted-foreground',
                 )}
               >
                 <Icon className="size-3.5" />
@@ -184,8 +184,8 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                     key={value}
                     onClick={() => setAsType(value)}
                     className={cn(
-                      'flex flex-1 items-center justify-center gap-1 rounded-md border px-2 py-1 text-xs',
-                      asType === value ? 'border-primary bg-primary-muted/50 font-medium' : 'border-border text-muted-foreground',
+                      'pf-seg-btn flex flex-1 items-center justify-center gap-1 rounded-md border px-2 py-1 text-xs',
+                      asType === value ? 'pf-seg-btn-active border-primary/45 bg-primary-muted/50 font-medium' : 'border-border text-muted-foreground',
                     )}
                   >
                     <Icon className="size-3.5" />
