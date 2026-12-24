@@ -562,57 +562,90 @@
     box-shadow: var(--shadow-panel), var(--highlight), inset 0 0 0 1px hsl(var(--border) / 0.18);
   }
 
-  /* 固定三点把手：把手居中落在两块组件交界的留白里，整条 16px 区域都可命中拖拽，
-     不再依附某一块面板的侧边，也不画悬停才出现的细线。 */
-  .pf-resize-handle {
-    @apply relative flex w-4 shrink-0 cursor-col-resize items-center justify-center bg-transparent outline-none;
+  /* 分隔条本体严格只占全局岛间距 --pf-gap（默认 6px），因此左右、上下岛间距完全一致。
+     常态只画 3 个细点，不铺宽胶囊；放大的命中盒用绝对定位叠在点上，不占任何额外布局空间。 */
+  .pf-resize-handle,
+  .pf-hresize-handle {
+    position: relative;
+    flex-shrink: 0;
+    background: transparent;
+    outline: none;
     touch-action: none;
     user-select: none;
   }
 
+  .pf-resize-handle {
+    width: var(--pf-gap);
+    cursor: col-resize;
+  }
+
+  .pf-hresize-handle {
+    width: 100%;
+    height: var(--pf-gap);
+    cursor: ns-resize;
+  }
+
   .pf-resize-grip {
-    position: relative;
+    position: absolute;
+    top: 50%;
+    left: 50%;
     z-index: 1;
     display: flex;
-    width: 14px;
-    height: 56px;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 4px;
-    pointer-events: none;
-    border: 1px solid hsl(var(--border) / 0.9);
+    border: 1px solid transparent;
     border-radius: 999px;
-    background-color: hsl(var(--card) / 0.94);
-    box-shadow: var(--shadow-xs), inset 0 1px 0 hsl(0 0% 100% / 0.32);
-    transition: transform 150ms ease, border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+    background-color: transparent;
+    transform: translate(-50%, -50%);
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .pf-resize-handle .pf-resize-grip {
+    width: 18px;
+    height: 44px;
+    flex-direction: column;
+  }
+
+  .pf-hresize-handle .pf-resize-grip {
+    width: 44px;
+    height: 18px;
+    flex-direction: row;
   }
 
   .pf-resize-grip > i {
     display: block;
-    width: 3.5px;
-    height: 3.5px;
+    width: 3px;
+    height: 3px;
+    flex-shrink: 0;
     border-radius: 999px;
-    background-color: hsl(var(--muted-foreground));
+    background-color: hsl(var(--muted-foreground) / 0.88);
     transition: background-color 150ms ease;
   }
 
   .pf-resize-handle:hover .pf-resize-grip,
   .pf-resize-handle:focus-visible .pf-resize-grip,
-  .pf-resize-handle[data-resize-handle-active] .pf-resize-grip {
-    transform: scale(1.06);
-    border-color: hsl(var(--primary) / 0.48);
-    background-color: hsl(var(--primary-muted) / 0.96);
-    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.12), var(--shadow-sm);
+  .pf-resize-handle:active .pf-resize-grip,
+  .pf-resize-handle[data-resize-handle-active] .pf-resize-grip,
+  .pf-hresize-handle:hover .pf-resize-grip,
+  .pf-hresize-handle:focus-visible .pf-resize-grip,
+  .pf-hresize-handle:active .pf-resize-grip {
+    border-color: hsl(var(--primary) / 0.28);
+    background-color: hsl(var(--card) / 0.92);
+    box-shadow: var(--shadow-xs);
   }
 
   .pf-resize-handle:hover .pf-resize-grip > i,
   .pf-resize-handle:focus-visible .pf-resize-grip > i,
-  .pf-resize-handle[data-resize-handle-active] .pf-resize-grip > i {
+  .pf-resize-handle[data-resize-handle-active] .pf-resize-grip > i,
+  .pf-hresize-handle:hover .pf-resize-grip > i,
+  .pf-hresize-handle:focus-visible .pf-resize-grip > i,
+  .pf-hresize-handle:active .pf-resize-grip > i {
     background-color: hsl(var(--primary-soft));
   }
 
-  .pf-resize-handle:focus-visible .pf-resize-grip {
+  .pf-resize-handle:focus-visible .pf-resize-grip,
+  .pf-hresize-handle:focus-visible .pf-resize-grip {
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
   }
@@ -765,20 +798,20 @@
     background-color: hsl(var(--card) / 0.90);
   }
 
-  [data-color-scheme='aurora'] .pf-resize-grip {
-    background-color: hsl(var(--card) / 0.76);
-    border-color: hsl(var(--glass-edge) / var(--glass-edge-opacity));
-    box-shadow: var(--shadow-sm), inset 0 1px 0 hsl(var(--glass-edge) / 0.55);
-    -webkit-backdrop-filter: blur(12px) saturate(150%);
-    backdrop-filter: blur(12px) saturate(150%);
+  [data-color-scheme='aurora'] .pf-resize-handle:hover .pf-resize-grip,
+  [data-color-scheme='aurora'] .pf-resize-handle:focus-visible .pf-resize-grip,
+  [data-color-scheme='aurora'] .pf-hresize-handle:hover .pf-resize-grip,
+  [data-color-scheme='aurora'] .pf-hresize-handle:focus-visible .pf-resize-grip {
+    background-color: hsl(var(--card) / 0.78);
+    -webkit-backdrop-filter: blur(10px) saturate(150%);
+    backdrop-filter: blur(10px) saturate(150%);
   }
 
   @supports not (backdrop-filter: blur(1px)) {
     [data-color-scheme='aurora'] .pf-section,
     [data-color-scheme='aurora'] .pf-composer,
     [data-color-scheme='aurora'] .pf-btn-outline,
-    [data-color-scheme='aurora'] .pf-search-input,
-    [data-color-scheme='aurora'] .pf-resize-grip {
+    [data-color-scheme='aurora'] .pf-search-input {
       background-color: hsl(var(--card) / 0.97);
     }
   }

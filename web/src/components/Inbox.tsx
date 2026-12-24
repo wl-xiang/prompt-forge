@@ -216,9 +216,18 @@ export function Inbox({
     }
   }
 
+  const keyResizeComposer = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+    event.preventDefault()
+    const maxHeight = Math.max(minComposerHeight, Math.round(window.innerHeight * 0.46))
+    const next = Math.min(maxHeight, Math.max(minComposerHeight, composerHeight + (event.key === 'ArrowUp' ? 8 : -8)))
+    setComposerHeight(next)
+    localStorage.setItem(composerHeightKey, String(next))
+  }
+
   return (
-    <section className="flex min-h-0 flex-1 flex-col gap-[var(--pf-gap)]">
-      {/* 编排区与输入区拆成两个 island：宽度共用同一条分隔条（纵向绑定），横向各留 x 间距 */}
+    <section className="flex min-h-0 flex-1 flex-col">
+      {/* 编排区与输入区拆成两个 island：宽度共用同一条分隔条（纵向绑定） */}
       <div className="pf-island flex min-h-0 flex-1 flex-col">
         <header className="pf-pane-header pf-strip">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -327,47 +336,57 @@ export function Inbox({
         </div>
       </div>
 
+      {/* 高度分隔条本体就是上下岛之间那 --pf-gap 间距：居中放横向三点，不再在输入框内画白条 */}
+      <div
+        role="separator"
+        aria-orientation="horizontal"
+        aria-label={t('拖动调整输入框高度')}
+        aria-valuemin={minComposerHeight}
+        aria-valuemax={Math.max(minComposerHeight, Math.round(window.innerHeight * 0.46))}
+        aria-valuenow={Math.round(composerHeight)}
+        tabIndex={0}
+        title={t('拖动调整输入框高度')}
+        onKeyDown={keyResizeComposer}
+        onPointerDown={startResize}
+        onPointerMove={moveResize}
+        onPointerUp={endResize}
+        onPointerCancel={endResize}
+        onLostPointerCapture={endResize}
+        className="pf-hresize-handle"
+      >
+        <span aria-hidden="true" className="pf-resize-grip">
+          <i />
+          <i />
+          <i />
+        </span>
+      </div>
+
       {/* 输入区自成 island：内距 5px + island 描边 1px = d = x；composer 内距同样 5px，
           textarea 与 composer 弧同心，与 island 卡片走同一套同心链 20 → 14 → 8 */}
       <footer className="pf-island flex shrink-0 flex-col p-[var(--pf-inset-1)]">
         <div className="pf-composer border border-border/70 bg-background/80 p-[var(--pf-inset-1)] shadow-xs transition-within">
-          <div className="relative">
-            <div
-              role="separator"
-              aria-orientation="horizontal"
-              aria-label={t('拖动调整输入框高度')}
-              onPointerDown={startResize}
-              onPointerMove={moveResize}
-              onPointerUp={endResize}
-              onPointerCancel={endResize}
-              onLostPointerCapture={endResize}
-              className="group/resize absolute -top-1.5 left-0 right-0 z-10 flex h-4 cursor-ns-resize touch-none items-center justify-center"
-            >
-              <span className="h-[3px] w-10 rounded-full bg-foreground/15 transition-colors group-hover/resize:bg-primary/60" />
-            </div>
-            <textarea
-              ref={areaRef}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
-                // 回车发送开：Enter 提交、Shift+Enter 换行；关：Ctrl+Enter 提交、Enter 换行
-                const submitKey = enterSend ? !e.shiftKey : e.ctrlKey || e.metaKey
-                if (submitKey) {
-                  e.preventDefault()
-                  void submit()
-                }
-              }}
-              style={{ height: composerHeight }}
-              placeholder={
-                enterSend
-                  ? t('写下一条需求…  回车保存，Shift + Enter 换行')
-                  : t('写下一条需求…  Ctrl + Enter 保存，Enter 换行')
+          <textarea
+            ref={areaRef}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+              // 回车发送开：Enter 提交、Shift+Enter 换行；关：Ctrl+Enter 提交、Enter 换行
+              const submitKey = enterSend ? !e.shiftKey : e.ctrlKey || e.metaKey
+              if (submitKey) {
+                e.preventDefault()
+                void submit()
               }
-              className="pf-input block w-full resize-none border-transparent bg-transparent px-2.5 py-2 text-body leading-6 shadow-none transition-colors"
-              title={t('拖动输入框上沿可调整高度')}
-            />
-          </div>
+            }}
+            style={{ height: composerHeight }}
+            placeholder={
+              enterSend
+                ? t('写下一条需求…  回车保存，Shift + Enter 换行')
+                : t('写下一条需求…  Ctrl + Enter 保存，Enter 换行')
+            }
+            className="pf-input block w-full resize-none border-transparent bg-transparent px-2.5 py-2 text-body leading-6 shadow-none transition-colors"
+            title={t('拖动上方分隔点调整输入框高度')}
+          />
         </div>
         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
           <div className="flex min-w-0 flex-wrap items-center gap-2">

@@ -495,7 +495,7 @@ export default function App() {
               onLostPointerCapture={endSidebarResize}
               className={cn('pf-resize-handle z-sticky shrink-0', (sidebarCollapsed || compact) && 'pointer-events-none w-0')}
             >
-              <span aria-hidden="true" className="pf-resize-grip">
+              <span aria-hidden="true" className={cn('pf-resize-grip', (sidebarCollapsed || compact) && 'hidden')}>
                 <i />
                 <i />
                 <i />

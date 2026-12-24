@@ -219,6 +219,7 @@ const en: EnDict = {
   '没有匹配「{kw}」的条目': 'No items matching “{kw}”',
   '待编排区是空的，在下面直接输入即可新增': 'The inbox is empty — type below to add one',
   '拖动调整输入框高度': 'Drag to resize the input',
+  '拖动上方分隔点调整输入框高度': 'Drag the handle above to resize input height',
   '写下一条需求…  回车保存，Shift + Enter 换行': 'Write the next prompt…  Enter to save, Shift + Enter for a new line',
   '写下一条需求…  Ctrl + Enter 保存，Enter 换行': 'Write the next prompt…  Ctrl + Enter to save, Enter for a new line',
   '拖动输入框上沿可调整高度': 'Drag the top edge to resize',
