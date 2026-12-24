@@ -86,6 +86,8 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
   const [confirm, setConfirm] = useState<{ title: string; description: string; run: () => Promise<void> } | null>(null)
   /** 取色器拖动时会连发 change，攒 350ms 再落库；只靠 onBlur 的话用键盘确认颜色的场景存不下来。 */
   const colorSaveTimer = useRef<number | undefined>(undefined)
+  /** 渐变滑块拖动/连按方向键会连发 change，合并 300ms 再落库，避免并发 PUT 乱序把旧值写回新值。 */
+  const gradientSaveTimer = useRef<number | undefined>(undefined)
 
   const settings = app?.settings
 
@@ -93,6 +95,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
     void loadBackups()
     return () => {
       if (colorSaveTimer.current) window.clearTimeout(colorSaveTimer.current)
+      if (gradientSaveTimer.current) window.clearTimeout(gradientSaveTimer.current)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -175,6 +178,20 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
     void saveSettings({ radius: Math.max(4, radius) })
   }
 
+  // 背景渐变滑块：拖动时立即 applyTheme 实时预览，300ms 防抖后一次性写入最新两项值
+  const previewGradient = (patch: { bgGradient?: number; bgGradientSpread?: number }) => {
+    const current = useStore.getState().app
+    if (!current) return
+    const next = { ...current.settings, ...patch }
+    useStore.getState().setApp({ ...current, settings: next })
+    applyTheme(next)
+    if (gradientSaveTimer.current) window.clearTimeout(gradientSaveTimer.current)
+    gradientSaveTimer.current = window.setTimeout(() => {
+      const latest = useStore.getState().app?.settings
+      if (latest) void saveSettings({ bgGradient: latest.bgGradient, bgGradientSpread: latest.bgGradientSpread })
+    }, 300)
+  }
+
   /**
    * 取色器：value 是受控的，必须先把新颜色写回 store 再 applyTheme，
    * 否则 React 会用旧 props 把用户刚选的颜色"弹回去"。
@@ -193,7 +210,6 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
 
   const current = sections.find((s) => s.key === section) ?? sections[0]
   const activeScheme = schemePresets.find((s) => s.value === (settings.colorScheme || 'default')) ?? schemePresets[0]
-  const accentLocked = (settings.colorScheme || 'default') !== 'default'
 
   const appearance = (
     <>
@@ -218,11 +234,10 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
         </div>
         <div className="space-y-1.5">
           <Label>{t('主题色')}</Label>
-          <div className={cn('flex flex-wrap items-center gap-1.5', accentLocked && 'opacity-45')}>
+          <div className="flex flex-wrap items-center gap-1.5">
             {presets.map((color) => (
               <button
                 key={color}
-                disabled={accentLocked}
                 onClick={() => void saveSettings({ themeColor: color })}
                 className={cn(
                   'pf-swatch-btn relative size-7 rounded-full border-[3px] border-card ring-1 ring-border/80 transition-transform duration-150 hover:scale-110 active:scale-95',
@@ -235,7 +250,6 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
             <input
               type="color"
               value={settings.themeColor || '#1783ff'}
-              disabled={accentLocked}
               onInput={(e) => previewColor((e.target as HTMLInputElement).value)}
               onChange={(e) => previewColor(e.target.value)}
               onBlur={(e) => void saveSettings({ themeColor: e.target.value })}
@@ -250,7 +264,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="space-y-0.5">
             <Label>{t('配色方案')}</Label>
-            <p className="text-micro text-muted-foreground">{t('选择预设配色或材质风格；非默认方案会接管主题色。')}</p>
+            <p className="text-micro text-muted-foreground">{t('选择预设配色或材质风格；背景渐变始终跟随主题色。')}</p>
           </div>
           {activeScheme.glass && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary-muted/75 px-2.5 py-1 text-micro font-medium text-primary-soft shadow-xs">
@@ -297,7 +311,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
         <p className="text-micro leading-5 text-muted-foreground">
           {activeScheme.glass
             ? t('轻薄雾面与柔光折射，大面板半透明磨砂，正文条目保持高不透明度。')
-            : t('选择后整套界面配色以方案为准（含深浅两种模式）；自定义主题色仅对「默认」方案生效。')}
+            : t('主按钮在「默认」方案下跟随主题色；背景渐变始终使用上方主题色。')}
         </p>
 
         <div className="flex items-center justify-between gap-4 border-t border-border/60 pt-3">
@@ -317,6 +331,61 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
               ))}
             </SelectContent>
           </Select>
+        </div>
+      </div>
+
+      <div className={cn(cardClass, 'space-y-3')}>
+        <div className="flex items-center justify-between">
+          <Label>{t('背景渐变')}</Label>
+          <button
+            type="button"
+            className="text-micro text-muted-foreground transition-colors hover:text-foreground"
+            onClick={() => void saveSettings({ bgGradient: 40, bgGradientSpread: 60 })}
+          >
+            {t('重置')}
+          </button>
+        </div>
+        <div
+          className="pf-bg-preview h-10 w-full rounded-[var(--radius-sm)] border border-border/70"
+          aria-hidden="true"
+        />
+        <div className="space-y-1">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="bg-gradient-strength" className="font-normal text-muted-foreground">
+              {t('渐变浓度')}
+            </Label>
+            <span className="text-micro tabular-nums text-muted-foreground">{settings.bgGradient}%</span>
+          </div>
+          <input
+            id="bg-gradient-strength"
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={settings.bgGradient}
+            onChange={(e) => previewGradient({ bgGradient: Number(e.target.value) })}
+            className="pf-range"
+          />
+          <p className="text-micro text-muted-foreground">{t('颜色浓淡；调到 0% 即纯底色无渐变。')}</p>
+        </div>
+        <div className="space-y-1">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="bg-gradient-spread" className="font-normal text-muted-foreground">
+              {t('渐变扩散程度')}
+            </Label>
+            <span className="text-micro tabular-nums text-muted-foreground">{settings.bgGradientSpread}%</span>
+          </div>
+          <input
+            id="bg-gradient-spread"
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={settings.bgGradientSpread}
+            onChange={(e) => previewGradient({ bgGradientSpread: Number(e.target.value) })}
+            className="pf-range"
+          />
+          <p className="text-micro text-muted-foreground">{t('数值越大，主题色渐变铺开的范围越广。')}</p>
         </div>
       </div>
 

@@ -470,7 +470,10 @@ const schemeVarKeys = Array.from(
 )
 
 export function applyTheme(
-  settings: Pick<Settings, 'themeMode' | 'themeColor' | 'radius' | 'colorScheme' | 'uiScale'>,
+  settings: Pick<
+    Settings,
+    'themeMode' | 'themeColor' | 'radius' | 'colorScheme' | 'uiScale' | 'bgGradient' | 'bgGradientSpread'
+  >,
 ): void {
   const root = document.documentElement
   const dark = resolveDark(settings.themeMode)
@@ -545,6 +548,27 @@ export function applyTheme(
   root.style.setProperty('--radius-island-corner', px(islandCorner))
   // Sidebar header button: 12px inset lands in the 0.5R..1.25R band.
   root.style.setProperty('--radius-island-corner-loose', px(cap(nestedRadius(xl2, 12, lg), 24)))
+
+  // 背景渐变：所有配色方案下都使用设置中的主题色（±18° 邻近色相制造层次，不用副色绿/其他跳色），
+  // 浓度控制各色层透明度，扩散程度控制径向渐变的透明终止位置与线性中点位置。
+  // 放在 palette.primary 提前 return 之前，确保 Aurora 等材质方案同样遵守这两个滑块。
+  const tint = (settings.themeColor ? hexToHsl(settings.themeColor) : null) || { h: 212, s: 100, l: 55 }
+  const glowSat = tint.s < 15 ? tint.s : Math.min(100, Math.max(tint.s, dark ? 55 : 65))
+  const bgStrength = Math.max(0, Math.min(100, settings.bgGradient ?? 40)) / 40
+  const bgSpread = Math.max(0, Math.min(100, settings.bgGradientSpread ?? 60))
+  const bgBaseAlpha = dark ? [0.16, 0.12, 0.12, 0.26] : [0.12, 0.09, 0.08, 0.26]
+  const fmtAlpha = (n: number) => Math.min(0.68, Math.max(0, Math.round(n * 100) / 100)).toFixed(2)
+  root.style.setProperty('--bg-glow-a', `${tint.h} ${glowSat}% ${dark ? 50 : 62}%`)
+  root.style.setProperty('--bg-glow-b', `${(tint.h + 18) % 360} ${glowSat}% ${dark ? 46 : 66}%`)
+  root.style.setProperty('--bg-glow-c', `${(tint.h + 342) % 360} ${glowSat}% ${dark ? 48 : 64}%`)
+  root.style.setProperty('--ambient-primary', fmtAlpha(bgBaseAlpha[0] * bgStrength))
+  root.style.setProperty('--ambient-secondary', fmtAlpha(bgBaseAlpha[1] * bgStrength))
+  root.style.setProperty('--ambient-tertiary', fmtAlpha(bgBaseAlpha[2] * bgStrength))
+  root.style.setProperty('--ambient-linear', fmtAlpha(bgBaseAlpha[3] * bgStrength))
+  root.style.setProperty('--bg-stop-a', `${Math.round(42 + bgSpread * 0.48)}%`)
+  root.style.setProperty('--bg-stop-b', `${Math.round(38 + bgSpread * 0.5)}%`)
+  root.style.setProperty('--bg-stop-c', `${Math.round(40 + bgSpread * 0.48)}%`)
+  root.style.setProperty('--bg-shell-stop', `${Math.round(78 - bgSpread * 0.42)}%`)
 
   // 界面字体缩放：档位与后端 validUiScales 一致（90/100/110/125），默认档清掉内联值。
   const validScales = [90, 100, 110, 125]

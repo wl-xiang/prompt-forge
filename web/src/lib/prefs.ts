@@ -5,7 +5,15 @@ import { useStore } from '@/store'
 import type { Settings } from '@/types'
 
 /** 只有这几项会改变视觉令牌；改宽度之类的不该顺带把整套主题重刷一遍。 */
-const themeKeys: (keyof Settings)[] = ['themeMode', 'themeColor', 'radius', 'colorScheme', 'uiScale']
+const themeKeys: (keyof Settings)[] = [
+  'themeMode',
+  'themeColor',
+  'radius',
+  'colorScheme',
+  'uiScale',
+  'bgGradient',
+  'bgGradientSpread',
+]
 
 /** Save settings, apply the theme and keep the store in sync. */
 export async function saveSettings(patch: Partial<Settings>): Promise<void> {

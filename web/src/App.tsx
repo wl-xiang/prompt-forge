@@ -165,7 +165,15 @@ export default function App() {
    * 保存回来的只是宽度，跟着重刷一遍就是那一下多余的卡顿。
    */
   const themeKey = settings
-    ? [settings.themeMode, settings.themeColor, settings.radius, settings.colorScheme, settings.uiScale].join('|')
+    ? [
+        settings.themeMode,
+        settings.themeColor,
+        settings.radius,
+        settings.colorScheme,
+        settings.uiScale,
+        settings.bgGradient,
+        settings.bgGradientSpread,
+      ].join('|')
     : ''
   const appliedThemeKey = useRef('')
   useEffect(() => {

@@ -259,6 +259,14 @@ func (s *Store) GetSettings() (Settings, error) {
 			if n, err := strconv.Atoi(v); err == nil {
 				out.Radius = clampInt(n, 4, 24)
 			}
+		case "bgGradient":
+			if n, err := strconv.Atoi(v); err == nil {
+				out.BgGradient = clampInt(n, 0, 100)
+			}
+		case "bgGradientSpread":
+			if n, err := strconv.Atoi(v); err == nil {
+				out.BgGradientSpread = clampInt(n, 0, 100)
+			}
 		case "draftLimit":
 			if n, err := strconv.Atoi(v); err == nil {
 				out.DraftLimit = clampInt(n, 1, 10)
@@ -372,10 +380,14 @@ func (s *Store) SaveSettings(in Settings) (Settings, error) {
 	if in.DraftLimit == 0 {
 		in.DraftLimit = DefaultSettings().DraftLimit
 	}
+	in.BgGradient = clampInt(in.BgGradient, 0, 100)
+	in.BgGradientSpread = clampInt(in.BgGradientSpread, 0, 100)
 	pairs := map[string]string{
 		"themeMode":           in.ThemeMode,
 		"themeColor":          in.ThemeColor,
 		"colorScheme":         in.ColorScheme,
+		"bgGradient":          strconv.Itoa(in.BgGradient),
+		"bgGradientSpread":    strconv.Itoa(in.BgGradientSpread),
 		"radius":              strconv.Itoa(in.Radius),
 		"draftLimit":          strconv.Itoa(in.DraftLimit),
 		"sidebarWidth":        strconv.Itoa(in.SidebarWidth),

@@ -7,6 +7,10 @@ export interface Settings {
   themeColor: string
   /** 配色方案 id，与 theme.ts 的 schemePresets 对应。 */
   colorScheme: string
+  /** 背景渐变浓度（0-100，0 为纯底色）。 */
+  bgGradient: number
+  /** 背景渐变扩散程度（0-100）。 */
+  bgGradientSpread: number
   radius: number
   draftLimit: number
   sidebarWidth: number

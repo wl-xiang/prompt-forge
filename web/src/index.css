@@ -149,10 +149,17 @@
     --glass-sheen: 0.12;
     --glass-accent: 172 60% 44%;
     --glass-highlight-opacity: 0.45;
-    --ambient-primary: 0.08;
-    --ambient-secondary: 0.04;
-    --ambient-tertiary: 0.05;
-    --ambient-linear: 0.32;
+    --ambient-primary: 0.12;
+    --ambient-secondary: 0.09;
+    --ambient-tertiary: 0.08;
+    --ambient-linear: 0.26;
+    --bg-glow-a: 212 100% 62%;
+    --bg-glow-b: 230 100% 66%;
+    --bg-glow-c: 194 100% 64%;
+    --bg-stop-a: 71%;
+    --bg-stop-b: 68%;
+    --bg-stop-c: 69%;
+    --bg-shell-stop: 53%;
     --item-opacity: 0.97;
     --section-opacity: 0.88;
 
@@ -327,10 +334,10 @@
     --glass-sheen: 0.03;
     --glass-accent: 188 72% 42%;
     --glass-highlight-opacity: 0.05;
-    --ambient-primary: 0.10;
-    --ambient-secondary: 0.06;
-    --ambient-tertiary: 0.07;
-    --ambient-linear: 0.32;
+    --ambient-primary: 0.16;
+    --ambient-secondary: 0.12;
+    --ambient-tertiary: 0.12;
+    --ambient-linear: 0.26;
 
     /* 深色下的前景层级：每一级都比浅色高 6~8 个亮度点，避免"一片灰" */
     --fg-primary: 0 0% 86%;
@@ -414,16 +421,21 @@
 }
 
 @layer components {
-  /* 窗口底层：两种主题色径向渐变叠在一条中性渐变上，没有高饱和光斑，
-     也不会随内容滚动产生视差。compact / 桌面布局共用同一套表面。 */
-  .pf-app-background {
+  /* 窗口底层：由主题色派生的三束径向光叠在一条线性渐变上；浓度与扩散程度由 theme.ts 写入。
+     不随内容滚动产生视差；设置页预览条复用同一组变量但使用 local 附着以适配小框预览。 */
+  .pf-app-background,
+  .pf-bg-preview {
     background-color: hsl(var(--shell));
     background-image:
-      radial-gradient(1000px 700px at -10% -15%, hsl(var(--primary) / var(--ambient-primary)), transparent 70%),
-      radial-gradient(900px 650px at 110% 8%, hsl(var(--glass-accent) / var(--ambient-secondary)), transparent 68%),
-      radial-gradient(960px 680px at 48% 112%, hsl(var(--primary-soft) / var(--ambient-tertiary)), transparent 72%),
-      linear-gradient(135deg, hsl(var(--background)) 0%, hsl(var(--shell)) 52%, hsl(var(--primary-muted) / var(--ambient-linear)) 100%);
+      radial-gradient(1100px 760px at -10% -15%, hsl(var(--bg-glow-a) / var(--ambient-primary)), transparent var(--bg-stop-a)),
+      radial-gradient(1000px 700px at 110% 8%, hsl(var(--bg-glow-b) / var(--ambient-secondary)), transparent var(--bg-stop-b)),
+      radial-gradient(1050px 720px at 48% 112%, hsl(var(--bg-glow-c) / var(--ambient-tertiary)), transparent var(--bg-stop-c)),
+      linear-gradient(135deg, hsl(var(--background)) 0%, hsl(var(--shell)) var(--bg-shell-stop), hsl(var(--bg-glow-a) / var(--ambient-linear)) 100%);
     background-attachment: fixed;
+  }
+
+  .pf-bg-preview {
+    background-attachment: local;
   }
 
   /* 大面板与浮层分开设透明度：阅读区更实，搜索/菜单/Toast 更清透。

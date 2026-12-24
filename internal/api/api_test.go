@@ -628,6 +628,38 @@ func TestDefaultThemeIsBlue(t *testing.T) {
 	}
 }
 
+func TestBgGradientSettings(t *testing.T) {
+	e := newTestEnv(t, "")
+	settings, err := e.st.GetSettings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if settings.BgGradient != 40 || settings.BgGradientSpread != 60 {
+		t.Fatalf("default bg gradient = %d/%d, want 40/60", settings.BgGradient, settings.BgGradientSpread)
+	}
+	settings.BgGradient = 85
+	settings.BgGradientSpread = 15
+	if _, err := e.st.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	got, err := e.st.GetSettings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.BgGradient != 85 || got.BgGradientSpread != 15 {
+		t.Fatalf("saved bg gradient = %d/%d, want 85/15", got.BgGradient, got.BgGradientSpread)
+	}
+	got.BgGradient = 150
+	got.BgGradientSpread = -5
+	saved, err := e.st.SaveSettings(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.BgGradient != 100 || saved.BgGradientSpread != 0 {
+		t.Fatalf("clamped bg gradient = %d/%d, want 100/0", saved.BgGradient, saved.BgGradientSpread)
+	}
+}
+
 func TestInvalidSettingsRejected(t *testing.T) {
 	e := newTestEnv(t, "")
 	rec := e.raw("PUT", "/api/settings", map[string]interface{}{"themeMode": "purple", "radius": 8, "draftLimit": 3})

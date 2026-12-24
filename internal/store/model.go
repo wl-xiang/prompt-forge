@@ -129,13 +129,17 @@ type Settings struct {
 	ThemeColor string `json:"themeColor"`
 	// ColorScheme 选用整套配色变量方案，取值由 validColorSchemes 约束，
 	// 前端 theme.ts 据此覆盖基础调色板。
-	ColorScheme     string  `json:"colorScheme"`
-	Radius          int     `json:"radius"`
-	DraftLimit      int     `json:"draftLimit"`
-	SidebarWidth    int     `json:"sidebarWidth"`
-	SplitRatio      float64 `json:"splitRatio"`
-	LastWorkspaceID string  `json:"lastWorkspaceId"`
-	LastThreadID    string  `json:"lastThreadId"`
+	ColorScheme string `json:"colorScheme"`
+	// BgGradient 是背景渐变浓度（0-100，0 为纯底色无渐变），始终使用 ThemeColor 生成。
+	BgGradient int `json:"bgGradient"`
+	// BgGradientSpread 是背景渐变扩散程度（0-100，数值越大颜色铺开范围越广）。
+	BgGradientSpread int     `json:"bgGradientSpread"`
+	Radius           int     `json:"radius"`
+	DraftLimit       int     `json:"draftLimit"`
+	SidebarWidth     int     `json:"sidebarWidth"`
+	SplitRatio       float64 `json:"splitRatio"`
+	LastWorkspaceID  string  `json:"lastWorkspaceId"`
+	LastThreadID     string  `json:"lastThreadId"`
 	// AutoNameThread creates new threads directly with thread_<mmdd_HHMM>
 	// instead of asking for a title first.
 	AutoNameThread bool `json:"autoNameThread"`
@@ -159,6 +163,8 @@ func DefaultSettings() Settings {
 		ThemeMode:           "system",
 		ThemeColor:          "#1783ff",
 		ColorScheme:         "default",
+		BgGradient:          40,
+		BgGradientSpread:    60,
 		Radius:              12,
 		DraftLimit:          4,
 		SidebarWidth:        280,

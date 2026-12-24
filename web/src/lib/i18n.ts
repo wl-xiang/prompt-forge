@@ -72,6 +72,14 @@ const en: EnDict = {
   '浅色': 'Light',
   '深色': 'Dark',
   '主题色': 'Accent color',
+  '背景渐变': 'Background gradient',
+  '重置': 'Reset',
+  '渐变浓度': 'Gradient intensity',
+  '颜色浓淡；调到 0% 即纯底色无渐变。': 'Color strength; set to 0% for a solid background without gradients.',
+  '渐变扩散程度': 'Gradient spread',
+  '数值越大，主题色渐变铺开的范围越广。': 'Higher values spread the accent color across a wider area.',
+  '主按钮在「默认」方案下跟随主题色；背景渐变始终使用上方主题色。':
+    'Primary buttons follow the accent color in the Default scheme; background gradients always use the accent color above.',
   '自定义主题色': 'Custom accent color',
   '配色方案': 'Color scheme',
   '方案说明': 'About schemes',
@@ -131,8 +139,8 @@ const en: EnDict = {
   '轻薄雾面与柔光折射，大面板半透明磨砂，正文条目保持高不透明度。':
     'Soft frosted surfaces and ambient refraction: translucent outer panels with high-opacity content items.',
   '毛玻璃主题': 'Glassmorphism theme',
-  '选择预设配色或材质风格；非默认方案会接管主题色。':
-    'Choose a palette or material style. Non-default schemes take over the accent color.',
+  '选择预设配色或材质风格；背景渐变始终跟随主题色。':
+    'Choose a palette or material style. Background gradients always follow the accent color.',
   // One Dark / GitHub / Nord / VS Code 为专有名词，无需翻译
 
   // ---- 侧边栏 / 工作区 ----
