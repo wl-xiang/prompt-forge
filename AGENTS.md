@@ -33,7 +33,10 @@
 
 - 组件统一用 `src/components/ui/` 下的基础组件，不要直接写一套新的按钮/弹窗样式。
 - 主题只通过 CSS 变量（`--primary`、`--radius-lg` 等）修改，由 `src/lib/theme.ts` 写入 `<html>`，不要在组件里硬编码颜色。
-- 视觉风格：中性灰白（深色模式为蓝灰墨色）为底，默认蓝色仅用于主操作、选中态和焦点；状态色用于成功、进行中和警告。使用细腻边框、分层阴影与适度圆角；窗口背景可用低饱和主题色渐变，大面板与浮层可用适度毛玻璃，但内容条目须保持高不透明度。不要紫色渐变、彩色光晕、大面积插画或每个区域都套卡片。
+- 视觉风格：参考 Kimi 官网的现代轻填充风格——主按钮为高饱和主题蓝（默认 `#1783ff` 派生至白字对比度 ≥ 4.5:1，深色模式同为白字）实心填充，hover 只加薄白叠层，不做位移或厚键帽阴影；次级/描边按钮用 `--fill-f2` 灰泡，侧栏与设置导航选中用 `--nav-active-bg` 中性柔灰气泡（无竖条、无描边）。
+- 材质与背景：顶栏、侧栏、大面板岛与浮层通过 `--glass-*` 令牌支持毛玻璃半透明（`colorScheme=aurora` 为琉璃毛玻璃），内容条目保持高不透明度。背景渐变严格双色：主题色 `themeColor` 为主色光斑 `glow A` + 可配置辅色 `bgSecondaryColor`（默认 `#ffffff`，禁止与主色相同）为辅色光斑 `glow B` 与线性渐变 0% 端；`bgPosMap` 的 CSS `angle` 必须指向主色位置 `posA`（0deg 向顶、90deg 向右、180deg 向底、270deg 向左，center 为 318deg），不能写反导致高亮上下颠倒。
+- 阴影与聚焦：外框阴影统一引用 `--shadow-xs/sm/md/lg/panel/row/chip/btn` 或 `--composer-shadow`（内部已乘 `--shadow-scale` / `--shadow-alpha` 支持 0–200% 缩放），新组件不要写死阴影长度。文本/Item 编辑/搜索/待编排输入聚焦只走 `--focus-border` + `--focus-halo`（非分层区规则带 `:focus:hover` 提权），不画粗蓝实心环；非输入控件保留键盘 `:focus-visible` 2px `--ring` 环。composer 聚焦由外层承担，内层 textarea 不画第二圈框。
+- 分栏把手与间距：左右、上下分隔条本体厚度严格等于 `--pf-gap`（6px），不撑大岛间距；把手固定为居中三个小圆点（`.pf-resize-handle` / `.pf-hresize-handle`），常态、悬停、聚焦、拖动都不画胶囊、底托、描边、白条或阴影，仅圆点变色微放大；Item/输入框高度拖条位于上下两个岛间隔正中。相邻圆角改动描边宽度或内距时必须按 `.agents/skills/nested-radius/SKILL.md` 公式重算，不在组件里手写近似圆角。
 
 ## 数据与接口
 
@@ -47,7 +50,7 @@
 
 - 统一用根目录 `Makefile`：`make web`、`make build`、`make test`、`make lint`、`make ci`。
 - `make build` 用 `go env GOOS/GOARCH` 动态探测本机平台，产物是 `dist/promptforge-<os>-<arch>`（Windows 带 `.exe`）；不要在脚本或文档里写死某个平台。本机自检只需当前平台，不要跑 `make build-all` 的发布矩阵。
-- `web/dist/index.html` 是提交进仓库的构建产物，改完前端必须重新 `make web` 并一起提交；CI 会校验它与源码一致。
+- `web/dist/index.html` 是提交进仓库的构建产物，改完前端必须重新 `make web` 并一起提交；CI 会校验它与源码一致。注意 `go:embed` 把 bundle 编译进 exe，浏览器复测前必须重新 `go build` 并重启测试进程，否则会一直看到旧包。
 - 不要提交 `web/node_modules`、`dist/`、数据目录、备份文件。
 
 ## 验收

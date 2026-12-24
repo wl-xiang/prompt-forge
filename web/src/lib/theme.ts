@@ -596,7 +596,7 @@ export function applyTheme(
     'top-center': { posA: ['50%', '-28%'], posB: ['50%', '118%'], angle: 0 },
     'top-right': { posA: ['110%', '-15%'], posB: ['-10%', '112%'], angle: 45 },
     'middle-left': { posA: ['-24%', '50%'], posB: ['122%', '50%'], angle: 270 },
-    center: { posA: ['50%', '46%'], posB: ['108%', '110%'], angle: 135 },
+    center: { posA: ['50%', '46%'], posB: ['108%', '110%'], angle: 318 },
     'middle-right': { posA: ['124%', '50%'], posB: ['-22%', '50%'], angle: 90 },
     'bottom-left': { posA: ['-10%', '115%'], posB: ['110%', '-12%'], angle: 225 },
     'bottom-center': { posA: ['50%', '128%'], posB: ['50%', '-18%'], angle: 180 },
