@@ -594,11 +594,9 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
-    border: 1px solid transparent;
-    border-radius: 999px;
     background-color: transparent;
     transform: translate(-50%, -50%);
-    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+    transition: gap 150ms ease;
   }
 
   .pf-resize-handle .pf-resize-grip {
@@ -620,19 +618,15 @@
     flex-shrink: 0;
     border-radius: 999px;
     background-color: hsl(var(--muted-foreground) / 0.88);
-    transition: background-color 150ms ease;
+    transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
   }
 
+  /* 悬停 / 拖动始终只反馈三个圆点本身，不铺底托、描边或阴影；大命中盒保持完全透明。 */
   .pf-resize-handle:hover .pf-resize-grip,
-  .pf-resize-handle:focus-visible .pf-resize-grip,
-  .pf-resize-handle:active .pf-resize-grip,
   .pf-resize-handle[data-resize-handle-active] .pf-resize-grip,
   .pf-hresize-handle:hover .pf-resize-grip,
-  .pf-hresize-handle:focus-visible .pf-resize-grip,
   .pf-hresize-handle:active .pf-resize-grip {
-    border-color: hsl(var(--primary) / 0.28);
-    background-color: hsl(var(--card) / 0.92);
-    box-shadow: var(--shadow-xs);
+    gap: 5px;
   }
 
   .pf-resize-handle:hover .pf-resize-grip > i,
@@ -642,12 +636,12 @@
   .pf-hresize-handle:focus-visible .pf-resize-grip > i,
   .pf-hresize-handle:active .pf-resize-grip > i {
     background-color: hsl(var(--primary-soft));
+    transform: scale(1.2);
   }
 
-  .pf-resize-handle:focus-visible .pf-resize-grip,
-  .pf-hresize-handle:focus-visible .pf-resize-grip {
-    outline: 2px solid hsl(var(--ring));
-    outline-offset: 2px;
+  .pf-resize-handle:focus-visible .pf-resize-grip > i,
+  .pf-hresize-handle:focus-visible .pf-resize-grip > i {
+    box-shadow: 0 0 0 2px hsl(var(--ring) / 0.24);
   }
 
   .pf-surface-inset {
@@ -796,15 +790,6 @@
 
   [data-color-scheme='aurora'] .pf-search-input:focus {
     background-color: hsl(var(--card) / 0.90);
-  }
-
-  [data-color-scheme='aurora'] .pf-resize-handle:hover .pf-resize-grip,
-  [data-color-scheme='aurora'] .pf-resize-handle:focus-visible .pf-resize-grip,
-  [data-color-scheme='aurora'] .pf-hresize-handle:hover .pf-resize-grip,
-  [data-color-scheme='aurora'] .pf-hresize-handle:focus-visible .pf-resize-grip {
-    background-color: hsl(var(--card) / 0.78);
-    -webkit-backdrop-filter: blur(10px) saturate(150%);
-    backdrop-filter: blur(10px) saturate(150%);
   }
 
   @supports not (backdrop-filter: blur(1px)) {
