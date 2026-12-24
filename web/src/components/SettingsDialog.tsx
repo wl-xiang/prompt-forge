@@ -14,6 +14,7 @@ import {
   RefreshCw,
   RotateCcw,
   ShieldCheck,
+  Sparkles,
   Sun,
   Trash2,
   Workflow,
@@ -192,6 +193,8 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
   if (!settings || !app) return null
 
   const current = sections.find((s) => s.key === section) ?? sections[0]
+  const activeScheme = schemePresets.find((s) => s.value === (settings.colorScheme || 'default')) ?? schemePresets[0]
+  const accentLocked = (settings.colorScheme || 'default') !== 'default'
 
   const appearance = (
     <>
@@ -216,13 +219,14 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
         </div>
         <div className="space-y-1.5">
           <Label>{t('主题色')}</Label>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className={cn('flex flex-wrap items-center gap-1.5', accentLocked && 'opacity-45')}>
             {presets.map((color) => (
               <button
                 key={color}
+                disabled={accentLocked}
                 onClick={() => void saveSettings({ themeColor: color })}
                 className={cn(
-                  'size-7 rounded-full border-[3px] border-card shadow-sm transition-transform hover:scale-110',
+                  'size-7 rounded-full border-[3px] border-card shadow-sm ring-1 ring-border/80 transition-transform hover:scale-110',
                   settings.themeColor.toLowerCase() === color && 'ring-2 ring-primary ring-offset-2 ring-offset-card',
                 )}
                 style={{ background: color }}
@@ -232,39 +236,78 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
             <input
               type="color"
               value={settings.themeColor || '#2563eb'}
+              disabled={accentLocked}
               onInput={(e) => previewColor((e.target as HTMLInputElement).value)}
               onChange={(e) => previewColor(e.target.value)}
               onBlur={(e) => void saveSettings({ themeColor: e.target.value })}
-              className="size-7 cursor-pointer rounded-full border border-border bg-transparent p-0.5 shadow-sm"
+              className="size-7 cursor-pointer rounded-full border border-border bg-transparent p-0.5 shadow-sm disabled:cursor-not-allowed"
               aria-label={t('自定义主题色')}
             />
           </div>
         </div>
       </div>
 
-      <div className={cn(cardClass, 'grid grid-cols-2 gap-3')}>
-        <div className="space-y-1.5">
-          <Label>{t('配色方案')}</Label>
-          <Select value={settings.colorScheme || 'default'} onValueChange={(v) => void saveSettings({ colorScheme: v })}>
-            <SelectTrigger className="h-9">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {schemePresets.map((s) => (
-                <SelectItem key={s.value} value={s.value}>
-                  {t(s.label)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p className="text-micro leading-5 text-muted-foreground">
-            {t('选择后整套界面配色以方案为准（含深浅两种模式）；自定义主题色仅对「默认」方案生效。')}
-          </p>
+      <div className={cn(cardClass, 'space-y-3')}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="space-y-0.5">
+            <Label>{t('配色方案')}</Label>
+            <p className="text-micro text-muted-foreground">{t('选择预设配色或材质风格；非默认方案会接管主题色。')}</p>
+          </div>
+          {activeScheme.glass && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary-muted/75 px-2.5 py-1 text-micro font-medium text-primary-soft shadow-xs">
+              <Sparkles className="size-3" />
+              {t('毛玻璃')}
+            </span>
+          )}
         </div>
-        <div className="space-y-1.5">
-          <Label>{t('语言')}</Label>
+
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {schemePresets.map((s) => {
+            const selected = (settings.colorScheme || 'default') === s.value
+            return (
+              <button
+                key={s.value}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => void saveSettings({ colorScheme: s.value })}
+                className={cn(
+                  'group flex min-w-0 flex-col gap-2 rounded-[var(--radius-inset-row)] border px-2.5 py-2 text-left transition-[border-color,background-color,box-shadow,transform]',
+                  selected
+                    ? 'border-primary/60 bg-primary-muted/55 shadow-[0_0_0_2px_hsl(var(--primary)/0.10)]'
+                    : 'border-border/80 bg-card/75 hover:-translate-y-0.5 hover:border-primary/35 hover:bg-card',
+                )}
+              >
+                <span
+                  className="flex h-7 w-full items-center gap-1 overflow-hidden rounded-[5px] border border-black/5 p-1 shadow-inner"
+                  style={{ background: s.swatches[2] }}
+                  aria-hidden
+                >
+                  <span className="h-full flex-[1.4] rounded-[3px]" style={{ background: s.swatches[0] }} />
+                  <span className="h-full flex-1 rounded-[3px]" style={{ background: s.swatches[1] }} />
+                  <span className="h-full w-4 rounded-[3px] border border-black/5 bg-white/80" />
+                </span>
+                <span className="flex w-full items-center justify-between gap-1 text-micro font-medium text-foreground">
+                  <span className="truncate">{t(s.label)}</span>
+                  {selected && <Check className="size-3.5 shrink-0 text-primary-soft" />}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+
+        <p className="text-micro leading-5 text-muted-foreground">
+          {activeScheme.glass
+            ? t('轻薄雾面与柔光折射，大面板半透明磨砂，正文条目保持高不透明度。')
+            : t('选择后整套界面配色以方案为准（含深浅两种模式）；自定义主题色仅对「默认」方案生效。')}
+        </p>
+
+        <div className="flex items-center justify-between gap-4 border-t border-border/60 pt-3">
+          <div className="min-w-0">
+            <Label htmlFor="ui-language">{t('语言')}</Label>
+            <p className="mt-0.5 text-micro text-muted-foreground">{t('界面显示语言。')}</p>
+          </div>
           <Select value={settings.language || 'zh'} onValueChange={(v) => void saveSettings({ language: v as 'zh' | 'en' })}>
-            <SelectTrigger className="h-9">
+            <SelectTrigger id="ui-language" className="h-9 w-[132px] shrink-0">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -275,7 +318,6 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
               ))}
             </SelectContent>
           </Select>
-          <p className="text-micro leading-5 text-muted-foreground">{t('界面显示语言。')}</p>
         </div>
       </div>
 

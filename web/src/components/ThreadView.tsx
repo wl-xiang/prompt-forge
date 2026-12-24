@@ -506,10 +506,17 @@ export function ThreadView({ thread }: { thread: ThreadDetail }) {
   const divider = (
     <PanelResizeHandle
       key="divider"
+      aria-label={t('调整编排区宽度')}
       className="pf-resize-handle"
       /* 拖动期间冻结条目折叠的实测，松手后再统一重算，避免列表边拖边跳 */
       onDragging={setResizing}
-    />
+    >
+      <span aria-hidden="true" className="pf-resize-grip">
+        <i />
+        <i />
+        <i />
+      </span>
+    </PanelResizeHandle>
   )
 
   // 只换 DOM 顺序：两个 Panel 的 id / 尺寸各自保留，待编排区宽度不会跟着位置翻。

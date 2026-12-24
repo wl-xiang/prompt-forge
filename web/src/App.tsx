@@ -226,6 +226,19 @@ export default function App() {
     }, 420)
   }, [])
 
+  const keyResizeSidebar = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (sidebarCollapsed || compact) return
+    const step = event.shiftKey ? 32 : 12
+    let next: number | null = null
+    if (event.key === 'ArrowLeft') next = sidebarWidth - step
+    else if (event.key === 'ArrowRight') next = sidebarWidth + step
+    if (next === null) return
+    event.preventDefault()
+    const clamped = clampSidebarWidth(next)
+    setSidebarWidth(clamped)
+    persistSidebarWidth(clamped)
+  }
+
   /** 侧边栏的分隔条自己拖动；比 Panel 更容易和折叠动画共存。窄窗走抽屉，不参与拖拽。 */
   const startSidebarResize = (event: React.PointerEvent<HTMLDivElement>) => {
     if (sidebarCollapsed || compact) return
@@ -248,6 +261,7 @@ export default function App() {
    * 拖动过程中不 setState（见 moveSidebarResize）：每帧 setState 会把侧栏列表和
    * 右侧条目整棵重渲染一遍，一帧 6ms 的脚本就是卡顿的来源。
    */
+  const workspaceMounted = Boolean(ready && app)
   useLayoutEffect(() => {
     const outer = sidebarRef.current
     const inner = sidebarInnerRef.current
@@ -261,7 +275,7 @@ export default function App() {
     const width = sidebarCollapsed ? 0 : sidebarWidth
     outer.style.width = `${width}px`
     inner.style.width = `${Math.max(0, width - 2)}px`
-  }, [sidebarWidth, sidebarCollapsed, compact])
+  }, [sidebarWidth, sidebarCollapsed, compact, workspaceMounted])
 
   const moveSidebarResize = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = sidebarDrag.current
@@ -467,13 +481,26 @@ export default function App() {
               role="separator"
               aria-orientation="vertical"
               aria-label={t('调整侧边栏宽度')}
+              aria-valuemin={200}
+              aria-valuemax={Math.min(520, Math.round(window.innerWidth * 0.42))}
+              aria-valuenow={sidebarWidth}
+              tabIndex={sidebarCollapsed || compact ? -1 : 0}
+              title={t('拖动调整宽度')}
+              data-resize-handle-active={resizingSidebar || undefined}
+              onKeyDown={keyResizeSidebar}
               onPointerDown={startSidebarResize}
               onPointerMove={moveSidebarResize}
               onPointerUp={endSidebarResize}
               onPointerCancel={endSidebarResize}
               onLostPointerCapture={endSidebarResize}
               className={cn('pf-resize-handle z-sticky shrink-0', (sidebarCollapsed || compact) && 'pointer-events-none w-0')}
-            />
+            >
+              <span aria-hidden="true" className="pf-resize-grip">
+                <i />
+                <i />
+                <i />
+              </span>
+            </div>
 
             <main className="flex min-h-0 min-w-0 flex-1 flex-col">
               {thread ? (

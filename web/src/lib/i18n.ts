@@ -126,6 +126,13 @@ const en: EnDict = {
 
   // ---- 配色方案名 ----
   '默认（跟随主题色）': 'Default (accent color)',
+  '琉璃毛玻璃': 'Aurora Glass',
+  '毛玻璃': 'Frosted glass',
+  '轻薄雾面与柔光折射，大面板半透明磨砂，正文条目保持高不透明度。':
+    'Soft frosted surfaces and ambient refraction: translucent outer panels with high-opacity content items.',
+  '毛玻璃主题': 'Glassmorphism theme',
+  '选择预设配色或材质风格；非默认方案会接管主题色。':
+    'Choose a palette or material style. Non-default schemes take over the accent color.',
   // One Dark / GitHub / Nord / VS Code 为专有名词，无需翻译
 
   // ---- 侧边栏 / 工作区 ----
@@ -446,6 +453,8 @@ const en: EnDict = {
   '重新连接': 'Reconnect',
   '正在打开工作区…': 'Opening workspace…',
   '调整侧边栏宽度': 'Resize sidebar',
+  '调整编排区宽度': 'Resize prompt panes',
+  '拖动调整宽度': 'Drag to resize width',
   '开始一个新的 Thread': 'Start a new thread',
   '按项目或阶段归档提示词，把零散条目编排成下一次高质量对话。':
     'Archive prompts by project or phase and turn scattered items into your next high-quality conversation.',

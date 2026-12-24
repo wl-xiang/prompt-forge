@@ -627,13 +627,15 @@ func TestInvalidSettingsRejected(t *testing.T) {
 
 func TestSettingsColorScheme(t *testing.T) {
 	e := newTestEnv(t, "")
-	state := e.do(t, "GET", "/api/state", nil)
-	settings := asMap(state["settings"])
-	settings["colorScheme"] = "one-dark"
-	e.do(t, "PUT", "/api/settings", settings)
-	again := e.do(t, "GET", "/api/settings", nil)
-	if again["colorScheme"].(string) != "one-dark" {
-		t.Fatalf("colorScheme not saved: %v", again)
+	for _, scheme := range []string{"one-dark", "aurora"} {
+		state := e.do(t, "GET", "/api/state", nil)
+		settings := asMap(state["settings"])
+		settings["colorScheme"] = scheme
+		e.do(t, "PUT", "/api/settings", settings)
+		again := e.do(t, "GET", "/api/settings", nil)
+		if again["colorScheme"].(string) != scheme {
+			t.Fatalf("colorScheme %q not saved: %v", scheme, again)
+		}
 	}
 	rec := e.raw("PUT", "/api/settings", map[string]interface{}{"colorScheme": "solarized"})
 	if rec.Code != http.StatusBadRequest {

@@ -95,7 +95,13 @@ type SchemeVars = Partial<
     | 'secondary' | 'secondary-foreground' | 'muted' | 'muted-foreground'
     | 'accent' | 'accent-foreground' | 'destructive' | 'destructive-foreground'
     | 'success' | 'success-foreground' | 'warning'
-    | 'border' | 'input' | 'ring' | 'shadow-color',
+    | 'border' | 'input' | 'ring' | 'shadow-color'
+    | 'fg-primary' | 'fg-secondary' | 'fg-tertiary' | 'fg-quiet'
+    | 'success-muted' | 'success-strong' | 'warning-muted' | 'warning-strong' | 'danger-muted'
+    | 'glass-panel-opacity' | 'glass-popover-opacity' | 'glass-blur' | 'glass-saturation'
+    | 'glass-edge' | 'glass-edge-opacity' | 'glass-sheen' | 'glass-accent' | 'glass-highlight-opacity'
+    | 'ambient-primary' | 'ambient-secondary' | 'ambient-tertiary' | 'ambient-linear'
+    | 'item-opacity' | 'section-opacity' | 'strip',
     string
   >
 >
@@ -322,7 +328,122 @@ const vscodeLight: SchemeVars = {
   'shadow-color': '220 25% 40%',
 }
 
+/**
+ * Aurora Glass（琉璃毛玻璃）：冰川青蓝 + 海雾绿的双色环境光。
+ * 面板透明、内容条目高不透明度，避免为了通透牺牲长文本可读性。
+ */
+const auroraLight: SchemeVars = {
+  background: '196 40% 95%',
+  shell: '202 44% 89%',
+  foreground: '211 32% 16%',
+  card: '0 0% 100%',
+  'card-foreground': '211 32% 16%',
+  popover: '0 0% 100%',
+  'popover-foreground': '211 32% 16%',
+  primary: '192 85% 31%',
+  'primary-hover': '192 88% 26%',
+  'primary-foreground': '0 0% 100%',
+  'primary-muted': '188 64% 91%',
+  'primary-soft': '192 86% 27%',
+  secondary: '200 32% 92%',
+  'secondary-foreground': '205 28% 22%',
+  muted: '198 30% 93%',
+  'muted-foreground': '204 16% 38%',
+  accent: '186 46% 90%',
+  'accent-foreground': '194 64% 23%',
+  destructive: '0 72% 47%',
+  'destructive-foreground': '0 0% 100%',
+  success: '162 62% 28%',
+  'success-foreground': '0 0% 100%',
+  warning: '32 92% 36%',
+  border: '198 28% 78%',
+  input: '196 24% 69%',
+  ring: '192 88% 32%',
+  'shadow-color': '205 48% 20%',
+  'fg-primary': '211 32% 16%',
+  'fg-secondary': '207 22% 27%',
+  'fg-tertiary': '204 15% 37%',
+  'fg-quiet': '203 12% 46%',
+  'success-muted': '158 52% 92%',
+  'success-strong': '162 64% 24%',
+  'warning-muted': '36 90% 92%',
+  'warning-strong': '28 90% 28%',
+  'danger-muted': '0 70% 95%',
+  'glass-panel-opacity': '0.56',
+  'glass-popover-opacity': '0.78',
+  'glass-blur': '28px',
+  'glass-saturation': '165%',
+  'glass-edge': '0 0% 100%',
+  'glass-edge-opacity': '0.88',
+  'glass-sheen': '0.46',
+  'glass-accent': '166 64% 45%',
+  'glass-highlight-opacity': '0.62',
+  'ambient-primary': '0.28',
+  'ambient-secondary': '0.26',
+  'ambient-tertiary': '0.20',
+  'ambient-linear': '0.78',
+  'item-opacity': '0.92',
+  'section-opacity': '0.54',
+  strip: '0.40',
+}
+
+const auroraDark: SchemeVars = {
+  background: '212 36% 10%',
+  shell: '214 44% 5%',
+  foreground: '204 28% 93%',
+  card: '206 28% 16%',
+  'card-foreground': '204 28% 93%',
+  popover: '206 28% 14%',
+  'popover-foreground': '204 28% 93%',
+  primary: '187 86% 58%',
+  'primary-hover': '187 90% 65%',
+  'primary-foreground': '210 48% 10%',
+  'primary-muted': '191 55% 20%',
+  'primary-soft': '187 86% 70%',
+  secondary: '209 24% 21%',
+  'secondary-foreground': '205 25% 90%',
+  muted: '209 24% 18%',
+  'muted-foreground': '205 16% 68%',
+  accent: '195 34% 23%',
+  'accent-foreground': '187 75% 84%',
+  destructive: '0 72% 64%',
+  'destructive-foreground': '0 0% 100%',
+  success: '160 52% 54%',
+  'success-foreground': '210 40% 10%',
+  warning: '36 88% 64%',
+  border: '203 25% 29%',
+  input: '202 22% 37%',
+  ring: '187 86% 58%',
+  'shadow-color': '214 60% 2%',
+  'fg-primary': '204 28% 94%',
+  'fg-secondary': '207 18% 80%',
+  'fg-tertiary': '205 14% 67%',
+  'fg-quiet': '205 11% 54%',
+  'success-muted': '160 42% 17%',
+  'success-strong': '160 50% 66%',
+  'warning-muted': '34 44% 19%',
+  'warning-strong': '36 86% 70%',
+  'danger-muted': '0 40% 21%',
+  'glass-panel-opacity': '0.56',
+  'glass-popover-opacity': '0.76',
+  'glass-blur': '28px',
+  'glass-saturation': '155%',
+  'glass-edge': '0 0% 100%',
+  'glass-edge-opacity': '0.16',
+  'glass-sheen': '0.075',
+  'glass-accent': '166 68% 42%',
+  'glass-highlight-opacity': '0.09',
+  'ambient-primary': '0.32',
+  'ambient-secondary': '0.24',
+  'ambient-tertiary': '0.18',
+  'ambient-linear': '0.56',
+  'item-opacity': '0.92',
+  'section-opacity': '0.46',
+  strip: '0.42',
+}
+
 const colorSchemePalettes: Record<string, ColorScheme> = {
+  aurora: { light: auroraLight, dark: auroraDark },
   'one-dark': { dark: oneDarkDark },
   github: { light: githubLightLight, dark: githubDarkDark },
   nord: { light: nordLightLight, dark: nordDark },
@@ -330,11 +451,12 @@ const colorSchemePalettes: Record<string, ColorScheme> = {
 }
 
 export const schemePresets = [
-  { value: 'default', label: '默认（跟随主题色）' },
-  { value: 'one-dark', label: 'One Dark' },
-  { value: 'github', label: 'GitHub' },
-  { value: 'nord', label: 'Nord' },
-  { value: 'vscode', label: 'VS Code' },
+  { value: 'aurora', label: '琉璃毛玻璃', swatches: ['#0e7490', '#34d399', '#e4f3f6'], glass: true },
+  { value: 'default', label: '默认（跟随主题色）', swatches: ['#2563eb', '#94a3b8', '#f1f5f9'], glass: false },
+  { value: 'one-dark', label: 'One Dark', swatches: ['#61afef', '#98c379', '#282c34'], glass: false },
+  { value: 'github', label: 'GitHub', swatches: ['#0969da', '#1f883d', '#f6f8fa'], glass: false },
+  { value: 'nord', label: 'Nord', swatches: ['#88c0d0', '#a3be8c', '#2e3440'], glass: false },
+  { value: 'vscode', label: 'VS Code', swatches: ['#007acc', '#3c3c3c', '#1e1e1e'], glass: false },
 ]
 
 /** 所有可能被方案覆盖的变量，切换方案前要先清掉上一套的内联值。 */
@@ -352,12 +474,14 @@ export function applyTheme(
 ): void {
   const root = document.documentElement
   const dark = resolveDark(settings.themeMode)
+  const schemeId = settings.colorScheme || 'default'
   root.classList.toggle('dark', dark)
+  root.dataset.colorScheme = schemeId
   root.style.colorScheme = dark ? 'dark' : 'light'
 
   // 配色方案：先清空上一套覆盖，再按当前深/浅模式套用；当前模式没有定义时回退内置令牌。
   schemeVarKeys.forEach((k) => root.style.removeProperty(`--${k}`))
-  const scheme = colorSchemePalettes[settings.colorScheme || 'default']
+  const scheme = colorSchemePalettes[schemeId]
   const palette = scheme ? (dark ? scheme.dark : scheme.light) : undefined
   if (palette) {
     Object.entries(palette).forEach(([k, v]) => root.style.setProperty(`--${k}`, v as string))

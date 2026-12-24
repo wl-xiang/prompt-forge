@@ -101,9 +101,14 @@
     --glass-edge: 0 0% 100%;
     --glass-edge-opacity: 0.68;
     --glass-sheen: 0.30;
+    --glass-accent: 172 60% 44%;
+    --glass-highlight-opacity: 0.45;
     --ambient-primary: 0.17;
     --ambient-secondary: 0.09;
+    --ambient-tertiary: 0.10;
     --ambient-linear: 0.72;
+    --item-opacity: 0.90;
+    --section-opacity: 0.75;
 
     /* ============ 设计令牌（详见 docs/design/05-UI设计系统与改造方案.md） ============
        下面四组令牌与亮度无关，深色模式不重复定义；颜色类令牌在 .dark 里单独覆盖。
@@ -224,8 +229,11 @@
     --glass-popover-opacity: 0.88;
     --glass-edge-opacity: 0.11;
     --glass-sheen: 0.045;
+    --glass-accent: 188 72% 42%;
+    --glass-highlight-opacity: 0.06;
     --ambient-primary: 0.22;
     --ambient-secondary: 0.12;
+    --ambient-tertiary: 0.14;
     --ambient-linear: 0.62;
 
     /* 深色下的前景层级：每一级都比浅色高 6~8 个亮度点，避免"一片灰" */
@@ -308,7 +316,8 @@
     background-color: hsl(var(--shell));
     background-image:
       radial-gradient(1000px 700px at -10% -15%, hsl(var(--primary) / var(--ambient-primary)), transparent 70%),
-      radial-gradient(900px 650px at 110% 8%, hsl(var(--primary-soft) / var(--ambient-secondary)), transparent 68%),
+      radial-gradient(900px 650px at 110% 8%, hsl(var(--glass-accent) / var(--ambient-secondary)), transparent 68%),
+      radial-gradient(960px 680px at 48% 112%, hsl(var(--primary-soft) / var(--ambient-tertiary)), transparent 72%),
       linear-gradient(135deg, hsl(var(--background)) 0%, hsl(var(--shell)) 52%, hsl(var(--primary-muted) / var(--ambient-linear)) 100%);
     background-attachment: fixed;
   }
@@ -553,28 +562,59 @@
     box-shadow: var(--shadow-panel), var(--highlight), inset 0 0 0 1px hsl(var(--border) / 0.18);
   }
 
-  /* 透明留白式分隔条：island 之间只留 x（6px）间距，悬停才出现细线 */
+  /* 固定三点把手：把手居中落在两块组件交界的留白里，整条 16px 区域都可命中拖拽，
+     不再依附某一块面板的侧边，也不画悬停才出现的细线。 */
   .pf-resize-handle {
-    @apply relative w-1.5 shrink-0 cursor-col-resize bg-transparent;
+    @apply relative flex w-4 shrink-0 cursor-col-resize items-center justify-center bg-transparent outline-none;
     touch-action: none;
+    user-select: none;
   }
 
-  .pf-resize-handle::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 50%;
-    width: 2px;
-    transform: translateX(-50%);
+  .pf-resize-grip {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    width: 14px;
+    height: 56px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    pointer-events: none;
+    border: 1px solid hsl(var(--border) / 0.9);
     border-radius: 999px;
-    background: transparent;
+    background-color: hsl(var(--card) / 0.94);
+    box-shadow: var(--shadow-xs), inset 0 1px 0 hsl(0 0% 100% / 0.32);
+    transition: transform 150ms ease, border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .pf-resize-grip > i {
+    display: block;
+    width: 3.5px;
+    height: 3.5px;
+    border-radius: 999px;
+    background-color: hsl(var(--muted-foreground));
     transition: background-color 150ms ease;
   }
 
-  .pf-resize-handle:hover::after,
-  .pf-resize-handle[data-resize-handle-active]::after {
-    background: hsl(var(--primary) / 0.5);
+  .pf-resize-handle:hover .pf-resize-grip,
+  .pf-resize-handle:focus-visible .pf-resize-grip,
+  .pf-resize-handle[data-resize-handle-active] .pf-resize-grip {
+    transform: scale(1.06);
+    border-color: hsl(var(--primary) / 0.48);
+    background-color: hsl(var(--primary-muted) / 0.96);
+    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.12), var(--shadow-sm);
+  }
+
+  .pf-resize-handle:hover .pf-resize-grip > i,
+  .pf-resize-handle:focus-visible .pf-resize-grip > i,
+  .pf-resize-handle[data-resize-handle-active] .pf-resize-grip > i {
+    background-color: hsl(var(--primary-soft));
+  }
+
+  .pf-resize-handle:focus-visible .pf-resize-grip {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
   }
 
   .pf-surface-inset {
@@ -622,6 +662,125 @@
 
   .pf-range:focus-visible {
     outline: none;
+  }
+
+  /* ============ Aurora Glass（琉璃毛玻璃）专属材质层 ============
+     配色与模糊参数来自 theme.ts 的 --glass-* / --ambient-*，这里只负责光影与表面层次，
+     不改变尺寸、圆角公式或业务结构；内容条目仍保持高不透明度。 */
+  [data-color-scheme='aurora'] .pf-island {
+    position: relative;
+    border-color: hsl(var(--glass-edge) / var(--glass-edge-opacity));
+    box-shadow:
+      var(--shadow-panel),
+      inset 0 1px 0 hsl(var(--glass-edge) / var(--glass-highlight-opacity)),
+      inset 0 0 0 1px hsl(var(--border) / 0.20);
+  }
+
+  [data-color-scheme='aurora'] .pf-island::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    box-shadow: inset 1px 0 0 hsl(var(--glass-edge) / var(--glass-sheen));
+  }
+
+  [data-color-scheme='aurora'] .pf-topbar {
+    box-shadow: var(--shadow-md), inset 0 1px 0 hsl(var(--glass-edge) / var(--glass-highlight-opacity));
+  }
+
+  [data-color-scheme='aurora'] .pf-strip {
+    border-color: hsl(var(--border) / 0.55);
+  }
+
+  [data-color-scheme='aurora'] .pf-pane-header {
+    border-color: hsl(var(--border) / 0.55);
+  }
+
+  [data-color-scheme='aurora'] .pf-section {
+    background-color: hsl(var(--card) / var(--section-opacity));
+    border-color: hsl(var(--glass-edge) / var(--glass-edge-opacity));
+    box-shadow: inset 0 1px 0 hsl(var(--glass-edge) / var(--glass-sheen)), var(--shadow-xs);
+  }
+
+  [data-color-scheme='aurora'] .pf-item {
+    background-color: hsl(var(--card) / var(--item-opacity));
+    border-color: hsl(var(--border) / 0.72);
+    box-shadow: var(--shadow-xs), inset 0 1px 0 hsl(var(--glass-edge) / 0.35);
+  }
+
+  [data-color-scheme='aurora'] .pf-item:hover {
+    border-color: hsl(var(--primary) / 0.34);
+    box-shadow: var(--shadow-sm);
+  }
+
+  [data-color-scheme='aurora'] .pf-composer {
+    background-color: hsl(var(--card) / var(--section-opacity));
+    border-color: hsl(var(--border) / 0.62);
+  }
+
+  [data-color-scheme='aurora'] .pf-tab-active {
+    border-color: hsl(var(--primary) / 0.20);
+    background-image: linear-gradient(180deg, hsl(var(--card) / 0.98), hsl(var(--primary-muted) / 0.88));
+    box-shadow: var(--shadow-sm), 0 0 0 1px hsl(var(--glass-edge) / 0.35);
+  }
+
+  [data-color-scheme='aurora'] .pf-thread-active {
+    background-image: linear-gradient(90deg, hsl(var(--primary) / 0.14), hsl(var(--primary-muted) / 0.72));
+    box-shadow: inset 0 0 0 1px hsl(var(--primary) / 0.18), 0 8px 20px -14px hsl(var(--primary) / 0.45);
+  }
+
+  [data-color-scheme='aurora'] .pf-count,
+  [data-color-scheme='aurora'] .pf-seq {
+    border: 1px solid hsl(var(--border) / 0.55);
+    box-shadow: none;
+  }
+
+  [data-color-scheme='aurora'] .pf-btn-primary {
+    background-image: linear-gradient(180deg, hsl(0 0% 100% / 0.16), transparent 62%),
+      linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-hover)));
+    box-shadow: 0 1px 2px hsl(var(--primary) / 0.24), 0 8px 20px -10px hsl(var(--primary) / 0.52), inset 0 1px 0 hsl(0 0% 100% / 0.22);
+  }
+
+  [data-color-scheme='aurora'] .pf-btn-outline {
+    background-color: hsl(var(--card) / 0.74);
+    border-color: hsl(var(--border) / 0.76);
+    box-shadow: var(--shadow-xs), inset 0 1px 0 hsl(var(--glass-edge) / 0.42);
+  }
+
+  [data-color-scheme='aurora'] .pf-btn-outline:hover {
+    background-color: hsl(var(--card) / 0.94);
+    border-color: hsl(var(--primary) / 0.34);
+  }
+
+  [data-color-scheme='aurora'] .pf-search-input {
+    background-color: hsl(var(--card) / 0.62);
+    border-color: hsl(var(--border) / 0.70);
+    box-shadow: inset 0 1px 2px hsl(var(--shadow-color) / 0.05), 0 1px 0 hsl(var(--glass-edge) / 0.35);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    backdrop-filter: blur(16px) saturate(150%);
+  }
+
+  [data-color-scheme='aurora'] .pf-search-input:focus {
+    background-color: hsl(var(--card) / 0.90);
+  }
+
+  [data-color-scheme='aurora'] .pf-resize-grip {
+    background-color: hsl(var(--card) / 0.76);
+    border-color: hsl(var(--glass-edge) / var(--glass-edge-opacity));
+    box-shadow: var(--shadow-sm), inset 0 1px 0 hsl(var(--glass-edge) / 0.55);
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
+    backdrop-filter: blur(12px) saturate(150%);
+  }
+
+  @supports not (backdrop-filter: blur(1px)) {
+    [data-color-scheme='aurora'] .pf-section,
+    [data-color-scheme='aurora'] .pf-composer,
+    [data-color-scheme='aurora'] .pf-btn-outline,
+    [data-color-scheme='aurora'] .pf-search-input,
+    [data-color-scheme='aurora'] .pf-resize-grip {
+      background-color: hsl(var(--card) / 0.97);
+    }
   }
 
   .pf-range::-moz-range-track {

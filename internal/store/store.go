@@ -319,6 +319,7 @@ func (s *Store) GetSettings() (Settings, error) {
 // github-dark / github-light 已合并为 github（随深浅模式自适应），旧值加载时回落 default。
 var validColorSchemes = map[string]bool{
 	"default":  true,
+	"aurora":   true,
 	"one-dark": true,
 	"github":   true,
 	"nord":     true,
