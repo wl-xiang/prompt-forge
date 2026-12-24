@@ -4,6 +4,7 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import {
   Check,
   ChevronDown,
+  Clock,
   Eraser,
   Inbox as InboxIcon,
   ListChecks,
@@ -173,6 +174,29 @@ export function Inbox({
     await onAddToBatch(target.id, picked)
   }
 
+  // 自动选中当前 Thread 最后编辑的草稿批次：优先本会话 applyThread 记录的变更批次，
+  // 重启后没有会话记录时按批次内条目的最新 updatedAt 取最近修改过的草稿。
+  const selectLastEditedDraft = () => {
+    if (drafts.length === 0) {
+      notify(t('当前 Thread 还没有草稿批次'), 'info')
+      return
+    }
+    const trackedId = useStore.getState().lastEditedBatchId
+    const tracked = drafts.find((d) => d.id === trackedId)
+    const activity = (b: BatchDetail) => {
+      let ts = ''
+      for (const item of b.items) if (item.updatedAt && item.updatedAt > ts) ts = item.updatedAt
+      for (const sec of b.sections) {
+        for (const item of sec.items) if (item.updatedAt && item.updatedAt > ts) ts = item.updatedAt
+      }
+      return ts
+    }
+    const latestByTime = [...drafts].sort(
+      (a, b) => activity(b).localeCompare(activity(a)) || b.sortOrder - a.sortOrder,
+    )[0]
+    setTargetId((tracked ?? latestByTime).id)
+  }
+
   /**
    * 拖上沿调节输入框高度。拖拽过程中直接把高度写到 DOM，
    * 配合 textarea 去掉 height 过渡，才能做到 1:1 跟手。
@@ -290,6 +314,18 @@ export function Inbox({
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            <Tooltip content={t('自动选择最后编辑的草稿批次')}>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                onClick={selectLastEditedDraft}
+                aria-label={t('自动选择最后编辑的草稿批次')}
+                data-testid="pick-last-edited-batch"
+              >
+                <Clock />
+              </Button>
+            </Tooltip>
             <Button size="sm" onClick={addSelected} disabled={saving}>
               <ListPlus />
               {t('加入')}
@@ -364,7 +400,7 @@ export function Inbox({
       {/* 输入区自成 island：内距 5px + island 描边 1px = d = x；composer 内距同样 5px，
           textarea 与 composer 弧同心，与 island 卡片走同一套同心链 20 → 14 → 8 */}
       <footer className="pf-island flex shrink-0 flex-col p-[var(--pf-inset-1)]">
-        <div className="pf-composer border border-border/70 p-[var(--pf-inset-1)] transition-within">
+        <div className="pf-composer border p-[var(--pf-inset-1)] transition-within">
           <textarea
             ref={areaRef}
             value={draft}

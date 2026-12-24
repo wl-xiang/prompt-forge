@@ -634,11 +634,12 @@ func TestBgGradientSettings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if settings.BgGradient != 40 || settings.BgGradientSpread != 60 {
-		t.Fatalf("default bg gradient = %d/%d, want 40/60", settings.BgGradient, settings.BgGradientSpread)
+	if settings.BgGradient != 40 || settings.BgGradientSpread != 60 || settings.BgGradientPosition != "top-left" {
+		t.Fatalf("default bg gradient = %d/%d/%s, want 40/60/top-left", settings.BgGradient, settings.BgGradientSpread, settings.BgGradientPosition)
 	}
 	settings.BgGradient = 85
 	settings.BgGradientSpread = 15
+	settings.BgGradientPosition = "bottom-right"
 	if _, err := e.st.SaveSettings(settings); err != nil {
 		t.Fatal(err)
 	}
@@ -646,17 +647,18 @@ func TestBgGradientSettings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.BgGradient != 85 || got.BgGradientSpread != 15 {
-		t.Fatalf("saved bg gradient = %d/%d, want 85/15", got.BgGradient, got.BgGradientSpread)
+	if got.BgGradient != 85 || got.BgGradientSpread != 15 || got.BgGradientPosition != "bottom-right" {
+		t.Fatalf("saved bg gradient = %d/%d/%s, want 85/15/bottom-right", got.BgGradient, got.BgGradientSpread, got.BgGradientPosition)
 	}
 	got.BgGradient = 150
 	got.BgGradientSpread = -5
+	got.BgGradientPosition = "nowhere"
 	saved, err := e.st.SaveSettings(got)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if saved.BgGradient != 100 || saved.BgGradientSpread != 0 {
-		t.Fatalf("clamped bg gradient = %d/%d, want 100/0", saved.BgGradient, saved.BgGradientSpread)
+	if saved.BgGradient != 100 || saved.BgGradientSpread != 0 || saved.BgGradientPosition != "top-left" {
+		t.Fatalf("clamped bg gradient = %d/%d/%s, want 100/0/top-left", saved.BgGradient, saved.BgGradientSpread, saved.BgGradientPosition)
 	}
 }
 

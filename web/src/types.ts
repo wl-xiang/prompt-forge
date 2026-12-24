@@ -1,4 +1,14 @@
 export type ThemeMode = 'system' | 'light' | 'dark'
+export type BgGradientPosition =
+  | 'top-left'
+  | 'top-center'
+  | 'top-right'
+  | 'middle-left'
+  | 'center'
+  | 'middle-right'
+  | 'bottom-left'
+  | 'bottom-center'
+  | 'bottom-right'
 export type Progress = 'pending' | 'in_progress' | 'done' | ''
 export type BatchStatus = 'draft' | 'sent'
 
@@ -11,6 +21,8 @@ export interface Settings {
   bgGradient: number
   /** 背景渐变扩散程度（0-100）。 */
   bgGradientSpread: number
+  /** 背景渐变主高亮位置。 */
+  bgGradientPosition: BgGradientPosition
   radius: number
   draftLimit: number
   sidebarWidth: number

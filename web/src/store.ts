@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { ApiError, api } from '@/lib/api'
 import { resolveLang } from '@/lib/i18n'
-import type { AppState, ThreadDetail } from '@/types'
+import type { AppState, BatchDetail, ThreadDetail } from '@/types'
 
 export interface ToastAction {
   label: string
@@ -37,6 +37,8 @@ interface Store {
   toasts: Toast[]
   selected: string[]
   activeBatchId: string | null
+  /** 当前 Thread 最近一次实际变更的草稿批次（供待编排区一键选择目标批次）。 */
+  lastEditedBatchId: string | null
   view: BoardView
   filter: string
   onlyUnfinished: boolean
@@ -75,6 +77,43 @@ const toastStartedAt = new Map<number, number>()
 
 const lastThreadKey = 'promptforge.lastThread'
 
+/** 草稿批次的可编辑内容签名：标题、说明、条目增删/正文/位置变化都会改变它。 */
+function batchEditSignature(b: BatchDetail): string {
+  return [
+    b.status,
+    b.title,
+    b.intro,
+    ...b.items.map((i) => `${i.id}:${i.updatedAt}:${i.body}`),
+    ...b.sections.flatMap((s) => [`${s.id}:${s.title}`, ...s.items.map((i) => `${i.id}:${i.updatedAt}:${i.body}`)]),
+  ].join('|')
+}
+
+function latestItemTime(b: BatchDetail): string {
+  let ts = ''
+  for (const i of b.items) if (i.updatedAt && i.updatedAt > ts) ts = i.updatedAt
+  for (const s of b.sections) for (const i of s.items) if (i.updatedAt && i.updatedAt > ts) ts = i.updatedAt
+  return ts
+}
+
+/** 在 applyThread 的新旧 Thread 对比中找出本次被编辑的草稿批次；纯切换选中/聚焦不改它。 */
+function findEditedDraftBatch(prev: ThreadDetail, next: ThreadDetail): string | null {
+  const prevById = new Map(prev.batches.map((b) => [b.id, b]))
+  let best: BatchDetail | null = null
+  for (const d of next.batches) {
+    if (d.status !== 'draft') continue
+    const old = prevById.get(d.id)
+    if (old && batchEditSignature(old) === batchEditSignature(d)) continue
+    if (!best) {
+      best = d
+      continue
+    }
+    const ta = latestItemTime(d)
+    const tb = latestItemTime(best)
+    if (ta !== tb ? ta > tb : d.sortOrder > best.sortOrder) best = d
+  }
+  return best ? best.id : null
+}
+
 export const useStore = create<Store>((set, get) => {
   const stopToastTimer = (id: number) => {
     const handle = toastTimers.get(id)
@@ -110,6 +149,7 @@ export const useStore = create<Store>((set, get) => {
   toasts: [],
   selected: [],
   activeBatchId: null,
+  lastEditedBatchId: null,
   view: 'draft',
   filter: '',
   onlyUnfinished: false,
@@ -156,6 +196,7 @@ export const useStore = create<Store>((set, get) => {
         selected: [],
         view: 'draft',
         activeBatchId: drafts[0]?.id ?? null,
+        lastEditedBatchId: null,
         filter: '',
         onlyUnfinished: false,
         focus: null,
@@ -172,9 +213,15 @@ export const useStore = create<Store>((set, get) => {
     const drafts = thread.batches.filter((b) => b.status === 'draft')
     const active = get().activeBatchId
     const stillThere = drafts.some((d) => d.id === active)
+    const prevTracked = current && current.thread.id === thread.thread.id ? get().lastEditedBatchId : null
+    const edited = current && current.thread.id === thread.thread.id ? findEditedDraftBatch(current, thread) : null
+    const candidate = edited ?? prevTracked
+    const lastEditedBatchId =
+      candidate && drafts.some((d) => d.id === candidate) ? candidate : null
     set({
       thread,
       activeBatchId: stillThere ? active : (drafts[0]?.id ?? null),
+      lastEditedBatchId,
       selected: get().selected.filter((id) => threadHolds(thread, id)),
     })
     if (current && current.thread.id !== thread.thread.id) {

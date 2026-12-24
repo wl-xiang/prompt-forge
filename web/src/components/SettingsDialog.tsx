@@ -26,7 +26,7 @@ import { applyTheme, schemePresets } from '@/lib/theme'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useStore } from '@/store'
-import type { Backup, ThemeMode } from '@/types'
+import type { Backup, BgGradientPosition, ThemeMode } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -68,8 +68,21 @@ const sections: { key: SectionKey; label: string; icon: typeof Palette; hint: st
   { key: 'about', label: '关于', icon: Info, hint: '版本与远程访问' },
 ]
 
-const cardClass = 'rounded-[var(--radius-dialog-child)] border border-border/75 bg-card/55 px-3.5 py-3'
+const cardClass = 'rounded-[var(--radius-dialog-child)] border border-border/75 bg-card/55 px-3.5 py-3 shadow-xs'
 const segActiveClass = 'pf-seg-btn pf-seg-btn-active font-medium text-foreground'
+
+/** 背景渐变主高亮位置的九宫格选项：dot 为 0–8 对应的圆点下标。 */
+const gradientPositionOptions: { value: BgGradientPosition; label: string; dot: number }[] = [
+  { value: 'top-left', label: '左上', dot: 0 },
+  { value: 'top-center', label: '顶部居中', dot: 1 },
+  { value: 'top-right', label: '右上', dot: 2 },
+  { value: 'middle-left', label: '左侧居中', dot: 3 },
+  { value: 'center', label: '正中心', dot: 4 },
+  { value: 'middle-right', label: '右侧居中', dot: 5 },
+  { value: 'bottom-left', label: '左下', dot: 6 },
+  { value: 'bottom-center', label: '底部居中', dot: 7 },
+  { value: 'bottom-right', label: '右下', dot: 8 },
+]
 const segIdleClass = 'pf-seg-btn font-normal text-muted-foreground'
 
 export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; onOpenTrash: () => void }) {
@@ -210,6 +223,8 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
 
   const current = sections.find((s) => s.key === section) ?? sections[0]
   const activeScheme = schemePresets.find((s) => s.value === (settings.colorScheme || 'default')) ?? schemePresets[0]
+  const activeBgPosition =
+    gradientPositionOptions.find((pos) => pos.value === settings.bgGradientPosition) ?? gradientPositionOptions[0]
 
   const appearance = (
     <>
@@ -340,7 +355,9 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
           <button
             type="button"
             className="text-micro text-muted-foreground transition-colors hover:text-foreground"
-            onClick={() => void saveSettings({ bgGradient: 40, bgGradientSpread: 60 })}
+            onClick={() =>
+              void saveSettings({ bgGradient: 40, bgGradientSpread: 60, bgGradientPosition: 'top-left' })
+            }
           >
             {t('重置')}
           </button>
@@ -349,6 +366,48 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
           className="pf-bg-preview h-10 w-full rounded-[var(--radius-sm)] border border-border/70"
           aria-hidden="true"
         />
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <Label>{t('高亮位置')}</Label>
+            <span className="text-micro text-muted-foreground">{t(activeBgPosition.label)}</span>
+          </div>
+          <div className="grid grid-cols-9 gap-1.5" role="radiogroup" aria-label={t('高亮位置')}>
+            {gradientPositionOptions.map((pos) => {
+              const active = activeBgPosition.value === pos.value
+              return (
+                <button
+                  key={pos.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  aria-label={t(pos.label)}
+                  title={t(pos.label)}
+                  data-position={pos.value}
+                  onClick={() => void saveSettings({ bgGradientPosition: pos.value })}
+                  className={cn(
+                    'flex h-8 items-center justify-center rounded-md border transition-[background-color,border-color,color,box-shadow]',
+                    active
+                      ? 'border-primary/40 bg-primary-muted/60 text-primary shadow-xs'
+                      : 'border-border/70 bg-card/80 text-muted-foreground/60 hover:border-input hover:text-foreground',
+                  )}
+                >
+                  <span className="flex w-[21px] flex-wrap items-center justify-center gap-[3px]" aria-hidden="true">
+                    {Array.from({ length: 9 }, (_, index) => (
+                      <span key={index} className="flex size-[5px] items-center justify-center">
+                        <span
+                          className={cn(
+                            'block rounded-full bg-current',
+                            index === pos.dot ? 'size-[4px]' : 'size-[2px] opacity-40',
+                          )}
+                        />
+                      </span>
+                    ))}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
         <div className="space-y-1">
           <div className="flex items-center justify-between">
             <Label htmlFor="bg-gradient-strength" className="font-normal text-muted-foreground">

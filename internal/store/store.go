@@ -267,6 +267,10 @@ func (s *Store) GetSettings() (Settings, error) {
 			if n, err := strconv.Atoi(v); err == nil {
 				out.BgGradientSpread = clampInt(n, 0, 100)
 			}
+		case "bgGradientPosition":
+			if validBgGradientPositions[v] {
+				out.BgGradientPosition = v
+			}
 		case "draftLimit":
 			if n, err := strconv.Atoi(v); err == nil {
 				out.DraftLimit = clampInt(n, 1, 10)
@@ -335,6 +339,13 @@ var validColorSchemes = map[string]bool{
 	"vscode":   true,
 }
 
+// validBgGradientPositions 与前端设置页的背景高亮位置九宫格一致。
+var validBgGradientPositions = map[string]bool{
+	"top-left": true, "top-center": true, "top-right": true,
+	"middle-left": true, "center": true, "middle-right": true,
+	"bottom-left": true, "bottom-center": true, "bottom-right": true,
+}
+
 // validUiScales 与前端设置页的字体大小档位一致。
 var validUiScales = map[int]bool{90: true, 100: true, 110: true, 125: true}
 
@@ -382,12 +393,16 @@ func (s *Store) SaveSettings(in Settings) (Settings, error) {
 	}
 	in.BgGradient = clampInt(in.BgGradient, 0, 100)
 	in.BgGradientSpread = clampInt(in.BgGradientSpread, 0, 100)
+	if !validBgGradientPositions[in.BgGradientPosition] {
+		in.BgGradientPosition = DefaultSettings().BgGradientPosition
+	}
 	pairs := map[string]string{
 		"themeMode":           in.ThemeMode,
 		"themeColor":          in.ThemeColor,
 		"colorScheme":         in.ColorScheme,
 		"bgGradient":          strconv.Itoa(in.BgGradient),
 		"bgGradientSpread":    strconv.Itoa(in.BgGradientSpread),
+		"bgGradientPosition":  in.BgGradientPosition,
 		"radius":              strconv.Itoa(in.Radius),
 		"draftLimit":          strconv.Itoa(in.DraftLimit),
 		"sidebarWidth":        strconv.Itoa(in.SidebarWidth),

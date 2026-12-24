@@ -40,7 +40,7 @@
     --btn-primary-overlay: hsl(0 0% 100% / 0.08);
     --btn-press-overlay: hsl(0 0% 0% / 0.08);
     --on-solid: 0 0% 100%;
-    --composer-shadow: 0 4px 12px hsl(0 0% 0% / 0.03), 0 5px 16px -4px hsl(0 0% 0% / 0.07);
+    --composer-shadow: 0 2px 4px hsl(0 0% 0% / 0.025), 0 8px 24px -6px hsl(0 0% 0% / 0.07), 0 20px 40px -20px hsl(0 0% 0% / 0.08);
     /* 全局嵌套间距 x：island 之间的边距与所有嵌套圆角的 d（描边只计一次）共用同一个值，
        运行时由 theme.ts 写入并据此重算全部嵌套半径，这里只是首帧回退值。 */
     --pf-gap: 6px;
@@ -83,13 +83,17 @@
     --raise-bottom: 0.004;
     --sink: 0.012;
     --strip: 0.42;
-    --shadow-xs: 0 1px 2px hsl(0 0% 0% / 0.04);
-    --shadow-sm: 0 2px 8px hsl(0 0% 0% / 0.05), 0 1px 2px hsl(0 0% 0% / 0.03);
-    --shadow-md: 0 4px 16px hsl(0 0% 0% / 0.08), 0 2px 4px hsl(0 0% 0% / 0.04);
-    --shadow-lg: 0 16px 40px hsl(0 0% 0% / 0.12), 0 4px 12px hsl(0 0% 0% / 0.05);
-    --shadow-chip: 0 1px 2px hsl(0 0% 0% / 0.03);
-    --shadow-panel: 0 1px 2px hsl(0 0% 0% / 0.03), 0 8px 24px -16px hsl(0 0% 0% / 0.10);
+    /* 分层环境投影：近处贴边接触影 + 中景柔光 + 远景弥散影，浅色不脏、深色靠层次浮起。 */
+    --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.035), 0 0.5px 1px hsl(var(--shadow-color) / 0.03);
+    --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.03), 0 3px 10px -2px hsl(var(--shadow-color) / 0.06);
+    --shadow-md: 0 2px 4px -1px hsl(var(--shadow-color) / 0.04), 0 8px 22px -6px hsl(var(--shadow-color) / 0.10);
+    --shadow-lg: 0 4px 10px -2px hsl(var(--shadow-color) / 0.05), 0 22px 48px -14px hsl(var(--shadow-color) / 0.16), 0 2px 6px hsl(var(--shadow-color) / 0.04);
+    --shadow-chip: 0 1px 1.5px hsl(var(--shadow-color) / 0.03);
+    --shadow-row: 0 1px 1.5px hsl(var(--shadow-color) / 0.028), 0 2px 6px -1px hsl(var(--shadow-color) / 0.04);
+    --shadow-panel: 0 1px 2px hsl(var(--shadow-color) / 0.03), 0 4px 14px -4px hsl(var(--shadow-color) / 0.055), 0 16px 36px -18px hsl(var(--shadow-color) / 0.09);
     --highlight: inset 0 1px 0 hsl(0 0% 100% / 0.65);
+    --focus-border: hsl(var(--primary) / 0.26);
+    --focus-halo: 0 0 0 3px hsl(var(--primary) / 0.05);
     --primary-highlight: none;
 
     /* 实体键帽按钮材质令牌：受光高光、底部暗边、接触投影、环境投影固定 4 个槽位，保证按下平滑过渡。 */
@@ -149,13 +153,17 @@
     --glass-sheen: 0.12;
     --glass-accent: 172 60% 44%;
     --glass-highlight-opacity: 0.45;
-    --ambient-primary: 0.12;
-    --ambient-secondary: 0.09;
-    --ambient-tertiary: 0.08;
-    --ambient-linear: 0.26;
+    --ambient-primary: 0.15;
+    --ambient-secondary: 0.075;
+    --ambient-tertiary: 0.07;
+    --ambient-linear: 0.24;
     --bg-glow-a: 212 100% 62%;
     --bg-glow-b: 230 100% 66%;
     --bg-glow-c: 194 100% 64%;
+    --bg-pos-a: -10% -15%;
+    --bg-pos-b: 110% 8%;
+    --bg-pos-c: 48% 112%;
+    --bg-angle: 135deg;
     --bg-stop-a: 71%;
     --bg-stop-b: 68%;
     --bg-stop-c: 69%;
@@ -264,13 +272,16 @@
     --raise-bottom: 0.006;
     --sink: 0.05;
     --strip: 0.40;
-    --shadow-xs: 0 1px 2px hsl(0 0% 0% / 0.22);
-    --shadow-sm: 0 2px 8px hsl(0 0% 0% / 0.28);
-    --shadow-md: 0 4px 16px hsl(0 0% 0% / 0.36);
-    --shadow-lg: 0 16px 40px hsl(0 0% 0% / 0.48);
-    --shadow-chip: none;
-    --shadow-panel: 0 2px 10px hsl(0 0% 0% / 0.26), 0 14px 32px -20px hsl(0 0% 0% / 0.45);
+    --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.32), 0 0.5px 1px hsl(var(--shadow-color) / 0.22);
+    --shadow-sm: 0 2px 6px hsl(var(--shadow-color) / 0.30), 0 1px 2px hsl(var(--shadow-color) / 0.24);
+    --shadow-md: 0 6px 20px -4px hsl(var(--shadow-color) / 0.48), 0 2px 6px hsl(var(--shadow-color) / 0.30);
+    --shadow-lg: 0 24px 52px -14px hsl(var(--shadow-color) / 0.62), 0 8px 20px hsl(var(--shadow-color) / 0.36), 0 2px 6px hsl(var(--shadow-color) / 0.28);
+    --shadow-chip: 0 1px 2px hsl(var(--shadow-color) / 0.24);
+    --shadow-row: 0 1px 2px hsl(var(--shadow-color) / 0.22), 0 3px 8px -2px hsl(var(--shadow-color) / 0.28);
+    --shadow-panel: 0 2px 6px hsl(var(--shadow-color) / 0.26), 0 12px 30px -10px hsl(var(--shadow-color) / 0.42);
     --highlight: inset 0 1px 0 hsl(0 0% 100% / 0.04);
+    --focus-border: hsl(var(--primary) / 0.34);
+    --focus-halo: 0 0 0 3px hsl(var(--primary) / 0.09);
     --primary-highlight: none;
     --fill-f1: hsl(0 0% 100% / 0.05);
     --fill-f1-hover: hsl(0 0% 100% / 0.08);
@@ -281,7 +292,7 @@
     --btn-primary-overlay: hsl(0 0% 100% / 0.08);
     --btn-press-overlay: hsl(0 0% 0% / 0.14);
     --on-solid: 0 0% 100%;
-    --composer-shadow: 0 4px 14px hsl(0 0% 0% / 0.28), 0 2px 6px hsl(0 0% 0% / 0.20);
+    --composer-shadow: 0 4px 14px hsl(0 0% 0% / 0.30), 0 14px 32px -12px hsl(0 0% 0% / 0.42);
 
     --btn-sheen: 0.08;
     --btn-shade: 0.18;
@@ -427,10 +438,10 @@
   .pf-bg-preview {
     background-color: hsl(var(--shell));
     background-image:
-      radial-gradient(1100px 760px at -10% -15%, hsl(var(--bg-glow-a) / var(--ambient-primary)), transparent var(--bg-stop-a)),
-      radial-gradient(1000px 700px at 110% 8%, hsl(var(--bg-glow-b) / var(--ambient-secondary)), transparent var(--bg-stop-b)),
-      radial-gradient(1050px 720px at 48% 112%, hsl(var(--bg-glow-c) / var(--ambient-tertiary)), transparent var(--bg-stop-c)),
-      linear-gradient(135deg, hsl(var(--background)) 0%, hsl(var(--shell)) var(--bg-shell-stop), hsl(var(--bg-glow-a) / var(--ambient-linear)) 100%);
+      radial-gradient(68% 85% at var(--bg-pos-a), hsl(var(--bg-glow-a) / var(--ambient-primary)), transparent var(--bg-stop-a)),
+      radial-gradient(62% 80% at var(--bg-pos-b), hsl(var(--bg-glow-b) / var(--ambient-secondary)), transparent var(--bg-stop-b)),
+      radial-gradient(66% 82% at var(--bg-pos-c), hsl(var(--bg-glow-c) / var(--ambient-tertiary)), transparent var(--bg-stop-c)),
+      linear-gradient(var(--bg-angle), hsl(var(--background)) 0%, hsl(var(--shell)) var(--bg-shell-stop), hsl(var(--bg-glow-a) / var(--ambient-linear)) 100%);
     background-attachment: fixed;
   }
 
@@ -462,6 +473,7 @@
   .pf-topbar {
     isolation: isolate;
     border-color: hsl(var(--glass-edge) / var(--glass-edge-opacity));
+    box-shadow: var(--shadow-panel), var(--highlight);
   }
 
   .pf-topbar::before {
@@ -522,7 +534,7 @@
       hsl(0 0% 100% / var(--raise-top)),
       hsl(0 0% 100% / var(--raise-bottom))
     );
-    box-shadow: var(--shadow-xs);
+    box-shadow: var(--shadow-row);
   }
 
   .pf-item:hover {
@@ -944,13 +956,14 @@
   /* 焦点指示统一走「2px 实心 --ring + 2px 间隙」：半透明环在浅色卡片上只有 1.6~2.2:1，
      达不到 WCAG 1.4.11 的 3:1。用 outline 而非 ring，是因为间隙会透出元素背后的真实表面，
      同一个按钮放进岛、弹窗、浮动条都不会露出错误底色。 */
+  /* 文本输入框聚焦：大幅压低主色深度，仅保留 26% 描边 + 5% 淡晕，不画 2px 实心 outline */
   .pf-input {
-    @apply w-full rounded-lg border border-input bg-card px-3 py-2 text-body leading-6 text-foreground outline-none transition-[border-color,background-color,box-shadow] duration-150 placeholder:text-muted-foreground/80 hover:border-muted-foreground/35 focus:border-ring focus:bg-card focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
+    @apply w-full rounded-lg border border-input bg-card px-3 py-2 text-body leading-6 text-foreground outline-none transition-[border-color,background-color,box-shadow] duration-150 placeholder:text-muted-foreground/80 hover:border-muted-foreground/35 focus:bg-card focus:outline-none;
     box-shadow: var(--shadow-xs);
   }
 
   .pf-select {
-    @apply h-9 w-full rounded-lg border border-input bg-card px-2.5 text-body-sm text-foreground outline-none transition-[border-color,background-color,box-shadow] focus:border-ring focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
+    @apply h-9 w-full rounded-lg border border-input bg-card px-2.5 text-body-sm text-foreground outline-none transition-[border-color,background-color,box-shadow] focus:outline-none;
   }
 
   .pf-tab {
@@ -975,7 +988,7 @@
     background-color: hsl(var(--card));
     border-color: hsl(var(--border) / 0.6);
     color: hsl(var(--foreground));
-    box-shadow: 0 1px 3px hsl(0 0% 0% / 0.05);
+    box-shadow: var(--shadow-xs);
   }
 
   .pf-count {
@@ -1027,7 +1040,7 @@
       hsl(0 0% 0% / var(--sink)),
       hsl(0 0% 0% / calc(var(--sink) * 0.45))
     );
-    box-shadow: var(--shadow-xs);
+    box-shadow: var(--shadow-sm);
   }
 
   /* 未分区是“暂存井”，比分区卡片再沉一点，靠虚线和底色一起和分区区分开 */
@@ -1181,12 +1194,6 @@
     @apply outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
   }
 
-  .transition-within:focus-within {
-    border-color: hsl(var(--primary) / 0.55);
-    background-color: hsl(var(--card));
-    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.09), var(--shadow-sm);
-  }
-
   .pf-range {
     @apply h-5 w-full cursor-pointer appearance-none bg-transparent;
   }
@@ -1256,13 +1263,13 @@
   [data-color-scheme='aurora'] .pf-section {
     background-color: hsl(var(--card) / var(--section-opacity));
     border-color: hsl(var(--glass-edge) / var(--glass-edge-opacity));
-    box-shadow: inset 0 1px 0 hsl(var(--glass-edge) / var(--glass-sheen)), var(--shadow-xs);
+    box-shadow: inset 0 1px 0 hsl(var(--glass-edge) / var(--glass-sheen)), var(--shadow-sm);
   }
 
   [data-color-scheme='aurora'] .pf-item {
     background-color: hsl(var(--card) / var(--item-opacity));
     border-color: hsl(var(--border) / 0.72);
-    box-shadow: var(--shadow-xs), inset 0 1px 0 hsl(var(--glass-edge) / 0.35);
+    box-shadow: var(--shadow-row), inset 0 1px 0 hsl(var(--glass-edge) / 0.35);
   }
 
   [data-color-scheme='aurora'] .pf-item:hover {
@@ -1643,6 +1650,50 @@
 
 /* 列表错峰暂不启用：条目的可见性不能依赖动画播放（动画被冻结或降级时内容会短暂消失），
    实测截图就能拍到半透明的列表。列表改为整体 animate-fade-in，内容始终可见。 */
+
+/* 输入与搜索聚焦弱化（置于非分层区，稳定覆盖 JSX 上的 border-* / outline-none 工具类）：
+   低深度主题色描边（浅 26% / 深 34%）+ 极淡柔晕（5% / 9%），不再画高饱和实心蓝环 */
+.pf-input:focus,
+.pf-input:focus-visible,
+.pf-input:focus:hover,
+.pf-select:focus,
+.pf-select:focus-visible,
+.pf-select:focus:hover,
+.pf-field:focus,
+.pf-field:focus-visible,
+.pf-field:focus:hover {
+  outline: none;
+  border-color: var(--focus-border);
+  box-shadow: var(--focus-halo), var(--shadow-xs);
+}
+
+.pf-search-input {
+  box-shadow: var(--shadow-xs);
+}
+
+.pf-search-input:focus,
+.pf-search-input:focus-visible,
+.pf-search-input:focus:hover {
+  outline: none;
+  border-color: var(--focus-border);
+  box-shadow: var(--focus-halo), var(--shadow-xs);
+}
+
+/* 待编排输入外框聚焦时仅轻微提色，不再出现 55% 着重蓝框 */
+.transition-within:focus-within {
+  border-color: var(--focus-border);
+  background-color: hsl(var(--card));
+  box-shadow: var(--composer-shadow), var(--focus-halo);
+}
+
+/* composer 由外层容器统一承担聚焦提示，内层 textarea 不画第二圈边框与光环 */
+.pf-composer textarea:focus,
+.pf-composer textarea:focus:hover,
+.pf-composer textarea:focus-visible {
+  outline: none;
+  border-color: transparent;
+  box-shadow: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
   /* 全局兜底已把时长压到 0.01ms；扫光与错峰在这里直接关掉，避免高频重绘 */

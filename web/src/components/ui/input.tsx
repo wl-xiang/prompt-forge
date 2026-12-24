@@ -2,7 +2,7 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 
 const fieldBase =
-  'flex w-full rounded-lg border border-input bg-card text-body shadow-xs transition-[border-color,background-color,box-shadow] placeholder:text-fg-quiet hover:border-muted-foreground/35 focus-visible:border-ring focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-destructive aria-[invalid=true]:focus-visible:border-destructive aria-[invalid=true]:focus-visible:outline-destructive'
+  'pf-field flex w-full rounded-lg border border-input bg-card text-body shadow-xs transition-[border-color,background-color,box-shadow] placeholder:text-fg-quiet hover:border-muted-foreground/35 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-destructive aria-[invalid=true]:focus-visible:border-destructive aria-[invalid=true]:focus-visible:outline-destructive'
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   /** 校验失败：同时写入 aria-invalid 与红色描边，错误文案由调用方用 aria-describedby 关联 */

@@ -13,6 +13,7 @@ const themeKeys: (keyof Settings)[] = [
   'uiScale',
   'bgGradient',
   'bgGradientSpread',
+  'bgGradientPosition',
 ]
 
 /** Save settings, apply the theme and keep the store in sync. */

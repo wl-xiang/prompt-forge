@@ -472,7 +472,14 @@ const schemeVarKeys = Array.from(
 export function applyTheme(
   settings: Pick<
     Settings,
-    'themeMode' | 'themeColor' | 'radius' | 'colorScheme' | 'uiScale' | 'bgGradient' | 'bgGradientSpread'
+    | 'themeMode'
+    | 'themeColor'
+    | 'radius'
+    | 'colorScheme'
+    | 'uiScale'
+    | 'bgGradient'
+    | 'bgGradientSpread'
+    | 'bgGradientPosition'
   >,
 ): void {
   const root = document.documentElement
@@ -556,7 +563,8 @@ export function applyTheme(
   const glowSat = tint.s < 15 ? tint.s : Math.min(100, Math.max(tint.s, dark ? 55 : 65))
   const bgStrength = Math.max(0, Math.min(100, settings.bgGradient ?? 40)) / 40
   const bgSpread = Math.max(0, Math.min(100, settings.bgGradientSpread ?? 60))
-  const bgBaseAlpha = dark ? [0.16, 0.12, 0.12, 0.26] : [0.12, 0.09, 0.08, 0.26]
+  // glow A 是主高亮光斑（跟随高亮位置设置），B/C 是同色系辅光；位置同时决定线性渐变角度。
+  const bgBaseAlpha = dark ? [0.19, 0.11, 0.1, 0.24] : [0.15, 0.075, 0.07, 0.24]
   const fmtAlpha = (n: number) => Math.min(0.68, Math.max(0, Math.round(n * 100) / 100)).toFixed(2)
   root.style.setProperty('--bg-glow-a', `${tint.h} ${glowSat}% ${dark ? 50 : 62}%`)
   root.style.setProperty('--bg-glow-b', `${(tint.h + 18) % 360} ${glowSat}% ${dark ? 46 : 66}%`)
@@ -569,6 +577,23 @@ export function applyTheme(
   root.style.setProperty('--bg-stop-b', `${Math.round(38 + bgSpread * 0.5)}%`)
   root.style.setProperty('--bg-stop-c', `${Math.round(40 + bgSpread * 0.48)}%`)
   root.style.setProperty('--bg-shell-stop', `${Math.round(78 - bgSpread * 0.42)}%`)
+
+  const bgPosMap: Record<string, { pos: [string, string][]; angle: number }> = {
+    'top-left': { pos: [['-10%', '-15%'], ['110%', '8%'], ['48%', '112%']], angle: 135 },
+    'top-center': { pos: [['50%', '-28%'], ['-12%', '95%'], ['112%', '95%']], angle: 180 },
+    'top-right': { pos: [['110%', '-15%'], ['-10%', '8%'], ['52%', '112%']], angle: 225 },
+    'middle-left': { pos: [['-24%', '50%'], ['112%', '8%'], ['112%', '92%']], angle: 90 },
+    center: { pos: [['50%', '46%'], ['-8%', '-10%'], ['108%', '110%']], angle: 135 },
+    'middle-right': { pos: [['124%', '50%'], ['-12%', '8%'], ['-12%', '92%']], angle: 270 },
+    'bottom-left': { pos: [['-10%', '115%'], ['110%', '92%'], ['52%', '-12%']], angle: 45 },
+    'bottom-center': { pos: [['50%', '128%'], ['-12%', '5%'], ['112%', '5%']], angle: 0 },
+    'bottom-right': { pos: [['110%', '115%'], ['-10%', '92%'], ['48%', '-12%']], angle: 315 },
+  }
+  const bgAnchor = bgPosMap[settings.bgGradientPosition || 'top-left'] ?? bgPosMap['top-left']
+  root.style.setProperty('--bg-pos-a', `${bgAnchor.pos[0][0]} ${bgAnchor.pos[0][1]}`)
+  root.style.setProperty('--bg-pos-b', `${bgAnchor.pos[1][0]} ${bgAnchor.pos[1][1]}`)
+  root.style.setProperty('--bg-pos-c', `${bgAnchor.pos[2][0]} ${bgAnchor.pos[2][1]}`)
+  root.style.setProperty('--bg-angle', `${bgAnchor.angle}deg`)
 
   // 界面字体缩放：档位与后端 validUiScales 一致（90/100/110/125），默认档清掉内联值。
   const validScales = [90, 100, 110, 125]
