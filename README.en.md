@@ -8,30 +8,22 @@ Ships as a single executable with the whole UI embedded, data stored in a local 
 
 ![PromptForge UI in dark mode in front of the light mode window (transparent stacked PNG)](images/screenshot.png)
 
-The same data in dark and light mode. The default look follows Kimi's modern design language: a high-saturation azure primary button (`#1783ff`) with white text (also white in dark mode), neutral gray selected bubbles in the sidebar, warm paper / deep neutral layered surfaces, and theme-colored frosted glass with a background gradient. Color schemes, theme color, gradient secondary color, highlight position, corner radius, outer shadow scale and UI font size all switch live in settings — no restart needed.
+The same data in dark and light mode, with a Kimi-inspired modern look by default. All appearance and layout settings apply live — no restart needed.
 
 ## Features
 
-- **Thread / Workspace archiving**: one Thread per project or phase, Workspaces for grouping.
-- **Inbox**: jot items down, Enter to save (switchable to `Ctrl+Enter` at the bottom of the panel); paste multiple paragraphs and they split into separate items automatically. Once items are checked (or Select All), the clock-only icon button to the left of **Add** targets the last-edited draft batch of the current Thread with one click.
-- **Batch orchestration**: drag items into batches, group and reorder them by section, bulk status changes and bulk delete. Draft batch limit defaults to 4 per Thread (adjustable 1–10). The **Unsectioned** area holds items not assigned to a section.
-- **Split panes & three-dot handles**: sidebar width, Batch/Inbox split and composer input height are draggable and persisted. Each divider body occupies strictly the global island gap `--pf-gap` (6px), so it never inflates spacing between panels. Its handle is always three small dots — at rest, hover, focus and drag it never pops out a pill, backing plate or white bar, only the dots change color and scale slightly. The composer height handle sits exactly in the middle of the gap between the two islands above and below.
-- **Prompt generation**: render a whole batch as Markdown with one click; copying marks it as sent.
-- **Progress tracking**: items are pending / in progress / done; sent batches show completion.
-- **Undo**: `Ctrl+Z` reverts the last layout change.
-- **Rework loop**: drag an item from a sent batch back to the inbox with a reason (not implemented / bug fix / related feature), keeping the link to the original.
-- **Prompt optimization**: generate optimization prompts in modes such as professional, concise, grill-me, dedup and reorder; paste the model's reply back to diff and apply.
-- **Markdown protocol**: import and export share one document format; exported files can be re-imported without duplicating items.
-- **Local data**: single SQLite file, manual backup and restore, deleted threads stay in trash for 30 days.
-- **Batteries included**: a fresh database seeds an `Example` workspace with sent batches, sections, drafts and inbox items, so the workflow explains itself.
-- **Auto naming**: enabled by default for new threads, with selectable **increment** format (`thread_1`, `batch_1`) or **timestamp** format (`thread_MMDD_HHMMSS`, `batch_MM-DD_HH:mm`); turn it off to name threads in a dialog instead.
-- **Appearance & color schemes**: light / dark / follow system; 6 built-in schemes — Default (follows theme color), Aurora Glass (琉璃毛玻璃), One Dark, GitHub, Nord and VS Code. In Default, the theme color drives the buttons (`#1783ff` by default); in other schemes the palette owns button primary color while the theme color picker still drives the window background gradient.
-- **Frosted glass & dual-color background gradient**: top bar, sidebar, large islands and popovers use translucent frosted glass (`--glass-*` blur/saturation/opacity; Aurora uses 28px blur at 165% saturation), while content items stay highly opaque for legibility. The background gradient combines a primary theme-color glow with a configurable secondary glow color (default `#ffffff`, must differ from the theme color including `#fff` equivalents) plus a linear gradient. Adjust strength (0–100%, 0 = plain surface), spread (0–100%) and a 3×3 highlight position grid (top-left to bottom-right, default top-left); the primary glow and linear-gradient angle always point to the chosen side.
-- **Layered shadows & global shadow scale**: islands, sections, items, popovers and primary/secondary/outline/chip buttons use multi-layer ambient shadows. The **Outer shadow** slider (0–200%, default 100%) scales both shadow length and alpha; 0% turns every outer shadow off. Global corner radius is adjustable from 4 to 24px, and nested corners derive from the piecewise `nestedRadius` formula so adjacent arcs share a center.
-- **Low-distraction focus**: text inputs, item editors, the composer island and search box show only a soft theme-color border (26% light / 34% dark) and a faint halo (5% / 9%) on focus instead of a loud blue ring. The composer outer frame owns the focus cue so the inner textarea never draws a second border. Non-input controls keep a solid 2px keyboard `:focus-visible` ring.
-- **Language & layout**: 简体中文 / English toggle, UI zoom (90% / 100% / 110% / 125%), swappable Batch and Inbox pane order, toggleable sidebar "New Thread" buttons; Windows/Linux-style shortcuts, select-all on rename and multi-select batch dragging.
-- **Every state covered**: empty states, loading skeletons, an error screen with one-click copy of the error details, and stacked toasts — no blank page and no full-page spinner.
-- **Keyboard accessible**: move items with the keyboard alone (Space to pick up → arrows to move → Space to drop → Esc to cancel), nudge dividers with arrow keys, `role="alert"` / `aria-live` for errors and toasts, and motion respects `prefers-reduced-motion`.
+- **Two-level archiving**: group Threads by Workspace; auto-name new items with counters or timestamps, with a seeded Example workspace on first launch.
+- **Inbox**: capture ideas fast (`Enter` or `Ctrl+Enter`), paste multi-paragraph text to auto-split; with items selected, jump straight to the most recently edited draft batch and add them.
+- **Batch orchestration**: drag into batches, group and order by sections, bulk-update status or delete; default draft limit 4 per Thread (1–10).
+- **Prompt & progress**: render a whole batch into a prompt in one click and mark it sent on copy; track item status and batch completion.
+- **Rework loop**: drag sent items back to the inbox with a rework reason, keeping the link to the original; `Ctrl+Z` undo.
+- **Prompt optimization**: built-in modes (professional, concise, grill-me, dedup, ordering) — paste the model's reply back to diff and apply.
+- **Markdown import/export**: one shared format that re-imports cleanly without duplicates.
+- **Local & safe**: single-file SQLite with manual backup/restore; deleted Threads stay in trash for 30 days.
+- **Themes & glass**: light / dark / system with 6 color schemes (Default, Aurora Glass, One Dark, GitHub, Nord, VS Code); frosted glass panels with crisp, opaque items.
+- **Gradient & look**: dual-color background gradient (theme color + secondary color) with strength, spread and highlight position; global corner radius, shadow scale and UI zoom.
+- **Thoughtful details**: soft focus borders, slim three-dot split handles with remembered sizes, and full empty/loading/error states.
+- **Language & layout**: Chinese/English UI, swappable Batch/Inbox pane order, sidebar button toggles and full keyboard drag-and-drop.
 
 ### Keyboard
 
