@@ -23,6 +23,10 @@ export interface Settings {
   bgGradientSpread: number
   /** 背景渐变主高亮位置。 */
   bgGradientPosition: BgGradientPosition
+  /** 背景渐变辅色（默认白色，不能与主题色相同）。 */
+  bgSecondaryColor: string
+  /** 全局外框阴影大小百分比（0-200，0 为关闭外框投影）。 */
+  shadowScale: number
   radius: number
   draftLimit: number
   sidebarWidth: number

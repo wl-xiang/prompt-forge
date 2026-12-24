@@ -40,7 +40,7 @@
     --btn-primary-overlay: hsl(0 0% 100% / 0.08);
     --btn-press-overlay: hsl(0 0% 0% / 0.08);
     --on-solid: 0 0% 100%;
-    --composer-shadow: 0 2px 4px hsl(0 0% 0% / 0.025), 0 8px 24px -6px hsl(0 0% 0% / 0.07), 0 20px 40px -20px hsl(0 0% 0% / 0.08);
+    --composer-shadow: 0 calc(2px * var(--shadow-scale)) calc(4px * var(--shadow-scale)) hsl(0 0% 0% / calc(0.025 * var(--shadow-alpha))), 0 calc(8px * var(--shadow-scale)) calc(24px * var(--shadow-scale)) calc(-6px * var(--shadow-scale)) hsl(0 0% 0% / calc(0.07 * var(--shadow-alpha))), 0 calc(20px * var(--shadow-scale)) calc(40px * var(--shadow-scale)) calc(-20px * var(--shadow-scale)) hsl(0 0% 0% / calc(0.08 * var(--shadow-alpha)));
     /* 全局嵌套间距 x：island 之间的边距与所有嵌套圆角的 d（描边只计一次）共用同一个值，
        运行时由 theme.ts 写入并据此重算全部嵌套半径，这里只是首帧回退值。 */
     --pf-gap: 6px;
@@ -83,14 +83,18 @@
     --raise-bottom: 0.004;
     --sink: 0.012;
     --strip: 0.42;
-    /* 分层环境投影：近处贴边接触影 + 中景柔光 + 远景弥散影，浅色不脏、深色靠层次浮起。 */
-    --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.035), 0 0.5px 1px hsl(var(--shadow-color) / 0.03);
-    --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.03), 0 3px 10px -2px hsl(var(--shadow-color) / 0.06);
-    --shadow-md: 0 2px 4px -1px hsl(var(--shadow-color) / 0.04), 0 8px 22px -6px hsl(var(--shadow-color) / 0.10);
-    --shadow-lg: 0 4px 10px -2px hsl(var(--shadow-color) / 0.05), 0 22px 48px -14px hsl(var(--shadow-color) / 0.16), 0 2px 6px hsl(var(--shadow-color) / 0.04);
-    --shadow-chip: 0 1px 1.5px hsl(var(--shadow-color) / 0.03);
-    --shadow-row: 0 1px 1.5px hsl(var(--shadow-color) / 0.028), 0 2px 6px -1px hsl(var(--shadow-color) / 0.04);
-    --shadow-panel: 0 1px 2px hsl(var(--shadow-color) / 0.03), 0 4px 14px -4px hsl(var(--shadow-color) / 0.055), 0 16px 36px -18px hsl(var(--shadow-color) / 0.09);
+    /* 分层环境投影：近处贴边接触影 + 中景柔光 + 远景弥散影，浅色不脏、深色靠层次浮起。
+       长度与透明度均乘以 --shadow-scale / --shadow-alpha（由 shadowScale 设置项驱动，0 即无投影）。 */
+    --shadow-scale: 1;
+    --shadow-alpha: 1;
+    --shadow-xs: 0 calc(1px * var(--shadow-scale)) calc(2px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.035 * var(--shadow-alpha))), 0 calc(0.5px * var(--shadow-scale)) calc(1px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.03 * var(--shadow-alpha)));
+    --shadow-sm: 0 calc(1px * var(--shadow-scale)) calc(2px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.03 * var(--shadow-alpha))), 0 calc(3px * var(--shadow-scale)) calc(10px * var(--shadow-scale)) calc(-2px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.06 * var(--shadow-alpha)));
+    --shadow-md: 0 calc(2px * var(--shadow-scale)) calc(4px * var(--shadow-scale)) calc(-1px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.04 * var(--shadow-alpha))), 0 calc(8px * var(--shadow-scale)) calc(22px * var(--shadow-scale)) calc(-6px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.10 * var(--shadow-alpha)));
+    --shadow-lg: 0 calc(4px * var(--shadow-scale)) calc(10px * var(--shadow-scale)) calc(-2px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.05 * var(--shadow-alpha))), 0 calc(22px * var(--shadow-scale)) calc(48px * var(--shadow-scale)) calc(-14px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.16 * var(--shadow-alpha))), 0 calc(2px * var(--shadow-scale)) calc(6px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.04 * var(--shadow-alpha)));
+    --shadow-chip: 0 calc(1px * var(--shadow-scale)) calc(1.5px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.03 * var(--shadow-alpha)));
+    --shadow-row: 0 calc(1px * var(--shadow-scale)) calc(1.5px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.028 * var(--shadow-alpha))), 0 calc(2px * var(--shadow-scale)) calc(6px * var(--shadow-scale)) calc(-1px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.04 * var(--shadow-alpha)));
+    --shadow-panel: 0 calc(1px * var(--shadow-scale)) calc(2px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.03 * var(--shadow-alpha))), 0 calc(4px * var(--shadow-scale)) calc(14px * var(--shadow-scale)) calc(-4px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.055 * var(--shadow-alpha))), 0 calc(16px * var(--shadow-scale)) calc(36px * var(--shadow-scale)) calc(-18px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.09 * var(--shadow-alpha)));
+    --shadow-btn: 0 calc(1px * var(--shadow-scale)) calc(2px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.04 * var(--shadow-alpha))), 0 calc(2px * var(--shadow-scale)) calc(6px * var(--shadow-scale)) calc(-2px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.08 * var(--shadow-alpha)));
     --highlight: inset 0 1px 0 hsl(0 0% 100% / 0.65);
     --focus-border: hsl(var(--primary) / 0.26);
     --focus-halo: 0 0 0 3px hsl(var(--primary) / 0.05);
@@ -154,20 +158,16 @@
     --glass-accent: 172 60% 44%;
     --glass-highlight-opacity: 0.45;
     --ambient-primary: 0.15;
-    --ambient-secondary: 0.075;
-    --ambient-tertiary: 0.07;
+    --ambient-secondary: 0.62;
+    --ambient-linear-start: 0.88;
     --ambient-linear: 0.24;
     --bg-glow-a: 212 100% 62%;
-    --bg-glow-b: 230 100% 66%;
-    --bg-glow-c: 194 100% 64%;
+    --bg-secondary-hsl: 0 0% 100%;
     --bg-pos-a: -10% -15%;
-    --bg-pos-b: 110% 8%;
-    --bg-pos-c: 48% 112%;
-    --bg-angle: 135deg;
+    --bg-pos-b: 110% 112%;
+    --bg-angle: 315deg;
     --bg-stop-a: 71%;
     --bg-stop-b: 68%;
-    --bg-stop-c: 69%;
-    --bg-shell-stop: 53%;
     --item-opacity: 0.97;
     --section-opacity: 0.88;
 
@@ -272,13 +272,14 @@
     --raise-bottom: 0.006;
     --sink: 0.05;
     --strip: 0.40;
-    --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.32), 0 0.5px 1px hsl(var(--shadow-color) / 0.22);
-    --shadow-sm: 0 2px 6px hsl(var(--shadow-color) / 0.30), 0 1px 2px hsl(var(--shadow-color) / 0.24);
-    --shadow-md: 0 6px 20px -4px hsl(var(--shadow-color) / 0.48), 0 2px 6px hsl(var(--shadow-color) / 0.30);
-    --shadow-lg: 0 24px 52px -14px hsl(var(--shadow-color) / 0.62), 0 8px 20px hsl(var(--shadow-color) / 0.36), 0 2px 6px hsl(var(--shadow-color) / 0.28);
-    --shadow-chip: 0 1px 2px hsl(var(--shadow-color) / 0.24);
-    --shadow-row: 0 1px 2px hsl(var(--shadow-color) / 0.22), 0 3px 8px -2px hsl(var(--shadow-color) / 0.28);
-    --shadow-panel: 0 2px 6px hsl(var(--shadow-color) / 0.26), 0 12px 30px -10px hsl(var(--shadow-color) / 0.42);
+    --shadow-xs: 0 calc(1px * var(--shadow-scale)) calc(2px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.32 * var(--shadow-alpha))), 0 calc(0.5px * var(--shadow-scale)) calc(1px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.22 * var(--shadow-alpha)));
+    --shadow-sm: 0 calc(2px * var(--shadow-scale)) calc(6px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.30 * var(--shadow-alpha))), 0 calc(1px * var(--shadow-scale)) calc(2px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.24 * var(--shadow-alpha)));
+    --shadow-md: 0 calc(6px * var(--shadow-scale)) calc(20px * var(--shadow-scale)) calc(-4px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.48 * var(--shadow-alpha))), 0 calc(2px * var(--shadow-scale)) calc(6px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.30 * var(--shadow-alpha)));
+    --shadow-lg: 0 calc(24px * var(--shadow-scale)) calc(52px * var(--shadow-scale)) calc(-14px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.62 * var(--shadow-alpha))), 0 calc(8px * var(--shadow-scale)) calc(20px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.36 * var(--shadow-alpha))), 0 calc(2px * var(--shadow-scale)) calc(6px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.28 * var(--shadow-alpha)));
+    --shadow-chip: 0 calc(1px * var(--shadow-scale)) calc(2px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.24 * var(--shadow-alpha)));
+    --shadow-row: 0 calc(1px * var(--shadow-scale)) calc(2px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.22 * var(--shadow-alpha))), 0 calc(3px * var(--shadow-scale)) calc(8px * var(--shadow-scale)) calc(-2px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.28 * var(--shadow-alpha)));
+    --shadow-panel: 0 calc(2px * var(--shadow-scale)) calc(6px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.26 * var(--shadow-alpha))), 0 calc(12px * var(--shadow-scale)) calc(30px * var(--shadow-scale)) calc(-10px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.42 * var(--shadow-alpha)));
+    --shadow-btn: 0 calc(1px * var(--shadow-scale)) calc(2px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.32 * var(--shadow-alpha))), 0 calc(3px * var(--shadow-scale)) calc(8px * var(--shadow-scale)) calc(-2px * var(--shadow-scale)) hsl(var(--shadow-color) / calc(0.30 * var(--shadow-alpha)));
     --highlight: inset 0 1px 0 hsl(0 0% 100% / 0.04);
     --focus-border: hsl(var(--primary) / 0.34);
     --focus-halo: 0 0 0 3px hsl(var(--primary) / 0.09);
@@ -292,7 +293,7 @@
     --btn-primary-overlay: hsl(0 0% 100% / 0.08);
     --btn-press-overlay: hsl(0 0% 0% / 0.14);
     --on-solid: 0 0% 100%;
-    --composer-shadow: 0 4px 14px hsl(0 0% 0% / 0.30), 0 14px 32px -12px hsl(0 0% 0% / 0.42);
+    --composer-shadow: 0 calc(4px * var(--shadow-scale)) calc(14px * var(--shadow-scale)) hsl(0 0% 0% / calc(0.30 * var(--shadow-alpha))), 0 calc(14px * var(--shadow-scale)) calc(32px * var(--shadow-scale)) calc(-12px * var(--shadow-scale)) hsl(0 0% 0% / calc(0.42 * var(--shadow-alpha)));
 
     --btn-sheen: 0.08;
     --btn-shade: 0.18;
@@ -345,10 +346,10 @@
     --glass-sheen: 0.03;
     --glass-accent: 188 72% 42%;
     --glass-highlight-opacity: 0.05;
-    --ambient-primary: 0.16;
-    --ambient-secondary: 0.12;
-    --ambient-tertiary: 0.12;
-    --ambient-linear: 0.26;
+    --ambient-primary: 0.19;
+    --ambient-secondary: 0.1;
+    --ambient-linear-start: 0.22;
+    --ambient-linear: 0.24;
 
     /* 深色下的前景层级：每一级都比浅色高 6~8 个亮度点，避免"一片灰" */
     --fg-primary: 0 0% 86%;
@@ -432,16 +433,15 @@
 }
 
 @layer components {
-  /* 窗口底层：由主题色派生的三束径向光叠在一条线性渐变上；浓度与扩散程度由 theme.ts 写入。
-     不随内容滚动产生视差；设置页预览条复用同一组变量但使用 local 附着以适配小框预览。 */
+  /* 窗口底层：主色（主题色 glow A 跟随高亮位置）+ 辅色（glow B 在远侧衬托）双径向光 + 辅色→主色线性渐变。
+     线性渐变 angle 指向 posA，因此 0% 辅色落在 posB 远侧、100% 主色落在 posA 高亮侧。 */
   .pf-app-background,
   .pf-bg-preview {
     background-color: hsl(var(--shell));
     background-image:
       radial-gradient(68% 85% at var(--bg-pos-a), hsl(var(--bg-glow-a) / var(--ambient-primary)), transparent var(--bg-stop-a)),
-      radial-gradient(62% 80% at var(--bg-pos-b), hsl(var(--bg-glow-b) / var(--ambient-secondary)), transparent var(--bg-stop-b)),
-      radial-gradient(66% 82% at var(--bg-pos-c), hsl(var(--bg-glow-c) / var(--ambient-tertiary)), transparent var(--bg-stop-c)),
-      linear-gradient(var(--bg-angle), hsl(var(--background)) 0%, hsl(var(--shell)) var(--bg-shell-stop), hsl(var(--bg-glow-a) / var(--ambient-linear)) 100%);
+      radial-gradient(66% 82% at var(--bg-pos-b), hsl(var(--bg-secondary-hsl) / var(--ambient-secondary)), transparent var(--bg-stop-b)),
+      linear-gradient(var(--bg-angle), hsl(var(--bg-secondary-hsl) / var(--ambient-linear-start)) 0%, hsl(var(--bg-glow-a) / var(--ambient-linear)) 100%);
     background-attachment: fixed;
   }
 
@@ -604,7 +604,7 @@
     background-image: none;
     border-color: transparent;
     color: hsl(var(--primary-foreground));
-    box-shadow: none;
+    box-shadow: var(--shadow-btn);
   }
 
   .pf-btn-primary::before {
@@ -613,7 +613,7 @@
 
   .pf-btn-primary:not(:disabled):hover {
     background-color: hsl(var(--primary-hover));
-    box-shadow: none;
+    box-shadow: var(--shadow-btn);
   }
 
   .pf-btn-primary:not(:disabled):hover::before {
@@ -622,6 +622,7 @@
 
   .pf-btn-primary:not(:disabled):active {
     background-color: hsl(var(--primary));
+    box-shadow: var(--shadow-xs);
   }
 
   .pf-btn-primary:not(:disabled):active::before {
@@ -636,20 +637,20 @@
     background-image: none;
     border-color: transparent;
     color: hsl(var(--foreground));
-    box-shadow: none;
+    box-shadow: var(--shadow-btn);
   }
 
   .pf-btn-secondary:not(:disabled):hover,
   .pf-btn-outline:not(:disabled):hover {
     background-color: var(--fill-f2-hover);
     border-color: transparent;
-    box-shadow: none;
+    box-shadow: var(--shadow-btn);
   }
 
   .pf-btn-secondary:not(:disabled):active,
   .pf-btn-outline:not(:disabled):active {
     background-color: var(--fill-f2-active);
-    box-shadow: none;
+    box-shadow: var(--shadow-xs);
     transform: none;
   }
 
@@ -658,12 +659,12 @@
     background-color: hsl(var(--primary-muted));
     border-color: transparent;
     color: hsl(var(--primary-soft));
-    box-shadow: none;
+    box-shadow: var(--shadow-btn);
   }
 
   .pf-btn-subtle:not(:disabled):hover {
     background-color: hsl(var(--primary-muted));
-    box-shadow: none;
+    box-shadow: var(--shadow-btn);
   }
 
   .pf-btn-subtle::before {
@@ -720,7 +721,7 @@
     background-image: none;
     border-color: transparent;
     color: hsl(var(--on-solid));
-    box-shadow: none;
+    box-shadow: var(--shadow-btn);
   }
 
   .pf-btn-destructive::before {
@@ -729,7 +730,7 @@
 
   .pf-btn-destructive:not(:disabled):hover {
     background-color: hsl(var(--destructive));
-    box-shadow: none;
+    box-shadow: var(--shadow-btn);
   }
 
   .pf-btn-destructive:not(:disabled):hover::before {
@@ -749,7 +750,7 @@
     border-color: hsl(var(--border));
     color: hsl(var(--foreground));
     border-radius: var(--radius-md);
-    box-shadow: 0 1px 2px hsl(0 0% 0% / 0.03);
+    box-shadow: var(--shadow-btn);
     transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
   }
 
@@ -757,7 +758,7 @@
   .pf-select-trigger[aria-expanded='true'] {
     background-color: hsl(var(--card));
     border-color: hsl(var(--primary) / 0.45);
-    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.08);
+    box-shadow: var(--shadow-btn), 0 0 0 3px hsl(var(--primary) / 0.08);
     transform: none;
   }
 
@@ -791,7 +792,7 @@
     background-color: hsl(var(--card));
     border-color: hsl(var(--border) / 0.6);
     color: hsl(var(--foreground));
-    box-shadow: 0 1px 3px hsl(0 0% 0% / 0.06);
+    box-shadow: var(--shadow-xs);
   }
 
   .pf-seg-btn:not(:disabled):active {
@@ -816,7 +817,7 @@
     background-color: hsl(var(--primary-muted));
     border-color: transparent;
     color: hsl(var(--primary-soft));
-    box-shadow: none;
+    box-shadow: var(--shadow-btn);
   }
 
   .pf-chip-btn:not(:disabled):hover,
@@ -840,7 +841,7 @@
   .pf-switch-thumb {
     background-color: hsl(var(--card));
     background-image: none;
-    box-shadow: 0 1px 3px hsl(0 0% 0% / 0.22), 0 1px 1px hsl(0 0% 0% / 0.08);
+    box-shadow: var(--shadow-btn);
   }
 
   .pf-checkbox {
@@ -862,7 +863,7 @@
     background-color: hsl(var(--primary));
     background-image: none;
     color: hsl(var(--primary-foreground));
-    box-shadow: 0 1px 3px hsl(var(--primary) / 0.25);
+    box-shadow: var(--shadow-btn);
   }
 
   /* 图标徽章与品牌标：轻色块，无描边斜面 */
@@ -884,7 +885,7 @@
     background-color: hsl(var(--primary));
     background-image: none;
     color: hsl(var(--primary-foreground));
-    box-shadow: 0 2px 8px hsl(var(--primary) / 0.22);
+    box-shadow: var(--shadow-btn);
   }
 
   .pf-brand-mark svg {

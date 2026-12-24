@@ -135,13 +135,17 @@ type Settings struct {
 	// BgGradientSpread 是背景渐变扩散程度（0-100，数值越大颜色铺开范围越广）。
 	BgGradientSpread int `json:"bgGradientSpread"`
 	// BgGradientPosition 是背景渐变主高亮位置（9 个九宫格锚点之一）。
-	BgGradientPosition string  `json:"bgGradientPosition"`
-	Radius             int     `json:"radius"`
-	DraftLimit         int     `json:"draftLimit"`
-	SidebarWidth       int     `json:"sidebarWidth"`
-	SplitRatio         float64 `json:"splitRatio"`
-	LastWorkspaceID    string  `json:"lastWorkspaceId"`
-	LastThreadID       string  `json:"lastThreadId"`
+	BgGradientPosition string `json:"bgGradientPosition"`
+	// BgSecondaryColor 是背景渐变的辅色（主色始终取 ThemeColor，辅色不能与主色相同）。
+	BgSecondaryColor string `json:"bgSecondaryColor"`
+	// ShadowScale 是全局组件外框阴影大小百分比（0-200，0 为关闭外框投影）。
+	ShadowScale     int     `json:"shadowScale"`
+	Radius          int     `json:"radius"`
+	DraftLimit      int     `json:"draftLimit"`
+	SidebarWidth    int     `json:"sidebarWidth"`
+	SplitRatio      float64 `json:"splitRatio"`
+	LastWorkspaceID string  `json:"lastWorkspaceId"`
+	LastThreadID    string  `json:"lastThreadId"`
 	// AutoNameThread creates new threads directly with thread_<mmdd_HHMM>
 	// instead of asking for a title first.
 	AutoNameThread bool `json:"autoNameThread"`
@@ -168,6 +172,8 @@ func DefaultSettings() Settings {
 		BgGradient:          40,
 		BgGradientSpread:    60,
 		BgGradientPosition:  "top-left",
+		BgSecondaryColor:    "#ffffff",
+		ShadowScale:         100,
 		Radius:              12,
 		DraftLimit:          4,
 		SidebarWidth:        280,

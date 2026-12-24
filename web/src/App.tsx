@@ -174,6 +174,8 @@ export default function App() {
         settings.bgGradient,
         settings.bgGradientSpread,
         settings.bgGradientPosition,
+        settings.bgSecondaryColor,
+        settings.shadowScale,
       ].join('|')
     : ''
   const appliedThemeKey = useRef('')

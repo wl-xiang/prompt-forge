@@ -480,6 +480,8 @@ export function applyTheme(
     | 'bgGradient'
     | 'bgGradientSpread'
     | 'bgGradientPosition'
+    | 'bgSecondaryColor'
+    | 'shadowScale'
   >,
 ): void {
   const root = document.documentElement
@@ -556,43 +558,53 @@ export function applyTheme(
   // Sidebar header button: 12px inset lands in the 0.5R..1.25R band.
   root.style.setProperty('--radius-island-corner-loose', px(cap(nestedRadius(xl2, 12, lg), 24)))
 
-  // 背景渐变：所有配色方案下都使用设置中的主题色（±18° 邻近色相制造层次，不用副色绿/其他跳色），
-  // 浓度控制各色层透明度，扩散程度控制径向渐变的透明终止位置与线性中点位置。
-  // 放在 palette.primary 提前 return 之前，确保 Aurora 等材质方案同样遵守这两个滑块。
+  // 全局外框阴影大小（含按钮）：--shadow-scale 缩放位移/模糊/扩散长度，--shadow-alpha 缩放不透明度（上限 1.5 防过深）。
+  const shadowRatio = Math.max(0, Math.min(200, settings.shadowScale ?? 100)) / 100
+  root.style.setProperty('--shadow-scale', String(Math.round(shadowRatio * 1000) / 1000))
+  root.style.setProperty('--shadow-alpha', String(Math.round(Math.min(1.5, shadowRatio) * 1000) / 1000))
+
+  // 背景双色渐变：主色取主题色（glow A 跟随高亮位置），辅色取 bgSecondaryColor（默认白，禁止与主色相同）。
+  // 浓度控制所有颜色层透明度（0% 即纯底色），扩散程度控制径向透明终止位置。
+  // 放在 palette.primary 提前 return 之前，确保 Aurora 等材质方案同样遵守这两个设置。
   const tint = (settings.themeColor ? hexToHsl(settings.themeColor) : null) || { h: 212, s: 100, l: 55 }
+  const sec = (settings.bgSecondaryColor ? hexToHsl(settings.bgSecondaryColor) : null) || { h: 0, s: 0, l: 100 }
   const glowSat = tint.s < 15 ? tint.s : Math.min(100, Math.max(tint.s, dark ? 55 : 65))
   const bgStrength = Math.max(0, Math.min(100, settings.bgGradient ?? 40)) / 40
   const bgSpread = Math.max(0, Math.min(100, settings.bgGradientSpread ?? 60))
-  // glow A 是主高亮光斑（跟随高亮位置设置），B/C 是同色系辅光；位置同时决定线性渐变角度。
-  const bgBaseAlpha = dark ? [0.19, 0.11, 0.1, 0.24] : [0.15, 0.075, 0.07, 0.24]
-  const fmtAlpha = (n: number) => Math.min(0.68, Math.max(0, Math.round(n * 100) / 100)).toFixed(2)
+  // 白色/浅色辅色给较高透明度才能显出干净底色对比；饱和辅色自动降权避免涂成大面积色块。
+  const secLNorm = Math.min(1, Math.max(0, (sec.l - 50) / 50))
+  const secSatWeight = 1 - Math.min(1, sec.s / 100) * 0.78
+  const secRawWeight = secSatWeight * (0.35 + 0.65 * secLNorm)
+  const secWeight = dark ? Math.max(0.4, secRawWeight) : Math.max(0.18, secRawWeight)
+  const bgBaseAlpha = dark
+    ? { primary: 0.19, secRadial: 0.1, secLinear: 0.22, linear: 0.24 }
+    : { primary: 0.15, secRadial: 0.62, secLinear: 0.88, linear: 0.24 }
+  const fmtAlpha = (n: number) => Math.min(0.95, Math.max(0, Math.round(n * 100) / 100)).toFixed(2)
   root.style.setProperty('--bg-glow-a', `${tint.h} ${glowSat}% ${dark ? 50 : 62}%`)
-  root.style.setProperty('--bg-glow-b', `${(tint.h + 18) % 360} ${glowSat}% ${dark ? 46 : 66}%`)
-  root.style.setProperty('--bg-glow-c', `${(tint.h + 342) % 360} ${glowSat}% ${dark ? 48 : 64}%`)
-  root.style.setProperty('--ambient-primary', fmtAlpha(bgBaseAlpha[0] * bgStrength))
-  root.style.setProperty('--ambient-secondary', fmtAlpha(bgBaseAlpha[1] * bgStrength))
-  root.style.setProperty('--ambient-tertiary', fmtAlpha(bgBaseAlpha[2] * bgStrength))
-  root.style.setProperty('--ambient-linear', fmtAlpha(bgBaseAlpha[3] * bgStrength))
+  root.style.setProperty('--bg-secondary-hsl', `${sec.h} ${sec.s}% ${sec.l}%`)
+  root.style.setProperty('--ambient-primary', fmtAlpha(bgBaseAlpha.primary * bgStrength))
+  root.style.setProperty('--ambient-secondary', fmtAlpha(bgBaseAlpha.secRadial * secWeight * bgStrength))
+  root.style.setProperty('--ambient-linear-start', fmtAlpha(bgBaseAlpha.secLinear * secWeight * bgStrength))
+  root.style.setProperty('--ambient-linear', fmtAlpha(bgBaseAlpha.linear * bgStrength))
   root.style.setProperty('--bg-stop-a', `${Math.round(42 + bgSpread * 0.48)}%`)
   root.style.setProperty('--bg-stop-b', `${Math.round(38 + bgSpread * 0.5)}%`)
-  root.style.setProperty('--bg-stop-c', `${Math.round(40 + bgSpread * 0.48)}%`)
-  root.style.setProperty('--bg-shell-stop', `${Math.round(78 - bgSpread * 0.42)}%`)
 
-  const bgPosMap: Record<string, { pos: [string, string][]; angle: number }> = {
-    'top-left': { pos: [['-10%', '-15%'], ['110%', '8%'], ['48%', '112%']], angle: 135 },
-    'top-center': { pos: [['50%', '-28%'], ['-12%', '95%'], ['112%', '95%']], angle: 180 },
-    'top-right': { pos: [['110%', '-15%'], ['-10%', '8%'], ['52%', '112%']], angle: 225 },
-    'middle-left': { pos: [['-24%', '50%'], ['112%', '8%'], ['112%', '92%']], angle: 90 },
-    center: { pos: [['50%', '46%'], ['-8%', '-10%'], ['108%', '110%']], angle: 135 },
-    'middle-right': { pos: [['124%', '50%'], ['-12%', '8%'], ['-12%', '92%']], angle: 270 },
-    'bottom-left': { pos: [['-10%', '115%'], ['110%', '92%'], ['52%', '-12%']], angle: 45 },
-    'bottom-center': { pos: [['50%', '128%'], ['-12%', '5%'], ['112%', '5%']], angle: 0 },
-    'bottom-right': { pos: [['110%', '115%'], ['-10%', '92%'], ['48%', '-12%']], angle: 315 },
+  // angle 是 CSS linear-gradient 的指向角（0deg=向顶部、90deg=向右、180deg=向底部、270deg=向左），
+  // 100% 端（主色）落在 posA 一侧、0% 端（辅色）落在 posB 一侧，必须与 posA 方向一致，避免上下/左右颠倒。
+  const bgPosMap: Record<string, { posA: [string, string]; posB: [string, string]; angle: number }> = {
+    'top-left': { posA: ['-10%', '-15%'], posB: ['110%', '112%'], angle: 315 },
+    'top-center': { posA: ['50%', '-28%'], posB: ['50%', '118%'], angle: 0 },
+    'top-right': { posA: ['110%', '-15%'], posB: ['-10%', '112%'], angle: 45 },
+    'middle-left': { posA: ['-24%', '50%'], posB: ['122%', '50%'], angle: 270 },
+    center: { posA: ['50%', '46%'], posB: ['108%', '110%'], angle: 135 },
+    'middle-right': { posA: ['124%', '50%'], posB: ['-22%', '50%'], angle: 90 },
+    'bottom-left': { posA: ['-10%', '115%'], posB: ['110%', '-12%'], angle: 225 },
+    'bottom-center': { posA: ['50%', '128%'], posB: ['50%', '-18%'], angle: 180 },
+    'bottom-right': { posA: ['110%', '115%'], posB: ['-10%', '-12%'], angle: 135 },
   }
   const bgAnchor = bgPosMap[settings.bgGradientPosition || 'top-left'] ?? bgPosMap['top-left']
-  root.style.setProperty('--bg-pos-a', `${bgAnchor.pos[0][0]} ${bgAnchor.pos[0][1]}`)
-  root.style.setProperty('--bg-pos-b', `${bgAnchor.pos[1][0]} ${bgAnchor.pos[1][1]}`)
-  root.style.setProperty('--bg-pos-c', `${bgAnchor.pos[2][0]} ${bgAnchor.pos[2][1]}`)
+  root.style.setProperty('--bg-pos-a', `${bgAnchor.posA[0]} ${bgAnchor.posA[1]}`)
+  root.style.setProperty('--bg-pos-b', `${bgAnchor.posB[0]} ${bgAnchor.posB[1]}`)
   root.style.setProperty('--bg-angle', `${bgAnchor.angle}deg`)
 
   // 界面字体缩放：档位与后端 validUiScales 一致（90/100/110/125），默认档清掉内联值。

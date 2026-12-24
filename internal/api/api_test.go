@@ -637,6 +637,9 @@ func TestBgGradientSettings(t *testing.T) {
 	if settings.BgGradient != 40 || settings.BgGradientSpread != 60 || settings.BgGradientPosition != "top-left" {
 		t.Fatalf("default bg gradient = %d/%d/%s, want 40/60/top-left", settings.BgGradient, settings.BgGradientSpread, settings.BgGradientPosition)
 	}
+	if settings.BgSecondaryColor != "#ffffff" || settings.ShadowScale != 100 {
+		t.Fatalf("default secondary/shadow = %s/%d, want #ffffff/100", settings.BgSecondaryColor, settings.ShadowScale)
+	}
 	settings.BgGradient = 85
 	settings.BgGradientSpread = 15
 	settings.BgGradientPosition = "bottom-right"
@@ -659,6 +662,46 @@ func TestBgGradientSettings(t *testing.T) {
 	}
 	if saved.BgGradient != 100 || saved.BgGradientSpread != 0 || saved.BgGradientPosition != "top-left" {
 		t.Fatalf("clamped bg gradient = %d/%d/%s, want 100/0/top-left", saved.BgGradient, saved.BgGradientSpread, saved.BgGradientPosition)
+	}
+	got.BgSecondaryColor = "#FDE68A"
+	got.ShadowScale = 160
+	saved, err = e.st.SaveSettings(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.BgSecondaryColor != "#fde68a" || saved.ShadowScale != 160 {
+		t.Fatalf("saved secondary/shadow = %s/%d, want #fde68a/160", saved.BgSecondaryColor, saved.ShadowScale)
+	}
+	// 辅色禁止与主题色相同（含短 hex 等价形式），重合时回退到安全辅色。
+	got.BgSecondaryColor = "#FFF"
+	got.ThemeColor = "#ffffff"
+	saved, err = e.st.SaveSettings(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.EqualFold(saved.BgSecondaryColor, saved.ThemeColor) || saved.BgSecondaryColor == "#fff" {
+		t.Fatalf("secondary color must differ from themeColor, got %s vs %s", saved.BgSecondaryColor, saved.ThemeColor)
+	}
+	got.BgSecondaryColor = "not-a-color"
+	if _, err := e.st.SaveSettings(got); err == nil {
+		t.Fatal("invalid bgSecondaryColor should be rejected")
+	}
+	got.BgSecondaryColor = "#ffffff"
+	got.ShadowScale = 260
+	saved, err = e.st.SaveSettings(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.ShadowScale != 200 {
+		t.Fatalf("shadowScale upper clamp = %d, want 200", saved.ShadowScale)
+	}
+	got.ShadowScale = -20
+	saved, err = e.st.SaveSettings(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.ShadowScale != 0 {
+		t.Fatalf("shadowScale lower clamp = %d, want 0", saved.ShadowScale)
 	}
 }
 

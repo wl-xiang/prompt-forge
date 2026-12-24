@@ -271,6 +271,14 @@ func (s *Store) GetSettings() (Settings, error) {
 			if validBgGradientPositions[v] {
 				out.BgGradientPosition = v
 			}
+		case "bgSecondaryColor":
+			if isHexColor(v) {
+				out.BgSecondaryColor = strings.ToLower(v)
+			}
+		case "shadowScale":
+			if n, err := strconv.Atoi(v); err == nil {
+				out.ShadowScale = clampInt(n, 0, 200)
+			}
 		case "draftLimit":
 			if n, err := strconv.Atoi(v); err == nil {
 				out.DraftLimit = clampInt(n, 1, 10)
@@ -324,6 +332,9 @@ func (s *Store) GetSettings() (Settings, error) {
 	// v3：默认圆角从 10px 小幅提高到 12px。只迁移旧默认值，保留用户选择的其他半径。
 	if version < currentSettingsVersion && out.Radius == legacyDefaultRadius {
 		out.Radius = DefaultSettings().Radius
+	}
+	if !isHexColor(out.BgSecondaryColor) || sameHexColor(out.BgSecondaryColor, out.ThemeColor) {
+		out.BgSecondaryColor = fallbackBgSecondary(out.ThemeColor)
 	}
 	return out, nil
 }
@@ -396,6 +407,18 @@ func (s *Store) SaveSettings(in Settings) (Settings, error) {
 	if !validBgGradientPositions[in.BgGradientPosition] {
 		in.BgGradientPosition = DefaultSettings().BgGradientPosition
 	}
+	if strings.TrimSpace(in.BgSecondaryColor) == "" {
+		in.BgSecondaryColor = DefaultSettings().BgSecondaryColor
+	}
+	if !isHexColor(in.BgSecondaryColor) {
+		return in, fmt.Errorf("%w: bgSecondaryColor", ErrInvalid)
+	}
+	in.BgSecondaryColor = strings.ToLower(in.BgSecondaryColor)
+	// 辅色禁止与主题色相同（含 #fff 与 #ffffff 等价写法）：重合时回退到安全辅色，不阻断其他设置的保存。
+	if sameHexColor(in.BgSecondaryColor, in.ThemeColor) {
+		in.BgSecondaryColor = fallbackBgSecondary(in.ThemeColor)
+	}
+	in.ShadowScale = clampInt(in.ShadowScale, 0, 200)
 	pairs := map[string]string{
 		"themeMode":           in.ThemeMode,
 		"themeColor":          in.ThemeColor,
@@ -403,6 +426,8 @@ func (s *Store) SaveSettings(in Settings) (Settings, error) {
 		"bgGradient":          strconv.Itoa(in.BgGradient),
 		"bgGradientSpread":    strconv.Itoa(in.BgGradientSpread),
 		"bgGradientPosition":  in.BgGradientPosition,
+		"bgSecondaryColor":    in.BgSecondaryColor,
+		"shadowScale":         strconv.Itoa(in.ShadowScale),
 		"radius":              strconv.Itoa(in.Radius),
 		"draftLimit":          strconv.Itoa(in.DraftLimit),
 		"sidebarWidth":        strconv.Itoa(in.SidebarWidth),
@@ -444,6 +469,25 @@ func isHexColor(s string) bool {
 		}
 	}
 	return true
+}
+
+func expandHexColor(s string) string {
+	s = strings.ToLower(s)
+	if len(s) == 4 {
+		return "#" + string([]byte{s[1], s[1], s[2], s[2], s[3], s[3]})
+	}
+	return s
+}
+
+func sameHexColor(a, b string) bool {
+	return expandHexColor(a) == expandHexColor(b)
+}
+
+func fallbackBgSecondary(themeColor string) string {
+	if sameHexColor(themeColor, "#ffffff") || sameHexColor(themeColor, "#fff") {
+		return "#f1f5f9"
+	}
+	return "#ffffff"
 }
 
 func clampInt(v, lo, hi int) int {

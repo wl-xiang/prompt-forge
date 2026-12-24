@@ -20,7 +20,7 @@ import {
   Workflow,
 } from 'lucide-react'
 import { api } from '@/lib/api'
-import { saveSettings } from '@/lib/prefs'
+import { sameHexColor, saveSettings } from '@/lib/prefs'
 import { generatedTimestampTitle } from '@/lib/naming'
 import { applyTheme, schemePresets } from '@/lib/theme'
 import { useT } from '@/lib/i18n'
@@ -35,6 +35,8 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 const presets = ['#1783ff', '#18181b', '#0f766e', '#b45309', '#be123c', '#0891b2']
+/** 渐变辅色预设：以浅色/ pastel 为主，与主题色撞色（同色）的预设项会自动禁用。 */
+const secondaryPresets = ['#ffffff', '#fde68a', '#fbcfe8', '#a7f3d0', '#bae6fd', '#ddd6fe']
 
 /** 档位与后端 validUiScales 保持一致。 */
 const uiScaleOptions = [
@@ -101,6 +103,8 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
   const colorSaveTimer = useRef<number | undefined>(undefined)
   /** 渐变滑块拖动/连按方向键会连发 change，合并 300ms 再落库，避免并发 PUT 乱序把旧值写回新值。 */
   const gradientSaveTimer = useRef<number | undefined>(undefined)
+  const secondaryColorSaveTimer = useRef<number | undefined>(undefined)
+  const shadowSaveTimer = useRef<number | undefined>(undefined)
 
   const settings = app?.settings
 
@@ -109,6 +113,8 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
     return () => {
       if (colorSaveTimer.current) window.clearTimeout(colorSaveTimer.current)
       if (gradientSaveTimer.current) window.clearTimeout(gradientSaveTimer.current)
+      if (secondaryColorSaveTimer.current) window.clearTimeout(secondaryColorSaveTimer.current)
+      if (shadowSaveTimer.current) window.clearTimeout(shadowSaveTimer.current)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -202,6 +208,50 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
     gradientSaveTimer.current = window.setTimeout(() => {
       const latest = useStore.getState().app?.settings
       if (latest) void saveSettings({ bgGradient: latest.bgGradient, bgGradientSpread: latest.bgGradientSpread })
+    }, 300)
+  }
+
+  // 渐变辅色：实时预览并防抖落库；若选中与主题色相同（含短 hex 等价）则拒绝并恢复原值。
+  const previewSecondaryColor = (color: string, inputEl?: HTMLInputElement) => {
+    const current = useStore.getState().app
+    if (!current) return
+    if (sameHexColor(color, current.settings.themeColor)) {
+      useStore.getState().notify(t('辅色不能与主题色相同'), 'info')
+      if (inputEl) inputEl.value = current.settings.bgSecondaryColor
+      return
+    }
+    const next = { ...current.settings, bgSecondaryColor: color.toLowerCase() }
+    useStore.getState().setApp({ ...current, settings: next })
+    applyTheme(next)
+    if (secondaryColorSaveTimer.current) window.clearTimeout(secondaryColorSaveTimer.current)
+    secondaryColorSaveTimer.current = window.setTimeout(() => {
+      const latest = useStore.getState().app?.settings
+      if (latest) void saveSettings({ bgSecondaryColor: latest.bgSecondaryColor })
+    }, 350)
+  }
+
+  const commitSecondaryColor = (color: string, inputEl?: HTMLInputElement) => {
+    const current = useStore.getState().app
+    if (!current) return
+    if (sameHexColor(color, current.settings.themeColor)) {
+      useStore.getState().notify(t('辅色不能与主题色相同'), 'info')
+      if (inputEl) inputEl.value = current.settings.bgSecondaryColor
+      return
+    }
+    void saveSettings({ bgSecondaryColor: color })
+  }
+
+  // 阴影大小滑块：实时预览并 300ms 防抖落库，避免并发 PUT 乱序。
+  const previewShadowScale = (value: number) => {
+    const current = useStore.getState().app
+    if (!current) return
+    const next = { ...current.settings, shadowScale: Math.max(0, Math.min(200, value)) }
+    useStore.getState().setApp({ ...current, settings: next })
+    applyTheme(next)
+    if (shadowSaveTimer.current) window.clearTimeout(shadowSaveTimer.current)
+    shadowSaveTimer.current = window.setTimeout(() => {
+      const latest = useStore.getState().app?.settings
+      if (latest) void saveSettings({ shadowScale: latest.shadowScale })
     }, 300)
   }
 
@@ -356,7 +406,12 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
             type="button"
             className="text-micro text-muted-foreground transition-colors hover:text-foreground"
             onClick={() =>
-              void saveSettings({ bgGradient: 40, bgGradientSpread: 60, bgGradientPosition: 'top-left' })
+              void saveSettings({
+                bgGradient: 40,
+                bgGradientSpread: 60,
+                bgGradientPosition: 'top-left',
+                bgSecondaryColor: '#ffffff',
+              })
             }
           >
             {t('重置')}
@@ -366,6 +421,50 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
           className="pf-bg-preview h-10 w-full rounded-[var(--radius-sm)] border border-border/70"
           aria-hidden="true"
         />
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <Label>{t('渐变辅色')}</Label>
+            <span className="text-micro uppercase tabular-nums text-muted-foreground">{settings.bgSecondaryColor}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {secondaryPresets.map((color) => {
+              const disabled = sameHexColor(color, settings.themeColor)
+              const active = !disabled && sameHexColor(settings.bgSecondaryColor, color)
+              return (
+                <button
+                  key={color}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => void saveSettings({ bgSecondaryColor: color })}
+                  title={disabled ? t('辅色不能与主题色相同') : color}
+                  data-secondary-color={color}
+                  className={cn(
+                    'pf-swatch-btn relative size-7 rounded-full border-[3px] border-card ring-1 ring-border/80 transition-transform duration-150',
+                    disabled ? 'cursor-not-allowed opacity-30' : 'hover:scale-110 active:scale-95',
+                    active && 'ring-2 ring-primary ring-offset-2 ring-offset-card',
+                  )}
+                  style={{ background: color }}
+                  aria-label={`${t('渐变辅色')} ${color}`}
+                />
+              )
+            })}
+            <input
+              type="color"
+              data-testid="bg-secondary-color-input"
+              value={settings.bgSecondaryColor || '#ffffff'}
+              onInput={(e) => previewSecondaryColor(e.currentTarget.value, e.currentTarget)}
+              onChange={(e) => previewSecondaryColor(e.currentTarget.value, e.currentTarget)}
+              onBlur={(e) => {
+                if (secondaryColorSaveTimer.current) window.clearTimeout(secondaryColorSaveTimer.current)
+                const inputEl = e.currentTarget
+                commitSecondaryColor(inputEl.value, inputEl)
+              }}
+              className="size-7 cursor-pointer rounded-full border border-border bg-transparent p-0.5 shadow-sm"
+              aria-label={t('自定义辅色')}
+            />
+          </div>
+          <p className="text-micro text-muted-foreground">{t('与主题色搭配成双色渐变；辅色不能与主题色相同。')}</p>
+        </div>
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <Label>{t('高亮位置')}</Label>
@@ -445,6 +544,48 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
             className="pf-range"
           />
           <p className="text-micro text-muted-foreground">{t('数值越大，主题色渐变铺开的范围越广。')}</p>
+        </div>
+      </div>
+
+      <div className={cn(cardClass, 'space-y-3')}>
+        <div className="flex items-center justify-between">
+          <div className="space-y-0.5">
+            <Label>{t('外框阴影')}</Label>
+            <p className="text-micro text-muted-foreground">{t('统一缩放面板、卡片、条目与按钮的外框投影。')}</p>
+          </div>
+          <button
+            type="button"
+            className="text-micro text-muted-foreground transition-colors hover:text-foreground"
+            onClick={() => void saveSettings({ shadowScale: 100 })}
+          >
+            {t('重置')}
+          </button>
+        </div>
+        <div
+          className="pointer-events-none flex select-none items-center gap-3 rounded-lg border border-border/60 bg-muted/30 px-3.5 py-2.5"
+          aria-hidden="true"
+        >
+          <div className="h-8 flex-1 rounded-lg border border-border/60 bg-card shadow-sm" />
+          <div className="pf-btn pf-btn-primary h-8 rounded-lg px-3 text-xs leading-8">Prompt</div>
+        </div>
+        <div className="space-y-1">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="shadow-scale-range" className="font-normal text-muted-foreground">
+              {t('阴影大小')}
+            </Label>
+            <span className="text-micro tabular-nums text-muted-foreground">{settings.shadowScale}%</span>
+          </div>
+          <input
+            id="shadow-scale-range"
+            type="range"
+            min={0}
+            max={200}
+            step={10}
+            value={settings.shadowScale}
+            onChange={(e) => previewShadowScale(Number(e.target.value))}
+            className="pf-range"
+          />
+          <p className="text-micro text-muted-foreground">{t('默认 100%；调到 0% 即关闭所有外框阴影。')}</p>
         </div>
       </div>
 
