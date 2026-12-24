@@ -593,7 +593,7 @@ func TestRemotePasswordLoginAndSession(t *testing.T) {
 }
 
 func TestDefaultThemeIsBlue(t *testing.T) {
-	if got := store.DefaultSettings().ThemeColor; got != "#2563eb" {
+	if got := store.DefaultSettings().ThemeColor; got != "#1783ff" {
 		t.Fatalf("default theme color = %q", got)
 	}
 	e := newTestEnv(t, "")
@@ -601,7 +601,7 @@ func TestDefaultThemeIsBlue(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if settings.ThemeColor != "#2563eb" {
+	if settings.ThemeColor != "#1783ff" {
 		t.Fatalf("stored default theme color = %q", settings.ThemeColor)
 	}
 	settings.ThemeColor = ""
@@ -612,8 +612,19 @@ func TestDefaultThemeIsBlue(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if settings.ThemeColor != "#2563eb" {
+	if settings.ThemeColor != "#1783ff" {
 		t.Fatalf("legacy unset theme color = %q, want blue default", settings.ThemeColor)
+	}
+	settings.ThemeColor = "#2563eb"
+	if _, err := e.st.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	settings, err = e.st.GetSettings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if settings.ThemeColor != "#1783ff" {
+		t.Fatalf("legacy #2563eb theme color = %q, want upgraded blue default", settings.ThemeColor)
 	}
 }
 

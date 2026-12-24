@@ -120,11 +120,11 @@ const oneDarkDark: SchemeVars = {
   'card-foreground': '220 9% 71%',
   popover: '221 14% 13%',
   'popover-foreground': '220 9% 71%',
-  primary: '211 79% 66%',
-  'primary-hover': '211 84% 72%',
-  'primary-foreground': '220 13% 15%',
-  'primary-muted': '211 40% 22%',
-  'primary-soft': '211 84% 74%',
+  primary: '211 92% 46%',
+  'primary-hover': '211 95% 50%',
+  'primary-foreground': '0 0% 100%',
+  'primary-muted': '211 55% 22%',
+  'primary-soft': '211 100% 70%',
   secondary: '219 13% 23%',
   'secondary-foreground': '220 9% 71%',
   muted: '218 14% 20%',
@@ -138,7 +138,7 @@ const oneDarkDark: SchemeVars = {
   warning: '40 65% 69%',
   border: '218 14% 28%',
   input: '217 12% 30%',
-  ring: '211 79% 66%',
+  ring: '211 92% 54%',
   'shadow-color': '220 30% 3%',
 }
 
@@ -151,11 +151,11 @@ const githubDarkDark: SchemeVars = {
   'card-foreground': '212 18% 92%',
   popover: '213 15% 13%',
   'popover-foreground': '212 18% 92%',
-  primary: '212 92% 58%',
-  'primary-hover': '212 95% 66%',
-  'primary-foreground': '216 28% 7%',
-  'primary-muted': '212 56% 21%',
-  'primary-soft': '211 100% 74%',
+  primary: '212 92% 46%',
+  'primary-hover': '212 95% 51%',
+  'primary-foreground': '0 0% 100%',
+  'primary-muted': '212 65% 21%',
+  'primary-soft': '211 100% 70%',
   secondary: '214 12% 17%',
   'secondary-foreground': '212 18% 92%',
   muted: '216 13% 15%',
@@ -169,7 +169,7 @@ const githubDarkDark: SchemeVars = {
   warning: '41 70% 48%',
   border: '214 12% 22%',
   input: '214 12% 26%',
-  ring: '212 92% 58%',
+  ring: '212 92% 54%',
   'shadow-color': '216 60% 2%',
 }
 
@@ -213,11 +213,11 @@ const nordDark: SchemeVars = {
   'card-foreground': '220 26% 94%',
   popover: '219 16% 32%',
   'popover-foreground': '220 26% 94%',
-  primary: '193 43% 67%',
-  'primary-hover': '193 43% 74%',
-  'primary-foreground': '220 16% 22%',
-  'primary-muted': '200 24% 30%',
-  'primary-soft': '193 43% 76%',
+  primary: '205 78% 38%',
+  'primary-hover': '205 80% 44%',
+  'primary-foreground': '0 0% 100%',
+  'primary-muted': '205 40% 24%',
+  'primary-soft': '193 50% 70%',
   secondary: '219 16% 32%',
   'secondary-foreground': '220 26% 94%',
   muted: '220 16% 28%',
@@ -231,7 +231,7 @@ const nordDark: SchemeVars = {
   warning: '41 74% 73%',
   border: '220 16% 36%',
   input: '219 16% 40%',
-  ring: '193 43% 67%',
+  ring: '205 78% 50%',
   'shadow-color': '220 30% 5%',
 }
 
@@ -340,11 +340,11 @@ const auroraLight: SchemeVars = {
   'card-foreground': '211 32% 16%',
   popover: '0 0% 100%',
   'popover-foreground': '211 32% 16%',
-  primary: '192 85% 31%',
-  'primary-hover': '192 88% 26%',
+  primary: '212 100% 47%',
+  'primary-hover': '212 100% 43%',
   'primary-foreground': '0 0% 100%',
-  'primary-muted': '188 64% 91%',
-  'primary-soft': '192 86% 27%',
+  'primary-muted': '210 100% 95%',
+  'primary-soft': '212 100% 42%',
   secondary: '200 32% 92%',
   'secondary-foreground': '205 28% 22%',
   muted: '198 30% 93%',
@@ -358,7 +358,7 @@ const auroraLight: SchemeVars = {
   warning: '32 92% 36%',
   border: '198 28% 78%',
   input: '196 24% 69%',
-  ring: '192 88% 32%',
+  ring: '212 100% 50%',
   'shadow-color': '205 48% 20%',
   'fg-primary': '211 32% 16%',
   'fg-secondary': '207 22% 27%',
@@ -395,11 +395,11 @@ const auroraDark: SchemeVars = {
   'card-foreground': '204 28% 93%',
   popover: '206 28% 14%',
   'popover-foreground': '204 28% 93%',
-  primary: '187 86% 58%',
-  'primary-hover': '187 90% 65%',
-  'primary-foreground': '210 48% 10%',
-  'primary-muted': '191 55% 20%',
-  'primary-soft': '187 86% 70%',
+  primary: '212 100% 47%',
+  'primary-hover': '212 100% 51%',
+  'primary-foreground': '0 0% 100%',
+  'primary-muted': '212 65% 22%',
+  'primary-soft': '212 100% 68%',
   secondary: '209 24% 21%',
   'secondary-foreground': '205 25% 90%',
   muted: '209 24% 18%',
@@ -413,7 +413,7 @@ const auroraDark: SchemeVars = {
   warning: '36 88% 64%',
   border: '203 25% 29%',
   input: '202 22% 37%',
-  ring: '187 86% 58%',
+  ring: '212 100% 56%',
   'shadow-color': '214 60% 2%',
   'fg-primary': '204 28% 94%',
   'fg-secondary': '207 18% 80%',
@@ -451,8 +451,8 @@ const colorSchemePalettes: Record<string, ColorScheme> = {
 }
 
 export const schemePresets = [
-  { value: 'aurora', label: '琉璃毛玻璃', swatches: ['#0e7490', '#34d399', '#e4f3f6'], glass: true },
-  { value: 'default', label: '默认（跟随主题色）', swatches: ['#2563eb', '#94a3b8', '#f1f5f9'], glass: false },
+  { value: 'aurora', label: '琉璃毛玻璃', swatches: ['#1783ff', '#34d399', '#e4f3f6'], glass: true },
+  { value: 'default', label: '默认（跟随主题色）', swatches: ['#1783ff', '#737373', '#fbfaf9'], glass: false },
   { value: 'one-dark', label: 'One Dark', swatches: ['#61afef', '#98c379', '#282c34'], glass: false },
   { value: 'github', label: 'GitHub', swatches: ['#0969da', '#1f883d', '#f6f8fa'], glass: false },
   { value: 'nord', label: 'Nord', swatches: ['#88c0d0', '#a3be8c', '#2e3440'], glass: false },
@@ -533,6 +533,8 @@ export function applyTheme(
   root.style.setProperty('--radius-dialog-child', px(nestedRadius(xl2, 25, lg)))
   // Settings nav rows: 1px border + 8px inset = 9.
   root.style.setProperty('--radius-settings-nav', px(nestedRadius(xl2, 9, lg)))
+  // Sidebar bubbles: list px-2.5 (10px) + 1px island border = d 11 (0.5R < d <= 1.25R) -> r = 0.5R = 10.
+  root.style.setProperty('--radius-sidebar-bubble', px(nestedRadius(xl2, x + 5, md)))
   // Batch tab close: tab R = lg, 4px inset.
   root.style.setProperty('--radius-tab-close', px(cap(nestedRadius(lg, 4, md), 20)))
   // Ungrouped well chip: well R = paneCard, 1px border + 6px inset = 7.
@@ -561,13 +563,17 @@ export function applyTheme(
     vars.forEach((v) => root.style.removeProperty(v))
     return
   }
-  // Pick the more readable foreground and nudge the background until the
-  // primary button reaches WCAG AA contrast (4.5:1).
+  // 深色模式主按钮统一使用白字（含生成 Prompt），并微调主色亮度保住 WCAG AA 4.5:1；
+  // 浅色模式也优先白字，保持高饱和蓝底 + 白字的 Kimi 式主键。
   const ink: Hsl = { h: 222, s: 32, l: 10 }
   const inkLum = luminance(ink)
   let background = { ...hsl }
-  const useWhite = 1.05 / (luminance(background) + 0.05) >= (luminance(background) + 0.05) / (inkLum + 0.05)
-  for (let i = 0; i < 40; i += 1) {
+  const isBrandBlue = background.h >= 195 && background.h <= 240 && background.s >= 45
+  const useWhite =
+    dark ||
+    isBrandBlue ||
+    1.05 / (luminance(background) + 0.05) >= (luminance(background) + 0.05) / (inkLum + 0.05)
+  for (let i = 0; i < 60; i += 1) {
     const lum = luminance(background)
     const ratio = useWhite ? 1.05 / (lum + 0.05) : (lum + 0.05) / (inkLum + 0.05)
     if (ratio >= 4.5) break
@@ -576,17 +582,18 @@ export function applyTheme(
     background = { ...background, l: next }
   }
   const fg = useWhite ? '0 0% 100%' : `${ink.h} ${ink.s}% ${ink.l}%`
-  const hover = dark ? clamp(background.l + 7) : clamp(background.l - 8)
+  // Kimi 式轻量 hover：只小幅偏移亮度，不把高饱和蓝压成深蓝。
+  const hover = dark ? clamp(background.l + 4) : clamp(background.l - 4)
   const muted = dark
-    ? `${background.h} ${Math.round(background.s * 0.3)}% 20%`
-    : `${background.h} ${Math.round(background.s * 0.35)}% 94%`
+    ? `${background.h} ${Math.round(background.s * 0.65)}% 22%`
+    : `${background.h} ${Math.round(background.s * 0.95)}% 95%`
   root.style.setProperty('--primary', `${background.h} ${background.s}% ${background.l}%`)
   root.style.setProperty('--primary-hover', `${background.h} ${background.s}% ${hover}%`)
   root.style.setProperty('--primary-foreground', fg)
   root.style.setProperty('--primary-muted', muted)
-  const softL = dark ? clamp(background.l + 24) : clamp(background.l - 12)
+  const softL = dark ? clamp(background.l + 17) : clamp(background.l - 4)
   root.style.setProperty('--primary-soft', `${background.h} ${background.s}% ${softL}%`)
-  root.style.setProperty('--ring', `${background.h} ${background.s}% ${clamp(background.l + 18)}%`)
+  root.style.setProperty('--ring', `${background.h} ${background.s}% ${dark ? clamp(background.l + 7) : clamp(background.l + 3)}%`)
 }
 
 export function watchSystemTheme(cb: () => void): () => void {
@@ -601,7 +608,7 @@ export function watchSystemTheme(cb: () => void): () => void {
 }
 
 export const themePresets = [
-  { color: '#2563eb', name: '蓝' },
+  { color: '#1783ff', name: '蓝' },
   { color: '#18181b', name: '石墨' },
   { color: '#0f766e', name: '青' },
   { color: '#15803d', name: '绿' },

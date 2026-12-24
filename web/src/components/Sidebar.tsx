@@ -218,7 +218,7 @@ export function Sidebar() {
 
   return (
     <aside className="flex h-full w-full flex-col bg-transparent">
-      <div className="pf-sidebar-head flex h-12 shrink-0 items-center gap-1 border-b border-border/55 px-3 text-nano font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+      <div className="pf-sidebar-head flex h-11 shrink-0 items-center gap-1 border-b border-border/50 px-3.5 text-caption font-medium tracking-normal text-muted-foreground">
         <span className="flex-1">Workspaces</span>
         <Tooltip content={allExpanded ? tr('全部折叠') : tr('全部展开')}>
           <button className="pf-icon-btn size-7" onClick={toggleAll} aria-label={tr('展开或折叠全部')}>
@@ -250,15 +250,15 @@ export function Sidebar() {
         </Tooltip>
       </div>
 
-      {/* 列表左右留 5px：行外缘距 island 边 5px + 1px 描边 = d = x，行弧与 island 弧同心 */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-[var(--pf-inset-1)] py-2.5">
+      {/* 列表左右留 10px：1px island 描边 + 10px 内距 = d=11，落在 0.5R<d≤1.25R 档，气泡圆角 r=0.5R=10 */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-2">
         {app.workspaces.map((ws) => {
           const isCollapsed = collapsed[ws.id]
           const threadCount = ws.threads.filter((t) => !t.archived).length
           return (
             <div key={ws.id} className="mb-1">
               <div
-                className="pf-island-row group mb-0.5 flex h-9 cursor-pointer select-none items-center gap-1.5 pl-1 pr-1.5 transition-colors hover:bg-accent/60"
+                className="pf-island-row pf-sidebar-bubble group mb-0.5 flex h-9 cursor-pointer select-none items-center gap-1.5 pl-1.5 pr-1.5 text-foreground/90"
                 onClick={() => scheduleToggle(ws.id)}
                 title={isCollapsed ? tr('单击展开，双击名称重命名') : tr('单击折叠，双击名称重命名')}
               >
@@ -285,7 +285,7 @@ export function Sidebar() {
                   />
                 ) : (
                   <span
-                    className="min-w-0 flex-1 truncate text-caption font-semibold tracking-[-0.005em]"
+                    className="min-w-0 flex-1 truncate text-caption font-medium"
                     onDoubleClick={(e) => {
                       e.stopPropagation()
                       if (pendingToggle.current) {
@@ -300,7 +300,7 @@ export function Sidebar() {
                   </span>
                 )}
                 <span
-                  className="inline-flex min-w-[60px] shrink-0 items-center justify-end gap-1 whitespace-nowrap rounded-md bg-muted/70 px-1.5 text-nano tabular-nums text-muted-foreground/85 shadow-xs"
+                  className="pf-sidebar-count inline-flex min-w-[60px] shrink-0 items-center justify-end gap-1 whitespace-nowrap rounded-md px-1.5 text-nano tabular-nums text-muted-foreground"
                   title={tr('该 Workspace 内的 Thread 数量')}
                 >
                   <span className="font-medium text-fg-secondary">{threadCount}</span>
@@ -343,7 +343,7 @@ export function Sidebar() {
                 aria-hidden={isCollapsed}
               >
                 <div className="min-h-0 overflow-hidden">
-                  <div className="ml-3 mt-0.5 space-y-0.5 border-l border-border/75 pb-0.5 pl-1.5">
+                  <div className="ml-3.5 mt-0.5 space-y-0.5 border-l border-border/55 pb-0.5 pl-1.5">
                     {ws.threads
                       .filter((t) => showArchived || !t.archived)
                       .map((t) => {
@@ -352,17 +352,15 @@ export function Sidebar() {
                         <div
                           key={t.id}
                           className={cn(
-                            'pf-island-row pf-thread-row group relative flex min-h-9 cursor-pointer items-center gap-1.5 px-1.5 text-caption transition-[background-color,border-color,box-shadow,color] duration-150',
-                            active && 'pf-thread-active',
-                            active
-                              ? 'bg-primary-muted font-medium text-primary-soft shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.08)]'
-                              : 'text-muted-foreground hover:bg-accent/65 hover:text-foreground',
+                            'pf-island-row pf-sidebar-bubble pf-thread-row group relative flex min-h-9 cursor-pointer items-center gap-1.5 px-2.5 text-caption',
+                            active && 'pf-thread-active pf-sidebar-bubble-active',
+                            active ? 'font-medium text-foreground' : 'text-muted-foreground',
                             t.archived && 'opacity-55',
                           )}
                           onClick={() => void openThread(t.id)}
                         >
                           <MessageSquare
-                            className={cn('size-3.5 shrink-0', active ? 'text-primary-soft' : 'text-muted-foreground/60')}
+                            className={cn('size-3.5 shrink-0', active ? 'text-foreground' : 'text-muted-foreground/65')}
                             strokeWidth={1.8}
                           />
                           {editing?.kind === 'thread' && editing.id === t.id ? (
@@ -395,7 +393,7 @@ export function Sidebar() {
                           {/* 只显示批次数量，完成进度不在侧栏展示。
                               与 Workspace 行同款固定宽度胶囊，内容右对齐：两列胶囊右缘在同一竖线上 */}
                           <span
-                            className="inline-flex min-w-[60px] shrink-0 items-center justify-end gap-1 whitespace-nowrap rounded-md bg-muted/70 px-1.5 text-nano tabular-nums text-muted-foreground/85 shadow-xs"
+                            className="pf-sidebar-count inline-flex min-w-[60px] shrink-0 items-center justify-end gap-1 whitespace-nowrap rounded-md px-1.5 text-nano tabular-nums text-muted-foreground"
                             title={tr('已发送 {n} 个历史批次', { n: t.sentBatches })}
                           >
                             <span className="font-medium text-fg-secondary">{t.sentBatches}</span>
@@ -462,7 +460,7 @@ export function Sidebar() {
                       </div>
                     ) : showAddButton ? (
                       <button
-                        className="pf-island-row mt-0.5 flex h-8 w-full items-center gap-1.5 px-1.5 text-micro font-medium text-muted-foreground/80 transition-colors hover:bg-accent/65 hover:text-foreground"
+                        className="pf-island-row pf-sidebar-bubble mt-0.5 flex h-8 w-full items-center gap-1.5 px-2 text-micro font-normal text-muted-foreground"
                         onClick={() => startAdd(ws.id, ws.threads.map((item) => item.title))}
                       >
                         <Plus className="size-3.5" />

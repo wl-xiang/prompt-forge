@@ -245,7 +245,8 @@ func (s *Store) GetSettings() (Settings, error) {
 			}
 		case "themeColor":
 			// Empty meant "use the built-in theme" in older versions.
-			if v == "" {
+			// #2563eb was the legacy built-in blue; follow the higher-saturation default.
+			if v == "" || strings.EqualFold(v, "#2563eb") {
 				out.ThemeColor = DefaultSettings().ThemeColor
 			} else {
 				out.ThemeColor = v

@@ -157,7 +157,7 @@ type Settings struct {
 func DefaultSettings() Settings {
 	return Settings{
 		ThemeMode:           "system",
-		ThemeColor:          "#2563eb",
+		ThemeColor:          "#1783ff",
 		ColorScheme:         "default",
 		Radius:              12,
 		DraftLimit:          4,

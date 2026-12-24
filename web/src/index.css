@@ -3,38 +3,44 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    /* 浅色不靠"灰底 + 纯白卡片"拉开对比，而是把三层表面收进 5 个亮度点之内：
-       shell（窗口底）→ background（页面）→ card（岛/条目），边界交给描边和柔和阴影，
-       避免大面积纯白紧贴冷灰造成的刺眼感。 */
-    --background: 220 22% 98%;
-    /* 岛式外框的窗口底色，比卡片低一档，撑出圆角留白但不抢戏 */
-    --shell: 220 19% 94.2%;
-    --foreground: 222 26% 17%;
-    --card: 220 30% 99.5%;
-    --card-foreground: 222 26% 17%;
-    --popover: 220 30% 99.6%;
-    --popover-foreground: 222 26% 17%;
-    --primary: 221 83% 53%;
-    --primary-hover: 221 83% 47%;
+  :root {    /* Kimi 式浅色分层：暖纸白窗口底、纯白卡片与输入面、Fills 叠层做交互反馈。 */
+    --background: 0 0% 100%;
+    --shell: 30 25% 98%;
+    --foreground: 0 0% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 10%;
+    --primary: 212 100% 47%;
+    --primary-hover: 212 100% 43%;
     --primary-foreground: 0 0% 100%;
-    --primary-muted: 220 90% 96%;
-    --primary-soft: 221 83% 42%;
-    --secondary: 220 16% 94.8%;
-    --secondary-foreground: 222 22% 21%;
-    --muted: 220 16% 95.4%;
-    --muted-foreground: 220 11% 42%;
-    --accent: 220 17% 94.2%;
-    --accent-foreground: 222 25% 19%;
-    --destructive: 0 68% 49%;
+    --primary-muted: 210 100% 95%;
+    --primary-soft: 212 100% 43%;
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 14%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 44%;
+    --accent: 0 0% 95%;
+    --accent-foreground: 0 0% 12%;
+    --destructive: 0 80% 55%;
     --destructive-foreground: 0 0% 100%;
-    --success: 152 58% 34%;
+    --success: 152 64% 34%;
     --success-foreground: 0 0% 100%;
-    --warning: 35 88% 43%;
-    /* 描边整体退一档：1px 线在浅色下原本过重，会让每个岛都像被框死 */
-    --border: 220 15% 88%;
-    --input: 220 14% 83%;
-    --ring: 221 83% 53%;
+    --warning: 35 90% 42%;
+    --border: 0 0% 90%;
+    --input: 0 0% 86%;
+    --ring: 212 100% 50%;
+    /* Kimi Fills 填充叠层：用透明叠层替代重描边与实体键帽阴影 */
+    --fill-f1: hsl(0 0% 0% / 0.03);
+    --fill-f1-hover: hsl(0 0% 0% / 0.05);
+    --fill-f2: hsl(0 0% 0% / 0.05);
+    --fill-f2-hover: hsl(0 0% 0% / 0.08);
+    --fill-f2-active: hsl(0 0% 0% / 0.10);
+    --nav-active-bg: hsl(0 0% 0% / 0.055);
+    --btn-primary-overlay: hsl(0 0% 100% / 0.08);
+    --btn-press-overlay: hsl(0 0% 0% / 0.08);
+    --on-solid: 0 0% 100%;
+    --composer-shadow: 0 4px 12px hsl(0 0% 0% / 0.03), 0 5px 16px -4px hsl(0 0% 0% / 0.07);
     /* 全局嵌套间距 x：island 之间的边距与所有嵌套圆角的 d（描边只计一次）共用同一个值，
        运行时由 theme.ts 写入并据此重算全部嵌套半径，这里只是首帧回退值。 */
     --pf-gap: 6px;
@@ -72,24 +78,19 @@
     --radius-island-corner: 14px;
     /* 侧栏表头按钮：R=20, d≈12 落在 0.5R<d≤1.25R 档 -> r=10。 */
     --radius-island-corner-loose: 10px;
-    --shadow-color: 220 22% 34%;
-    /* 深色模式把这三档调大，浅色模式只做极轻的叠层（重叠加会重新变灰），
-       同一套组件在两种模式下都有合理的层次。 */
-    --raise-top: 0.02;
-    --raise-bottom: 0.01;
-    --sink: 0.028;
-    /* 表头条带取 shell 的透明度：shell 提亮后需要略高的比例才看得出来 */
-    --strip: 0.62;
-    --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.04);
-    --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.04), 0 5px 14px -6px hsl(var(--shadow-color) / 0.10);
-    --shadow-md: 0 2px 5px hsl(var(--shadow-color) / 0.05), 0 14px 32px -14px hsl(var(--shadow-color) / 0.18);
-    --shadow-lg: 0 32px 72px -24px hsl(var(--shadow-color) / 0.28), 0 10px 24px -14px hsl(var(--shadow-color) / 0.14);
-    /* 数字胶囊：比容器高半档，靠"1px 内描边 + 一点落影"从条带里立起来，不用重投影。 */
-    --shadow-chip: 0 1px 1px hsl(var(--shadow-color) / 0.06), inset 0 0 0 1px hsl(var(--border) / 0.55);
-    /* 岛级外框：贴边 1px + 远处一团柔光，避免整块面板看起来很"平"。 */
-    --shadow-panel: 0 1px 2px hsl(var(--shadow-color) / 0.05), 0 16px 34px -26px hsl(var(--shadow-color) / 0.24), 0 2px 6px -4px hsl(var(--shadow-color) / 0.06);
-    --highlight: inset 0 1px 0 hsl(0 0% 100% / 0.72);
-    --primary-highlight: inset 0 1px 0 hsl(0 0% 100% / 0.18);
+    --shadow-color: 0 0% 0%;
+    --raise-top: 0.012;
+    --raise-bottom: 0.004;
+    --sink: 0.012;
+    --strip: 0.42;
+    --shadow-xs: 0 1px 2px hsl(0 0% 0% / 0.04);
+    --shadow-sm: 0 2px 8px hsl(0 0% 0% / 0.05), 0 1px 2px hsl(0 0% 0% / 0.03);
+    --shadow-md: 0 4px 16px hsl(0 0% 0% / 0.08), 0 2px 4px hsl(0 0% 0% / 0.04);
+    --shadow-lg: 0 16px 40px hsl(0 0% 0% / 0.12), 0 4px 12px hsl(0 0% 0% / 0.05);
+    --shadow-chip: 0 1px 2px hsl(0 0% 0% / 0.03);
+    --shadow-panel: 0 1px 2px hsl(0 0% 0% / 0.03), 0 8px 24px -16px hsl(0 0% 0% / 0.10);
+    --highlight: inset 0 1px 0 hsl(0 0% 100% / 0.65);
+    --primary-highlight: none;
 
     /* 实体键帽按钮材质令牌：受光高光、底部暗边、接触投影、环境投影固定 4 个槽位，保证按下平滑过渡。 */
     --btn-sheen: 0.86;
@@ -139,21 +140,21 @@
 
     /* 低饱和渐变与磨砂表面：只给窗口底层和大面板使用，条目正文仍保持高不透明度。
        所有颜色都引用现有主题变量，主题色与 5 套配色方案切换时无需另写组件颜色。 */
-    --glass-panel-opacity: 0.74;
-    --glass-popover-opacity: 0.90;
-    --glass-blur: 20px;
-    --glass-saturation: 140%;
+    --glass-panel-opacity: 0.92;
+    --glass-popover-opacity: 0.96;
+    --glass-blur: 16px;
+    --glass-saturation: 130%;
     --glass-edge: 0 0% 100%;
-    --glass-edge-opacity: 0.68;
-    --glass-sheen: 0.30;
+    --glass-edge-opacity: 0.70;
+    --glass-sheen: 0.12;
     --glass-accent: 172 60% 44%;
     --glass-highlight-opacity: 0.45;
-    --ambient-primary: 0.17;
-    --ambient-secondary: 0.09;
-    --ambient-tertiary: 0.10;
-    --ambient-linear: 0.72;
-    --item-opacity: 0.90;
-    --section-opacity: 0.75;
+    --ambient-primary: 0.08;
+    --ambient-secondary: 0.04;
+    --ambient-tertiary: 0.05;
+    --ambient-linear: 0.32;
+    --item-opacity: 0.97;
+    --section-opacity: 0.88;
 
     /* ============ 设计令牌（详见 docs/design/05-UI设计系统与改造方案.md） ============
        下面四组令牌与亮度无关，深色模式不重复定义；颜色类令牌在 .dark 里单独覆盖。
@@ -224,50 +225,56 @@
     --pf-ring-offset: 2px;
   }
 
-  .dark {
-    /* 深色不是"整体再压暗一档"，而是把四层表面拉开距离：
-       shell（窗口底）< background < card（岛）< 条目/表头等局部表面。
-       每一档至少差 4~5 个亮度点，区域边界在深色下才分得清。 */
-    --background: 222 28% 8%;
-    --shell: 222 40% 3%;
-    --foreground: 214 24% 94%;
-    --card: 222 22% 12%;
-    --card-foreground: 214 24% 94%;
-    --popover: 222 20% 14%;
-    --popover-foreground: 214 24% 94%;
-    --primary: 217 91% 60%;
-    --primary-hover: 217 91% 66%;
-    --primary-foreground: 222 32% 10%;
-    --primary-muted: 221 46% 23%;
-    --primary-soft: 217 92% 76%;
-    --secondary: 220 16% 18%;
-    --secondary-foreground: 214 20% 92%;
-    --muted: 222 17% 17%;
-    --muted-foreground: 218 12% 66%;
-    --accent: 220 15% 23%;
-    --accent-foreground: 214 20% 95%;
-    --destructive: 0 62% 55%;
+  .dark {    /* Kimi 深色中性暖灰分层：#121212 壳底 / #181818 页面 / #1f1f1f 卡片 / #292929 次级面 */
+    --background: 0 0% 9.4%;
+    --shell: 0 0% 7.1%;
+    --foreground: 0 0% 86%;
+    --card: 0 0% 12.5%;
+    --card-foreground: 0 0% 86%;
+    --popover: 0 0% 15%;
+    --popover-foreground: 0 0% 88%;
+    --primary: 212 100% 47%;
+    --primary-hover: 212 100% 51%;
+    --primary-foreground: 0 0% 100%;
+    --primary-muted: 212 65% 22%;
+    --primary-soft: 212 100% 64%;
+    --secondary: 0 0% 16%;
+    --secondary-foreground: 0 0% 90%;
+    --muted: 0 0% 15%;
+    --muted-foreground: 0 0% 58%;
+    --accent: 0 0% 16%;
+    --accent-foreground: 0 0% 92%;
+    --destructive: 0 68% 52%;
     --destructive-foreground: 0 0% 100%;
-    --success: 152 45% 49%;
-    --success-foreground: 222 30% 10%;
-    --warning: 38 84% 58%;
-    --border: 220 14% 25%;
-    --input: 220 13% 33%;
-    --ring: 217 91% 60%;
-    --shadow-color: 220 60% 2%;
-    /* 抬升/下沉表面的叠加层强度：深色下条目、Tab 需要明显浮起来，容器要明显凹下去 */
-    --raise-top: 0.06;
-    --raise-bottom: 0.02;
-    --sink: 0.16;
-    --strip: 0.55;
-    --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.30);
-    --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.32), 0 6px 16px -8px hsl(var(--shadow-color) / 0.5);
-    --shadow-md: 0 2px 6px hsl(var(--shadow-color) / 0.34), 0 16px 36px -16px hsl(var(--shadow-color) / 0.58);
-    --shadow-lg: 0 32px 80px -24px hsl(var(--shadow-color) / 0.72), 0 10px 28px -16px hsl(var(--shadow-color) / 0.5);
-    --shadow-chip: 0 1px 2px hsl(var(--shadow-color) / 0.38), inset 0 0 0 1px hsl(0 0% 100% / 0.06);
-    --shadow-panel: 0 1px 2px hsl(var(--shadow-color) / 0.45), 0 20px 46px -28px hsl(var(--shadow-color) / 0.8), 0 2px 8px -6px hsl(var(--shadow-color) / 0.5);
-    --highlight: inset 0 1px 0 hsl(0 0% 100% / 0.07);
-    --primary-highlight: inset 0 1px 0 hsl(0 0% 100% / 0.12);
+    --success: 152 50% 48%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 86% 58%;
+    --border: 0 0% 21%;
+    --input: 0 0% 26%;
+    --ring: 212 100% 54%;
+    --shadow-color: 0 0% 0%;
+    --raise-top: 0.018;
+    --raise-bottom: 0.006;
+    --sink: 0.05;
+    --strip: 0.40;
+    --shadow-xs: 0 1px 2px hsl(0 0% 0% / 0.22);
+    --shadow-sm: 0 2px 8px hsl(0 0% 0% / 0.28);
+    --shadow-md: 0 4px 16px hsl(0 0% 0% / 0.36);
+    --shadow-lg: 0 16px 40px hsl(0 0% 0% / 0.48);
+    --shadow-chip: none;
+    --shadow-panel: 0 2px 10px hsl(0 0% 0% / 0.26), 0 14px 32px -20px hsl(0 0% 0% / 0.45);
+    --highlight: inset 0 1px 0 hsl(0 0% 100% / 0.04);
+    --primary-highlight: none;
+    --fill-f1: hsl(0 0% 100% / 0.05);
+    --fill-f1-hover: hsl(0 0% 100% / 0.08);
+    --fill-f2: hsl(0 0% 100% / 0.09);
+    --fill-f2-hover: hsl(0 0% 100% / 0.13);
+    --fill-f2-active: hsl(0 0% 100% / 0.16);
+    --nav-active-bg: hsl(0 0% 100% / 0.10);
+    --btn-primary-overlay: hsl(0 0% 100% / 0.08);
+    --btn-press-overlay: hsl(0 0% 0% / 0.14);
+    --on-solid: 0 0% 100%;
+    --composer-shadow: 0 4px 14px hsl(0 0% 0% / 0.28), 0 2px 6px hsl(0 0% 0% / 0.20);
 
     --btn-sheen: 0.08;
     --btn-shade: 0.18;
@@ -314,22 +321,22 @@
       0 1px 1px hsl(0 0% 0% / 0.2);
     --scrim: 222 40% 3%;
 
-    --glass-panel-opacity: 0.68;
-    --glass-popover-opacity: 0.88;
-    --glass-edge-opacity: 0.11;
-    --glass-sheen: 0.045;
+    --glass-panel-opacity: 0.88;
+    --glass-popover-opacity: 0.94;
+    --glass-edge-opacity: 0.12;
+    --glass-sheen: 0.03;
     --glass-accent: 188 72% 42%;
-    --glass-highlight-opacity: 0.06;
-    --ambient-primary: 0.22;
-    --ambient-secondary: 0.12;
-    --ambient-tertiary: 0.14;
-    --ambient-linear: 0.62;
+    --glass-highlight-opacity: 0.05;
+    --ambient-primary: 0.10;
+    --ambient-secondary: 0.06;
+    --ambient-tertiary: 0.07;
+    --ambient-linear: 0.32;
 
     /* 深色下的前景层级：每一级都比浅色高 6~8 个亮度点，避免"一片灰" */
-    --fg-primary: 214 24% 94%;
-    --fg-secondary: 216 14% 78%;
-    --fg-tertiary: 218 11% 64%;
-    --fg-quiet: 218 9% 52%;
+    --fg-primary: 0 0% 86%;
+    --fg-secondary: 0 0% 74%;
+    --fg-tertiary: 0 0% 60%;
+    --fg-quiet: 0 0% 50%;
 
     --success-muted: 152 40% 18%;
     --success-strong: 152 45% 62%;
@@ -521,305 +528,219 @@
     background-color: hsl(var(--shell) / var(--strip));
   }
 
+  /* Kimi 式按钮：纯色或 Fills 透明填充，hover 叠层过渡 160ms，无位移、无厚键帽阴影 */
   .pf-btn {
     position: relative;
+    overflow: hidden;
     border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    background-image: none;
+    box-shadow: none;
+    transform: none;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
     -webkit-tap-highlight-color: transparent;
   }
 
-  .pf-btn svg:not(.animate-spin) {
-    transition: transform 160ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 160ms ease;
+  .pf-btn[data-size='sm'] {
+    border-radius: var(--radius-sm);
+  }
+
+  .pf-btn[data-size='lg'] {
+    border-radius: var(--radius-lg);
+  }
+
+  .pf-btn[data-size='icon'],
+  .pf-btn[data-size='icon-sm'],
+  .pf-btn[data-size='icon-lg'] {
+    border-radius: var(--radius-md);
+  }
+
+  .pf-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background-color: transparent;
+    transition: opacity 160ms ease;
   }
 
   .pf-btn:not(:disabled):active {
-    transition-duration: 70ms;
-    filter: brightness(0.97);
+    transform: none;
   }
 
-  /* 主按钮：顶部光源高光 + 底部内暗边 + 主题色接触影；hover 轻抬，active 转为内凹。 */
+  .pf-btn svg {
+    transition: color 160ms ease;
+  }
+
+  /* 主按钮：高饱和品牌蓝实心 + 白字，hover 轻微提亮再加一层薄白叠层 */
   .pf-btn-primary {
-    border-color: hsl(var(--primary) / 0.88);
     background-color: hsl(var(--primary));
-    background-image: linear-gradient(180deg, hsl(0 0% 100% / var(--btn-primary-sheen)) 0%, hsl(0 0% 100% / 0) 52%, hsl(var(--shadow-color) / 0.1) 100%);
-    box-shadow: var(--btn-primary-rest-shadow);
+    background-image: none;
+    border-color: transparent;
+    color: hsl(var(--primary-foreground));
+    box-shadow: none;
+  }
+
+  .pf-btn-primary::before {
+    background-color: var(--btn-primary-overlay);
   }
 
   .pf-btn-primary:not(:disabled):hover {
-    border-color: hsl(var(--primary-hover));
     background-color: hsl(var(--primary-hover));
-    box-shadow: var(--btn-primary-hover-shadow);
-    transform: translateY(-1px);
+    box-shadow: none;
+  }
+
+  .pf-btn-primary:not(:disabled):hover::before {
+    opacity: 1;
   }
 
   .pf-btn-primary:not(:disabled):active {
-    border-color: hsl(var(--primary));
-    background-color: hsl(var(--primary-hover));
-    box-shadow: var(--btn-primary-active-shadow);
-    transform: translateY(1px);
-    filter: brightness(0.95);
+    background-color: hsl(var(--primary));
   }
 
-  /* 次按钮与描边按钮：实体键帽斜面，外沿发丝线 + 顶光。 */
+  .pf-btn-primary:not(:disabled):active::before {
+    background-color: var(--btn-press-overlay);
+    opacity: 1;
+  }
+
+  /* 次级 / 描边按钮统一收敛为 Fills-F2 浅灰泡，和侧栏气泡同族 */
+  .pf-btn-secondary,
   .pf-btn-outline {
-    border-color: hsl(var(--input) / 0.88);
-    background-color: hsl(var(--card));
-    background-image: linear-gradient(180deg, hsl(0 0% 100% / var(--btn-sheen)) 0%, hsl(0 0% 100% / 0) 48%, hsl(var(--shadow-color) / var(--btn-shade)) 100%);
-    box-shadow: var(--btn-raised-rest-shadow);
+    background-color: var(--fill-f2);
+    background-image: none;
+    border-color: transparent;
+    color: hsl(var(--foreground));
+    box-shadow: none;
   }
 
-  .pf-btn-outline:not(:disabled):hover,
-  .pf-btn-outline[aria-expanded='true'] {
-    border-color: hsl(var(--primary) / 0.36);
-    background-color: hsl(var(--card));
-    box-shadow: var(--btn-raised-hover-shadow);
-    transform: translateY(-1px);
+  .pf-btn-secondary:not(:disabled):hover,
+  .pf-btn-outline:not(:disabled):hover {
+    background-color: var(--fill-f2-hover);
+    border-color: transparent;
+    box-shadow: none;
   }
 
+  .pf-btn-secondary:not(:disabled):active,
   .pf-btn-outline:not(:disabled):active {
-    box-shadow: var(--btn-raised-active-shadow);
-    transform: translateY(1px);
-    filter: brightness(0.99);
+    background-color: var(--fill-f2-active);
+    box-shadow: none;
+    transform: none;
   }
 
-  .pf-btn-secondary {
-    border-color: hsl(var(--border) / 0.95);
-    background-color: hsl(var(--secondary));
-    background-image: linear-gradient(180deg, hsl(0 0% 100% / var(--btn-sheen)) 0%, hsl(0 0% 100% / 0) 50%, hsl(var(--shadow-color) / var(--btn-shade)) 100%);
-    box-shadow: var(--btn-raised-rest-shadow);
-  }
-
-  .pf-btn-secondary:not(:disabled):hover {
-    border-color: hsl(var(--primary) / 0.28);
-    background-color: hsl(var(--accent));
-    box-shadow: var(--btn-raised-hover-shadow);
-    transform: translateY(-1px);
-  }
-
-  .pf-btn-secondary:not(:disabled):active {
-    box-shadow: var(--btn-raised-active-shadow);
-    transform: translateY(1px);
-  }
-
+  /* Subtle：柔和品牌蓝底 */
   .pf-btn-subtle {
-    border-color: hsl(var(--primary) / 0.24);
     background-color: hsl(var(--primary-muted));
-    background-image: linear-gradient(180deg, hsl(0 0% 100% / var(--btn-sheen)) 0%, hsl(0 0% 100% / 0) 55%);
-    box-shadow: var(--btn-tint-rest-shadow);
+    border-color: transparent;
     color: hsl(var(--primary-soft));
+    box-shadow: none;
   }
 
   .pf-btn-subtle:not(:disabled):hover {
-    border-color: hsl(var(--primary) / 0.42);
     background-color: hsl(var(--primary-muted));
-    box-shadow: var(--btn-raised-hover-shadow);
-    transform: translateY(-1px);
+    box-shadow: none;
   }
 
-  .pf-btn-subtle:not(:disabled):active {
-    box-shadow: var(--btn-tint-active-shadow);
-    transform: translateY(1px);
+  .pf-btn-subtle::before {
+    background-color: hsl(var(--primary) / 0.07);
+  }
+
+  .pf-btn-subtle:not(:disabled):hover::before,
+  .pf-btn-subtle:not(:disabled):active::before {
+    opacity: 1;
+  }
+
+  /* 图标型 Ghost 与文字 Ghost 都不带常驻底框，悬停时才浮出 F1 浅灰底 */
+  .pf-btn-ghost,
+  .pf-btn-ghost[data-size^='icon'],
+  .pf-icon-btn {
+    border: 1px solid transparent;
+    background-color: transparent;
+    background-image: none;
+    color: hsl(var(--muted-foreground));
+    box-shadow: none;
+    transform: none;
+    border-radius: var(--radius-md);
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+
+  .pf-btn-ghost:not(:disabled):hover,
+  .pf-btn-ghost[data-size^='icon']:not(:disabled):hover,
+  .pf-icon-btn:hover,
+  .pf-icon-btn[aria-expanded='true'] {
+    background-color: var(--fill-f1-hover);
+    border-color: transparent;
+    color: hsl(var(--foreground));
+    box-shadow: none;
+    transform: none;
+  }
+
+  .pf-btn-ghost:not(:disabled):active,
+  .pf-btn-ghost[data-size^='icon']:not(:disabled):active,
+  .pf-icon-btn:active {
+    background-color: var(--fill-f2-active);
+    color: hsl(var(--foreground));
+    box-shadow: none;
+    transform: none;
+  }
+
+  .pf-btn-ghost:hover svg,
+  .pf-icon-btn:hover svg,
+  .pf-icon-btn[aria-expanded='true'] svg {
+    transform: none;
   }
 
   .pf-btn-destructive {
-    border-color: hsl(var(--destructive) / 0.88);
     background-color: hsl(var(--destructive));
-    background-image: linear-gradient(180deg, hsl(0 0% 100% / var(--btn-primary-sheen)) 0%, hsl(0 0% 100% / 0) 52%, hsl(var(--shadow-color) / 0.12) 100%);
-    box-shadow:
-      inset 0 1px 0 hsl(0 0% 100% / 0.24),
-      inset 0 -1px 0 hsl(var(--shadow-color) / 0.18),
-      0 1px 2px hsl(var(--destructive) / 0.26),
-      0 5px 12px -5px hsl(var(--destructive) / 0.38);
+    background-image: none;
+    border-color: transparent;
+    color: hsl(var(--on-solid));
+    box-shadow: none;
+  }
+
+  .pf-btn-destructive::before {
+    background-color: var(--btn-primary-overlay);
   }
 
   .pf-btn-destructive:not(:disabled):hover {
-    border-color: hsl(var(--destructive));
     background-color: hsl(var(--destructive));
-    box-shadow:
-      inset 0 1px 0 hsl(0 0% 100% / 0.3),
-      inset 0 -1px 0 hsl(var(--shadow-color) / 0.2),
-      0 2px 4px hsl(var(--destructive) / 0.26),
-      0 8px 18px -7px hsl(var(--destructive) / 0.46);
-    transform: translateY(-1px);
-    filter: brightness(1.04);
-  }
-
-  .pf-btn-destructive:not(:disabled):active {
-    box-shadow:
-      inset 0 2px 5px hsl(var(--shadow-color) / 0.28),
-      inset 0 -1px 0 hsl(0 0% 100% / 0.1),
-      0 0 0 hsl(var(--destructive) / 0),
-      0 1px 2px hsl(var(--destructive) / 0.2);
-    transform: translateY(1px);
-    filter: brightness(0.96);
-  }
-
-  /* Ghost 文字按钮保持干净；纯图标按钮给一颗克制的半透明键帽。 */
-  .pf-btn-ghost {
-    border-color: transparent;
-    background-color: transparent;
-  }
-
-  .pf-btn-ghost:not(:disabled):hover {
-    border-color: hsl(var(--border) / 0.45);
-    background-color: hsl(var(--accent) / 0.82);
-    color: hsl(var(--foreground));
-    box-shadow: inset 0 1px 0 hsl(0 0% 100% / var(--btn-sheen));
-  }
-
-  .pf-btn-ghost:not(:disabled):active {
-    background-color: hsl(var(--accent));
-    box-shadow: inset 0 2px 4px hsl(var(--shadow-color) / 0.1);
-  }
-
-  .pf-btn-ghost[data-size^='icon'] {
-    border-color: hsl(var(--border) / 0.58);
-    background-color: hsl(var(--card) / 0.64);
-    background-image: linear-gradient(180deg, hsl(0 0% 100% / var(--btn-sheen)) 0%, hsl(0 0% 100% / 0) 52%, hsl(var(--shadow-color) / var(--btn-shade)) 100%);
-    box-shadow: var(--btn-raised-rest-shadow);
-  }
-
-  .pf-btn-ghost[data-size^='icon']:not(:disabled):hover {
-    border-color: hsl(var(--primary) / 0.32);
-    background-color: hsl(var(--card) / 0.92);
-    box-shadow: var(--btn-raised-hover-shadow);
-    transform: translateY(-1px);
-  }
-
-  .pf-btn-ghost[data-size^='icon']:not(:disabled):active {
-    background-color: hsl(var(--accent) / 0.9);
-    box-shadow: var(--btn-raised-active-shadow);
-    transform: translateY(1px) scale(0.98);
-  }
-
-  .pf-btn-link {
-    border-color: transparent;
-    background-color: transparent;
     box-shadow: none;
   }
 
+  .pf-btn-destructive:not(:disabled):hover::before {
+    opacity: 1;
+  }
+
+  .pf-btn-link,
   .pf-btn-link:not(:disabled):hover,
   .pf-btn-link:not(:disabled):active {
-    background-color: transparent;
-    border-color: transparent;
-    box-shadow: none;
     transform: none;
-    filter: none;
   }
 
-  .pf-btn[data-size='icon'] svg {
-    width: 17px;
-    height: 17px;
-    stroke-width: 1.9;
-  }
-
-  .pf-btn[data-size='icon-sm'] svg {
-    width: 15.5px;
-    height: 15.5px;
-    stroke-width: 1.9;
-  }
-
-  .pf-btn[data-size='icon-lg'] svg {
-    width: 18.5px;
-    height: 18.5px;
-    stroke-width: 1.85;
-  }
-
-  .pf-btn[data-size^='icon']:not(:disabled):hover svg:not(.animate-spin) {
-    transform: scale(1.06);
-  }
-
-  .pf-icon-btn {
-    display: inline-flex;
-    width: 32px;
-    height: 32px;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid hsl(var(--border) / 0.56);
-    border-radius: var(--radius-lg);
-    background-color: hsl(var(--card) / 0.58);
-    background-image: linear-gradient(180deg, hsl(0 0% 100% / var(--btn-sheen)) 0%, hsl(0 0% 100% / 0) 52%);
-    color: hsl(var(--muted-foreground));
-    box-shadow: var(--btn-raised-rest-shadow);
-    transition:
-      background-color 150ms ease,
-      border-color 150ms ease,
-      color 150ms ease,
-      box-shadow 150ms ease,
-      transform 150ms cubic-bezier(0.2, 0.7, 0.2, 1);
-  }
-
-  .pf-icon-btn:focus-visible {
-    outline: 2px solid hsl(var(--ring));
-    outline-offset: 2px;
-  }
-
-  .pf-icon-btn svg {
-    width: 15.5px;
-    height: 15.5px;
-    stroke-width: 1.85;
-    transition: transform 150ms cubic-bezier(0.2, 0.7, 0.2, 1);
-  }
-
-  .pf-icon-btn:hover {
-    border-color: hsl(var(--primary) / 0.3);
-    background-color: hsl(var(--card) / 0.94);
-    color: hsl(var(--foreground));
-    box-shadow: var(--btn-raised-hover-shadow);
-    transform: translateY(-1px);
-  }
-
-  .pf-icon-btn:hover svg:not(.animate-spin) {
-    transform: scale(1.06);
-  }
-
-  .pf-icon-btn:active {
-    border-color: hsl(var(--primary) / 0.24);
-    background-color: hsl(var(--accent) / 0.85);
-    box-shadow: var(--btn-raised-active-shadow);
-    transform: translateY(0.5px) scale(0.97);
-  }
-
-  .pf-icon-btn:disabled {
-    cursor: not-allowed;
-    opacity: 0.4;
-    transform: none;
-    box-shadow: none;
-  }
-
-  /* 行内菜单平时仍轻量透明，悬停再浮现键帽材质，避免列表里一排小方框。 */
-  .pf-row-menu {
-    border-color: transparent;
-    background-color: transparent;
-    box-shadow: none;
-  }
-
-  /* 下拉触发框沿用同一键帽斜面。 */
+  /* 下拉触发框：Kimi 式白底细描边，展开/悬停时一圈浅蓝柔光环 */
   .pf-select-trigger {
     cursor: pointer;
-    border-color: hsl(var(--input) / 0.88);
     background-color: hsl(var(--card));
-    background-image: linear-gradient(180deg, hsl(0 0% 100% / var(--btn-sheen)) 0%, hsl(0 0% 100% / 0) 48%, hsl(var(--shadow-color) / var(--btn-shade)) 100%);
-    box-shadow: var(--btn-raised-rest-shadow);
-    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+    border-color: hsl(var(--border));
+    color: hsl(var(--foreground));
+    border-radius: var(--radius-md);
+    box-shadow: 0 1px 2px hsl(0 0% 0% / 0.03);
+    transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
   }
 
   .pf-select-trigger:not(:disabled):hover,
   .pf-select-trigger[aria-expanded='true'] {
-    border-color: hsl(var(--primary) / 0.36);
     background-color: hsl(var(--card));
-    box-shadow: var(--btn-raised-hover-shadow);
-  }
-
-  .pf-select-trigger:not(:disabled):active {
-    box-shadow: var(--btn-raised-active-shadow);
-    transform: translateY(0.5px);
+    border-color: hsl(var(--primary) / 0.45);
+    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.08);
+    transform: none;
   }
 
   .pf-select-trigger svg {
     color: hsl(var(--muted-foreground));
-    stroke-width: 1.9;
-    transition: color 150ms ease, transform 150ms ease;
+    stroke-width: 1.8;
+    transition: color 160ms ease;
   }
 
   .pf-select-trigger:hover svg,
@@ -827,132 +748,143 @@
     color: hsl(var(--primary-soft));
   }
 
-  /* 分段器与筛选胶囊：激活项是抬起的键帽，未选项保持凹槽轨道。 */
+  /* 分段器：轨道内透明项，选中项是干净的白色软胶囊 */
   .pf-seg-btn {
-    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 120ms ease;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background-color: transparent;
+    color: hsl(var(--muted-foreground));
+    box-shadow: none;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
   }
 
   .pf-seg-btn:not(.pf-seg-btn-active):hover {
-    background-color: hsl(var(--accent) / 0.85);
-    box-shadow: inset 0 1px 0 hsl(0 0% 100% / var(--btn-sheen));
+    background-color: var(--fill-f1);
+    color: hsl(var(--foreground));
   }
 
   .pf-seg-btn.pf-seg-btn-active {
-    box-shadow: var(--btn-raised-rest-shadow);
+    background-color: hsl(var(--card));
+    border-color: hsl(var(--border) / 0.6);
+    color: hsl(var(--foreground));
+    box-shadow: 0 1px 3px hsl(0 0% 0% / 0.06);
   }
 
   .pf-seg-btn:not(:disabled):active {
-    transform: scale(0.985);
+    transform: none;
   }
 
+  /* 胶囊标签：常态 F1 浅灰填充，选中项品牌蓝浅底 */
   .pf-chip-btn {
-    box-shadow: var(--btn-raised-rest-shadow);
-    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+    background-color: var(--fill-f1);
+    border: 1px solid transparent;
+    color: hsl(var(--foreground));
+    box-shadow: none;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
   }
 
   .pf-chip-btn:not(.pf-chip-btn-active):hover {
-    border-color: hsl(var(--primary) / 0.3);
-    background-color: hsl(var(--card));
+    border-color: transparent;
+    background-color: var(--fill-f1-hover);
   }
 
   .pf-chip-btn-active {
-    box-shadow: var(--btn-tint-rest-shadow);
+    background-color: hsl(var(--primary-muted));
+    border-color: transparent;
+    color: hsl(var(--primary-soft));
+    box-shadow: none;
   }
 
-  .pf-chip-btn:not(:disabled):hover {
-    transform: translateY(-0.5px);
-  }
-
+  .pf-chip-btn:not(:disabled):hover,
   .pf-chip-btn:not(:disabled):active {
-    box-shadow: var(--btn-tint-active-shadow);
-    transform: translateY(0.5px) scale(0.98);
+    transform: none;
   }
 
-  /* 开关与勾选框：轨道内凹、滑块/勾框受光凸起。 */
+  /* 开关与勾选框：去内凹阴影，只留干净滑块落影 */
   .pf-switch {
-    box-shadow: inset 0 1px 3px hsl(var(--shadow-color) / 0.14), 0 1px 0 hsl(0 0% 100% / var(--btn-sheen));
+    box-shadow: none;
   }
 
   .pf-switch[aria-checked='true'] {
-    box-shadow: inset 0 1px 3px hsl(var(--shadow-color) / 0.22), 0 0 0 1px hsl(var(--primary) / 0.18);
+    box-shadow: none;
   }
 
   .pf-switch:active {
-    box-shadow: inset 0 2px 4px hsl(var(--shadow-color) / 0.24);
+    box-shadow: none;
   }
 
   .pf-switch-thumb {
     background-color: hsl(var(--card));
-    background-image: linear-gradient(180deg, hsl(0 0% 100% / 0.9) 0%, hsl(0 0% 100% / 0) 65%);
-    box-shadow:
-      inset 0 1px 0 hsl(0 0% 100% / 0.95),
-      inset 0 -1px 0 hsl(var(--shadow-color) / 0.1),
-      0 1px 3px hsl(var(--shadow-color) / 0.26),
-      0 3px 6px -2px hsl(var(--shadow-color) / 0.18);
+    background-image: none;
+    box-shadow: 0 1px 3px hsl(0 0% 0% / 0.22), 0 1px 1px hsl(0 0% 0% / 0.08);
   }
 
   .pf-checkbox {
     border-color: hsl(var(--input));
     background-color: hsl(var(--card));
-    box-shadow: var(--btn-raised-rest-shadow);
+    box-shadow: none;
   }
 
   .pf-checkbox:hover {
-    border-color: hsl(var(--primary) / 0.48);
+    border-color: hsl(var(--primary) / 0.5);
   }
 
   .pf-checkbox:active {
-    transform: scale(0.9);
+    transform: none;
   }
 
   .pf-checkbox[data-state='checked'] {
-    border-color: hsl(var(--primary) / 0.9);
+    border-color: hsl(var(--primary));
     background-color: hsl(var(--primary));
-    background-image: linear-gradient(180deg, hsl(0 0% 100% / var(--btn-primary-sheen)) 0%, hsl(0 0% 100% / 0) 60%);
+    background-image: none;
     color: hsl(var(--primary-foreground));
-    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.24), 0 1px 3px hsl(var(--primary) / 0.28), 0 2px 6px -2px hsl(var(--primary) / 0.3);
+    box-shadow: 0 1px 3px hsl(var(--primary) / 0.25);
   }
 
-  /* 装饰性图标徽章与品牌标：同受光方向，杜绝平面色块。 */
+  /* 图标徽章与品牌标：轻色块，无描边斜面 */
   .pf-icon-badge {
-    border: 1px solid hsl(var(--primary) / 0.18);
-    background-color: hsl(var(--primary-muted));
-    background-image: linear-gradient(145deg, hsl(0 0% 100% / var(--btn-sheen)) 0%, hsl(0 0% 100% / 0) 50%, hsl(var(--primary) / 0.08) 100%);
-    color: hsl(var(--primary-soft));
-    box-shadow:
-      inset 0 1px 0 hsl(0 0% 100% / var(--btn-sheen)),
-      0 1px 2px hsl(var(--primary) / 0.1),
-      0 4px 10px -6px hsl(var(--primary) / 0.22);
+    border: 1px solid transparent;
+    background-color: var(--fill-f1);
+    background-image: none;
+    color: hsl(var(--primary));
+    box-shadow: none;
   }
 
   .pf-icon-badge svg {
-    stroke-width: 1.9;
-    filter: drop-shadow(0 1px 0 hsl(0 0% 100% / 0.24));
+    stroke-width: 1.85;
+    filter: none;
   }
 
   .pf-brand-mark {
-    border: 1px solid hsl(var(--primary) / 0.88);
+    border: 1px solid transparent;
     background-color: hsl(var(--primary));
-    background-image: linear-gradient(150deg, hsl(0 0% 100% / 0.24) 0%, hsl(0 0% 100% / 0.04) 48%, hsl(var(--shadow-color) / 0.16) 100%);
+    background-image: none;
     color: hsl(var(--primary-foreground));
-    box-shadow:
-      inset 0 1px 0 hsl(0 0% 100% / 0.32),
-      inset 0 -1px 0 hsl(var(--shadow-color) / 0.2),
-      0 2px 4px hsl(var(--primary) / 0.24),
-      0 10px 22px -10px hsl(var(--primary) / 0.58);
+    box-shadow: 0 2px 8px hsl(var(--primary) / 0.22);
   }
 
   .pf-brand-mark svg {
     stroke-width: 2;
-    filter: drop-shadow(0 1px 1px hsl(var(--shadow-color) / 0.2));
+    filter: none;
   }
 
+  /* 侧栏选中气泡统一：中性 F2 柔灰泡、主文字色、无竖条、无描边阴影 */
   .pf-settings-nav {
-    transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+    border: 1px solid transparent;
+    color: hsl(var(--muted-foreground));
+    transition: background-color 160ms ease, color 160ms ease;
   }
 
-  .pf-settings-nav-active {
-    box-shadow: inset 2px 0 0 hsl(var(--primary)), inset 0 1px 0 hsl(0 0% 100% / var(--btn-sheen));
+  .pf-settings-nav:hover {
+    background-color: var(--fill-f1);
+    color: hsl(var(--foreground));
+  }
+
+  .pf-settings-nav-active,
+  .pf-settings-nav-active:hover {
+    background-color: var(--nav-active-bg);
+    color: hsl(var(--foreground));
+    box-shadow: none;
   }
 
   .pf-swatch-btn::after {
@@ -961,34 +893,37 @@
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    background: linear-gradient(135deg, hsl(0 0% 100% / 0.42), hsl(0 0% 100% / 0) 52%, hsl(0 0% 0% / 0.14));
+    box-shadow: inset 0 0 0 1px hsl(0 0% 0% / 0.06);
   }
 
   .pf-quiet-btn {
     border: 1px solid transparent;
-    border-radius: var(--radius-lg);
-    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 120ms ease;
+    border-radius: var(--radius-md);
+    background-color: transparent;
+    box-shadow: none;
+    transition: background-color 160ms ease, color 160ms ease;
   }
 
   .pf-quiet-btn:hover {
-    border-color: hsl(var(--border) / 0.7);
-    background-color: hsl(var(--card) / 0.7);
-    box-shadow: inset 0 1px 0 hsl(0 0% 100% / var(--btn-sheen)), 0 1px 2px hsl(var(--shadow-color) / 0.06);
+    border-color: transparent;
+    background-color: var(--fill-f1);
+    box-shadow: none;
+    transform: none;
   }
 
   .pf-quiet-btn:active {
-    transform: scale(0.97);
-    box-shadow: inset 0 1px 3px hsl(var(--shadow-color) / 0.12);
+    background-color: var(--fill-f2);
+    transform: none;
+    box-shadow: none;
   }
 
   .pf-status-btn {
-    transition: background-color 140ms ease, transform 120ms ease;
+    transition: background-color 140ms ease;
   }
 
   .pf-status-btn:active {
-    transform: scale(0.9);
+    transform: none;
   }
-
   .pf-menu-item svg,
   .pf-menu-item-compact svg {
     stroke-width: 1.85;
@@ -1007,48 +942,66 @@
   }
 
   .pf-tab {
-    @apply inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-[background-color,color,box-shadow] duration-150 hover:bg-accent/80 hover:text-foreground;
+    @apply inline-flex h-8 items-center gap-1.5 px-2.5 text-xs font-medium text-muted-foreground;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background-color: transparent;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+  }
+
+  .pf-tab:hover {
+    background-color: var(--fill-f1);
+    color: hsl(var(--foreground));
   }
 
   .pf-tab svg {
-    stroke-width: 1.9;
+    stroke-width: 1.85;
   }
 
-  .pf-tab-active {
-    @apply bg-card text-foreground;
-    /* 深色下 Tab 栏比内容区暗一档，激活 Tab 靠抬升 + 一圈细描边从条带里浮出来 */
-    background-image: linear-gradient(180deg, hsl(0 0% 100% / var(--raise-top)), hsl(0 0% 100% / 0));
-    box-shadow: var(--shadow-sm), var(--highlight), inset 0 0 0 1px hsl(var(--border) / 0.75);
+  .pf-tab-active,
+  .pf-tab-active:hover {
+    background-color: hsl(var(--card));
+    border-color: hsl(var(--border) / 0.6);
+    color: hsl(var(--foreground));
+    box-shadow: 0 1px 3px hsl(0 0% 0% / 0.05);
   }
 
   .pf-count {
-    @apply inline-flex min-w-[20px] items-center justify-center rounded-full bg-muted px-1.5 py-0.5 text-nano font-medium leading-none tabular-nums text-muted-foreground;
-    box-shadow: var(--shadow-chip);
+    @apply inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-nano font-medium leading-none tabular-nums text-muted-foreground;
+    background-color: var(--fill-f1);
+    box-shadow: none;
   }
 
   .pf-tab-active .pf-count {
-    @apply bg-primary-muted text-primary-soft;
+    background-color: var(--fill-f1);
+    color: hsl(var(--muted-foreground));
   }
 
   .pf-seq {
-    @apply inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-md bg-muted px-1 text-nano font-semibold leading-none tabular-nums text-muted-foreground/85;
-    box-shadow: var(--shadow-chip);
+    @apply inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-md px-1 text-nano font-medium leading-none tabular-nums text-muted-foreground/85;
+    background-color: var(--fill-f1);
+    box-shadow: none;
   }
 
-  /* 条目序号数字胶囊：弧形外框包住数字，与首行文本垂直居中 */
+  /* 条目序号数字胶囊：干净浅灰底，无重内描边 */
   .pf-num {
-    @apply inline-flex h-[20px] min-w-[26px] shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted px-1.5 text-caption font-semibold leading-none tabular-nums text-muted-foreground/80;
-    box-shadow: var(--shadow-xs);
+    @apply inline-flex h-[20px] min-w-[26px] shrink-0 items-center justify-center border px-1.5 text-caption font-medium leading-none tabular-nums text-muted-foreground/80;
+    border-color: transparent;
+    border-radius: var(--radius-sm);
+    background-color: var(--fill-f1);
+    box-shadow: none;
   }
 
   .pf-item.pf-selected .pf-num {
-    @apply border-primary/50 bg-primary-muted text-primary-soft;
+    border-color: transparent;
+    background-color: hsl(var(--primary-muted));
+    color: hsl(var(--primary-soft));
   }
 
   .pf-tab-active .pf-seq {
-    @apply bg-primary/10 text-primary-soft;
+    background-color: var(--fill-f1);
+    color: hsl(var(--foreground));
   }
-
   .pf-pane-header {
     @apply flex h-[38px] shrink-0 items-center justify-between border-b border-border/80 px-[var(--pf-inset-1)];
   }
@@ -1123,7 +1076,7 @@
   .pf-island {
     @apply overflow-hidden rounded-2xl border;
     /* 岛是这块界面里最大的面，给它"贴边 1px + 远处柔光"的两层落影，层级才不会和卡片一起糊在背景上。 */
-    box-shadow: var(--shadow-panel), var(--highlight), inset 0 0 0 1px hsl(var(--border) / 0.18);
+    box-shadow: var(--shadow-panel), var(--highlight);
   }
 
   /* 分隔条本体严格只占全局岛间距 --pf-gap（默认 6px），因此左右、上下岛间距完全一致。
@@ -1311,41 +1264,52 @@
   }
 
   [data-color-scheme='aurora'] .pf-tab-active {
-    border-color: hsl(var(--primary) / 0.20);
-    background-image: linear-gradient(180deg, hsl(var(--card) / 0.98), hsl(var(--primary-muted) / 0.88));
-    box-shadow: var(--shadow-sm), 0 0 0 1px hsl(var(--glass-edge) / 0.35);
+    background-color: hsl(var(--card) / 0.95);
+    border-color: hsl(var(--glass-edge) / var(--glass-edge-opacity));
+    box-shadow: var(--shadow-xs);
   }
 
   [data-color-scheme='aurora'] .pf-thread-active {
-    background-image: linear-gradient(90deg, hsl(var(--primary) / 0.14), hsl(var(--primary-muted) / 0.72));
-    box-shadow: inset 0 0 0 1px hsl(var(--primary) / 0.18), 0 8px 20px -14px hsl(var(--primary) / 0.45);
+    background-color: var(--nav-active-bg);
+    background-image: none;
+    box-shadow: none;
   }
 
   [data-color-scheme='aurora'] .pf-count,
   [data-color-scheme='aurora'] .pf-seq {
-    border: 1px solid hsl(var(--border) / 0.55);
+    border: none;
+    background-color: var(--fill-f1);
     box-shadow: none;
   }
 
   [data-color-scheme='aurora'] .pf-btn-primary {
-    background-image: linear-gradient(180deg, hsl(0 0% 100% / 0.2) 0%, hsl(0 0% 100% / 0.04) 50%, hsl(194 72% 20% / 0.12) 100%);
+    background-color: hsl(var(--primary));
+    background-image: none;
+    border-color: transparent;
+    color: hsl(var(--primary-foreground));
   }
 
-  [data-color-scheme='aurora'] .pf-btn-outline {
-    background-color: hsl(var(--card) / 0.74);
-    border-color: hsl(var(--border) / 0.76);
+  [data-color-scheme='aurora'] .pf-btn-outline,
+  [data-color-scheme='aurora'] .pf-btn-secondary {
+    background-color: var(--fill-f2);
+    border-color: transparent;
   }
 
-  [data-color-scheme='aurora'] .pf-btn-outline:hover {
-    background-color: hsl(var(--card) / 0.94);
-    border-color: hsl(var(--primary) / 0.34);
+  [data-color-scheme='aurora'] .pf-btn-outline:not(:disabled):hover,
+  [data-color-scheme='aurora'] .pf-btn-secondary:not(:disabled):hover {
+    background-color: var(--fill-f2-hover);
+    border-color: transparent;
   }
 
   [data-color-scheme='aurora'] .pf-btn-ghost[data-size^='icon'],
   [data-color-scheme='aurora'] .pf-icon-btn {
-    background-color: hsl(var(--card) / 0.5);
+    background-color: transparent;
   }
 
+  [data-color-scheme='aurora'] .pf-btn-ghost[data-size^='icon']:hover,
+  [data-color-scheme='aurora'] .pf-icon-btn:hover {
+    background-color: var(--fill-f1-hover);
+  }
   [data-color-scheme='aurora'] .pf-search-input {
     background-color: hsl(var(--card) / 0.62);
     border-color: hsl(var(--border) / 0.70);
@@ -1426,13 +1390,46 @@
   }
 
   .pf-row-menu {
-    border-top-right-radius: var(--radius-row-menu);
-    border-bottom-right-radius: var(--radius-row-menu);
+    border-radius: var(--radius-sm);
   }
 
-  /* 岛直属的行/按钮（侧栏 workspace、thread 行、新建按钮）与 pane 卡片共用同一道同心弧。 */
+  /* 岛直属的行/按钮（侧栏 workspace、thread 行、新建按钮） */
   .pf-island-row {
     border-radius: var(--radius-pane-card);
+  }
+
+  /* 侧栏气泡：r = 0.5R（R=20, d=11），覆盖 pane-card 的 r=14 */
+  .pf-sidebar-bubble {
+    border: 1px solid transparent;
+    border-radius: var(--radius-sidebar-bubble);
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+
+  .pf-sidebar-bubble:hover {
+    background-color: var(--fill-f1-hover);
+    color: hsl(var(--foreground));
+  }
+
+  .pf-sidebar-bubble-active,
+  .pf-sidebar-bubble.pf-thread-active,
+  .pf-sidebar-bubble-active:hover {
+    background-color: var(--nav-active-bg);
+    color: hsl(var(--foreground));
+    box-shadow: none;
+  }
+
+  .pf-sidebar-count {
+    background-color: transparent;
+    box-shadow: none;
+    transition: background-color 160ms ease;
+  }
+
+  .pf-sidebar-bubble:hover .pf-sidebar-count,
+  .pf-sidebar-bubble-active .pf-sidebar-count {
+    background-color: var(--fill-f1);
   }
 
   /* pane 卡片内的条目：与卡片弧同心（1px 描边 + 5px 内距 = d = x）。 */
@@ -1472,6 +1469,9 @@
 
   .pf-composer {
     border-radius: var(--radius-composer);
+    background-color: hsl(var(--card));
+    border-color: hsl(var(--border) / 0.85);
+    box-shadow: var(--composer-shadow);
   }
 
   /* 输入框四角都与 composer 的弧同心（1px 描边 + 6px 内距）。 */

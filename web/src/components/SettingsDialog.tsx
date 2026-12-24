@@ -34,7 +34,7 @@ import { Switch } from '@/components/ui/switch'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
-const presets = ['#2563eb', '#18181b', '#0f766e', '#b45309', '#be123c', '#0891b2']
+const presets = ['#1783ff', '#18181b', '#0f766e', '#b45309', '#be123c', '#0891b2']
 
 /** 档位与后端 validUiScales 保持一致。 */
 const uiScaleOptions = [
@@ -69,9 +69,8 @@ const sections: { key: SectionKey; label: string; icon: typeof Palette; hint: st
 ]
 
 const cardClass = 'rounded-[var(--radius-dialog-child)] border border-border/75 bg-card/55 px-3.5 py-3'
-const segActiveClass =
-  'pf-seg-btn pf-seg-btn-active border-primary/45 bg-primary-muted/65 font-medium text-primary-soft'
-const segIdleClass = 'pf-seg-btn border-border text-muted-foreground hover:border-primary/25'
+const segActiveClass = 'pf-seg-btn pf-seg-btn-active font-medium text-foreground'
+const segIdleClass = 'pf-seg-btn font-normal text-muted-foreground'
 
 export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; onOpenTrash: () => void }) {
   const app = useStore((s) => s.app)
@@ -207,7 +206,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
                 key={mode.value}
                 onClick={() => void saveSettings({ themeMode: mode.value })}
                 className={cn(
-                  'flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-1 py-2 text-micro transition-[border-color,background-color,color,box-shadow]',
+                  'flex flex-1 items-center justify-center gap-1 whitespace-nowrap px-1 py-2 text-micro',
                   settings.themeMode === mode.value ? segActiveClass : segIdleClass,
                 )}
               >
@@ -235,7 +234,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
             ))}
             <input
               type="color"
-              value={settings.themeColor || '#2563eb'}
+              value={settings.themeColor || '#1783ff'}
               disabled={accentLocked}
               onInput={(e) => previewColor((e.target as HTMLInputElement).value)}
               onChange={(e) => previewColor(e.target.value)}
@@ -353,7 +352,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
                 key={opt.value}
                 onClick={() => void saveSettings({ uiScale: opt.value })}
                 className={cn(
-                  'min-w-[64px] rounded-lg border px-2 py-2 text-micro transition-[border-color,background-color,color,box-shadow]',
+                  'min-w-[64px] px-2 py-2 text-micro',
                   (settings.uiScale || 100) === opt.value ? segActiveClass : segIdleClass,
                 )}
               >
@@ -566,7 +565,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
         </DialogHeader>
 
         <div className="flex min-h-0 flex-1">
-          <nav className="w-[148px] shrink-0 space-y-0.5 overflow-y-auto border-r border-border/70 bg-muted/20 p-2">
+          <nav className="w-[148px] shrink-0 space-y-1 overflow-y-auto border-r border-border/60 bg-muted/25 p-2">
             {sections.map((item) => (
               <button
                 key={item.key}
@@ -575,9 +574,7 @@ export function SettingsDialog({ onClose, onOpenTrash }: { onClose: () => void; 
                 title={t(item.hint)}
                 className={cn(
                   'pf-settings-nav flex w-full items-center gap-2 rounded-[var(--radius-settings-nav)] px-2.5 py-2 text-left text-xs',
-                  section === item.key
-                    ? 'pf-settings-nav-active bg-primary-muted/70 font-medium text-primary-soft'
-                    : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                  section === item.key ? 'pf-settings-nav-active font-medium' : '',
                 )}
               >
                 <item.icon className="size-3.5 shrink-0" />

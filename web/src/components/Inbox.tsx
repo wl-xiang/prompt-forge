@@ -364,7 +364,7 @@ export function Inbox({
       {/* 输入区自成 island：内距 5px + island 描边 1px = d = x；composer 内距同样 5px，
           textarea 与 composer 弧同心，与 island 卡片走同一套同心链 20 → 14 → 8 */}
       <footer className="pf-island flex shrink-0 flex-col p-[var(--pf-inset-1)]">
-        <div className="pf-composer border border-border/70 bg-background/80 p-[var(--pf-inset-1)] shadow-xs transition-within">
+        <div className="pf-composer border border-border/70 p-[var(--pf-inset-1)] transition-within">
           <textarea
             ref={areaRef}
             value={draft}
